@@ -38,6 +38,8 @@ export default async function planImage(body, { token, deps }) {
   const imagePrompt = imageSlotsOf(content).includes(idx) ? imagePromptAt(content, idx) : "";
   if (!imagePrompt) throw new HttpError(404, "그 번호의 이미지 설명이 없어요.");
   const kind = Array.isArray(content.designs) && content.designs.length ? content.designs[idx]?.kind : undefined;
+  // 팝업 외관은 같은 기획안의 패키징과 이어지게, 패키징 설명을 함께 넘겨요.
+  const packaging = kind === "오프라인 팝업 디자인" ? content.designs.find(d => d?.kind === "제품 패키징")?.description : undefined;
 
   if (regenerate) {
     const ents = await store.entitlements(client);
@@ -70,7 +72,7 @@ export default async function planImage(body, { token, deps }) {
     if (!claim) throw new HttpError(409, "이미지를 만들고 있어요. 잠시 후 다시 확인해 주세요.");
   }
   try {
-    const bytes = await deps.editImage({ prompt: buildImagePrompt({ image_prompt: imagePrompt, kind }, cand, data, palette), images });
+    const bytes = await deps.editImage({ prompt: buildImagePrompt({ image_prompt: imagePrompt, kind, packaging }, cand, data, palette), images });
     const saved = await store.saveImage(client, user.id, plan_id, version.id, idx, bytes);
     return { idx, url: await urlOf(saved) };
   } catch (e) {

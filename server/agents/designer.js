@@ -41,11 +41,12 @@ export function buildDesignPrompt(plan, cand, season, data, palette) {
   const out = [
     "당신은 한방 뷰티 화장품의 패키징·공간 디자인을 기획하는 디자이너예요. 아래 기획안에 맞춰 디자인 2가지를 이 순서대로 정확히 2개 써 주세요 (designs 목록).",
     "1) 제품 패키징: 이 라인의 용기 전체와 각 용기를 담는 단상자(겉상자)를 함께 놓은 세트 디자인.",
-    "2) 오프라인 팝업 디자인: 이 라인을 소개하는 오프라인 팝업스토어 공간·부스 디자인 (진열대, 체험 공간, 소재, 조명, 동선).",
+    "2) 오프라인 팝업 디자인: 대구 약전골목(약령시 한약방 거리)에 들어선 이 라인의 팝업스토어 외관 (건물 앞면·입구·쇼윈도·차양·외벽 소재·조명). 실내가 아니라 거리에서 본 바깥 모습이에요.",
+    "   팝업 외관은 1) 제품 패키징과 같은 색·소재·무늬·콘셉트를 이어 써서, 패키징을 크게 키운 듯 한눈에 같은 라인으로 보이게 해요. 쇼윈도에 이 라인 제품을 진열하고, 한약재 서랍장·약초 같은 약전골목 분위기를 살려요.",
     "- title: 디자인 이름 한 줄 (짧게).",
     "- description: 화면에 보여 줄 간단한 설명 1~2문장. 색·소재·분위기와 기획안 콘셉트를 어떻게 담았는지. '~다', '~요'로 끝내지 말고 '~강조', '~구성', '~연출'처럼 명사로 끝내는 개조식으로 써요. 예) '당귀 뿌리 색을 닮은 갈색 단상자와 크림색 용기로 한방 원료 느낌 강조'.",
     "- image_prompt: 이미지 AI에게 줄 장면 설명 (한국어 또는 영어). 무엇이 어디에 어떻게 놓이는지 구체적으로.",
-    "- 용기·단상자·간판·벽 어디에도 로고·글자·브랜드 이름이 보이지 않게 써요.",
+    "- 용기·단상자·간판·벽·주변 가게 어디에도 로고·글자·브랜드 이름이 보이지 않게 써요.",
     "- 가격·용량 같은 숫자는 쓰지 마세요.",
     FACT_IDEA_RULE,
     `- 의약품처럼 낫는다는 표현은 쓰지 마세요 (${BANNED_PHRASES.join(", ")}).`,
@@ -95,18 +96,22 @@ const KIND_LEAD = {
     "The outer cartons follow the same colors and materials as the containers."
   ],
   "오프라인 팝업 디자인": [
-    "Interior design render of an offline pop-up store booth for a premium Korean herbal skincare line: display shelves with the products, a small try-on counter, natural materials, warm lighting, visitors' walking path.",
-    "No signage text, no letters, no logos anywhere in the space (walls, banners, shelves)."
+    "Exterior architectural render of a pop-up store for a premium Korean herbal skincare line, standing on Daegu's traditional herbal medicine market street (대구 약전골목, Yangnyeongsi): street-level view of the storefront facade, entrance, display window and awning, with old herbal medicine shops, wooden medicine drawers and dried herbs along the street around it, warm natural daylight.",
+    "The storefront facade uses the same colors, materials and patterns as this line's packaging (containers and outer cartons), so it reads as the packaging scaled up into a building. The products are displayed in the shop window.",
+    "No signage text, no letters, no logos anywhere (storefront, awning, windows, banners, neighbouring shop signs)."
   ]
 };
 
-/* 이미지 만들기용 프롬프트. 원료 색과 트렌드 색을 #코드로 넣어요 */
+/* 이미지 만들기용 프롬프트. 원료 색과 트렌드 색을 #코드로 넣어요.
+   scenario.packaging(팝업 외관일 때 같은 기획안의 패키징 설명)이 있으면 외관이 패키징과 이어지게 함께 넣어요. */
 export function buildImagePrompt(scenario, cand, data, palette) {
   const l = lineOf(cand), d = data?.DESIGN?.[l.herb] ? lineDesign(data.DESIGN, l.herb, l.purpose) : (l.design || {});
   const lead = KIND_LEAD[scenario?.kind] || ["Premium Korean herbal skincare product photo, clean and natural lighting."];
+  const pack = str(scenario?.packaging);
   const out = [
     `Scene: ${stripBanned(scenario.image_prompt)}`,
     ...lead,
+    ...(pack ? [`This line's packaging design (match it on the storefront): ${stripBanned(pack)}`] : []),
     ...productLine(l),
     "The containers and boxes must have no logo, no text, no letters and no brand name on them (용기·상자에 로고·글자·브랜드명 없음).",
     `Container colors from the herb: body ${d.main}, cap ${d.cap}, liquid ${d.liquid}.`,

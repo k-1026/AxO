@@ -139,6 +139,11 @@ describe("designer", () => {
     const u = buildImagePrompt(pop, cand, fallback, null);
     expect(u).toContain("pop-up store");
     expect(u).toContain("No signage text");
+    expect(u).toContain("Daegu");
+    expect(u).toContain("Exterior");
+    expect(u).not.toContain("packaging design (match");
+    const v = buildImagePrompt({ ...pop, packaging: pack.description }, cand, fallback, null);
+    expect(v).toContain(`match it on the storefront): ${pack.description}`);
   });
   it("프롬프트·스키마", () => {
     expect(DESIGN_SCHEMA.properties.designs).toBeTruthy();
@@ -147,6 +152,8 @@ describe("designer", () => {
     expect(prompt).toContain("어성초");
     expect(prompt).toContain("단상자");
     expect(prompt).toContain("팝업스토어");
+    expect(prompt).toContain("약전골목");
+    expect(prompt).toContain("외관");
     expect(prompt).not.toContain("시나리오");
   });
   it("sampleFilesFor는 type별 중복 없이, 로고 지운 사진으로", () => {

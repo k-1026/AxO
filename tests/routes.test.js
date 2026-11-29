@@ -204,6 +204,8 @@ describe("/api/plan-image", () => {
     expect(req.prompt).toContain("no logo");
     expect(req.prompt).toContain("Scene: d1"); // 이미지 1번 설명(오프라인 팝업 디자인)을 써요
     expect(req.prompt).toContain("pop-up store");
+    expect(req.prompt).toContain("Daegu");
+    expect(req.prompt).toContain("갈색 단상자와 크림색 용기 세트 구성"); // 같은 기획안의 패키징 설명을 외관에 이어 써요
     const save = store.saveImage.mock.calls[0];
     expect(save.slice(1, 5)).toEqual(["u1", "p1", "v1", 1]);
     expect(save[5]).toEqual(new Uint8Array([9, 9]));
