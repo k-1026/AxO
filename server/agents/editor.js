@@ -5,7 +5,7 @@ import { PLAN_SCHEMA, assemblePlan, PlanFormatError } from "./writer.js";
 import { DESIGN_SCHEMA, DESIGN_KINDS, assembleDesigns, imagesToRefresh } from "./designer.js";
 import { BANNED_PHRASES, CATALOG_NAMES, catalogItem, qty } from "../../src/config/rules.js";
 import { withProducts, withVolumes } from "./research.js";
-import { PLAN_STYLE, CAUTION_RULE } from "./writer.js";
+import { PLAN_STYLE, CAUTION_RULE, TARGET_RULE } from "./writer.js";
 
 const CHANGE = { type: "OBJECT", properties: { part: STRING, before: STRING, after: STRING }, required: ["part", "before", "after"] };
 
@@ -92,6 +92,8 @@ export function buildEditPrompt(content, messages, cand, data) {
     "  기획안 글은 아래 말투·주의사항 형식을 따르세요 (답 reply는 그대로 존댓말).",
     "  " + PLAN_STYLE,
     "  " + CAUTION_RULE,
+    "  타깃(target)을 쓰거나 바꿀 때는 이 규칙을 따르세요.",
+    TARGET_RULE.split("\n").map(l => "  " + l).join("\n"),
     "- 디자인을 바꾸면 proposal.designs에 바뀐 뒤의 디자인 2개를 이 순서대로 빠짐없이 쓰세요: 0 제품 패키징(용기 + 단상자 세트), 1 오프라인 팝업 디자인(장소는 대구 약전골목 고정: 약장·약초·목재를 현대적으로 해석한 외관·내부, 제품 진열대와 제형 체험 테이블, 패키징과 같은 색·소재·분위기). 각각 title, description(화면에 보일 간단한 설명 1~2문장, 명사로 끝내는 개조식), image_prompt(이미지 AI에게 줄 장면 설명). 용기·상자·공간 어디에도 로고·글자가 보이지 않게 쓰세요.",
     "- [지금 기획안]의 designs가 비어 있으면 예전 형식 기획안이에요. 디자인을 바꿔 달라는 요청이면 2개를 새로 쓰세요.",
     "",
