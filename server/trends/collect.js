@@ -10,7 +10,7 @@ import { TREND_SOURCE_LIST } from "../../src/config/trend-sources.js";
 import { parseOliveyoungPress, parseHwahaeRanking, pageText } from "./readers.js";
 
 /* 매일 읽는 출처 (기사·보도자료·랭킹) / 보고서 출처 (바뀌었을 때만 요약) */
-export const FEEDS = TREND_SOURCE_LIST.filter(s => s.tier === "daily").map(s => ({ id: s.id, source: s.name, kind: s.kind, url: s.feed.url, reader: s.feed.kind }));
+export const FEEDS = TREND_SOURCE_LIST.filter(s => s.tier === "daily" && !s.optional).map(s => ({ id: s.id, source: s.name, kind: s.kind, url: s.feed.url, reader: s.feed.kind }));
 export const REPORTS = TREND_SOURCE_LIST.filter(s => s.tier === "weekly").map(s => ({ id: s.id, source: s.name, url: s.feed.url, reader: s.feed.kind }));
 const MAX_REPORT_SUMMARIES = 2; // 한 번 수집에서 AI로 새로 요약할 보고서 수 (시간 제한 때문에 나눠서 해요)
 export const SEASONS = ["봄", "여름", "가을", "겨울"];
@@ -131,7 +131,7 @@ export function cleanPicks(raw, candidates) {
 /* ── 새 묶음 만들기 ───────────────────────── */
 /** 이전 묶음 + 오늘 고른 트렌드 → 새 묶음.
  *  insights: 오늘 그 계절 기사로 새로 만든 계절 인사이트. 없는 계절은 이전 인사이트를 쓰되, 근거가 그 계절 자료일 때만 남겨요 */
-export function mergeSnapshot(prev, picks, checks, now = Date.now(), insights = {}, reports = null) {
+export function mergeSnapshot(prev, picks, checks, now = Date.now(), insights = {}, reports = null, searchKeywords = null) {
   const nowIso = new Date(now).toISOString().replace(/\.\d+Z$/, "Z");
   const prevItems = prev?.items || [];
   const fresh = picks.map(p => ({
@@ -154,6 +154,8 @@ export function mergeSnapshot(prev, picks, checks, now = Date.now(), insights = 
   const out = { version: 1, updatedAt: nowIso, intervalMinutes: 1440, lookbackDays: LOOKBACK_DAYS, sourceChecks, items: [...keep, ...evidenceItems], insights: nextInsights };
   const rep = reports || prev?.reports;
   if (rep) out.reports = rep;
+  const sk = searchKeywords || prev?.searchKeywords;
+  if (sk) out.searchKeywords = sk;
   return out;
 }
 
@@ -309,10 +311,23 @@ export async function collectTrends(deps) {
     }
   }
 
+  // 네이버 검색광고 키워드도구 (키가 있을 때만): 계절별 '검색 많은 피부 키워드'
+  let searchKeywords = null;
+  if (deps.searchKeywords) {
+    try {
+      const sk = await deps.searchKeywords();
+      const n = Object.values(sk?.seasons || {}).reduce((a, l) => a + l.length, 0);
+      if (n) searchKeywords = { checkedAt: sk.checkedAt, source: sk.source, seasons: sk.seasons };
+      checks.push({ id: "naver-searchad", source: "네이버 검색광고 키워드도구", url: "https://searchad.naver.com/", checkedAt, status: n ? "checked" : "unavailable", http: n ? 200 : 0, count: n, note: n ? `계절별 키워드 ${n}개` : `받지 못함 (${(sk?.errors || []).join(" / ").slice(0, 120)})` });
+    } catch (e) {
+      checks.push({ id: "naver-searchad", source: "네이버 검색광고 키워드도구", url: "https://searchad.naver.com/", checkedAt, status: "unavailable", http: 0, note: `받지 못함 (${e?.message || "오류"})` });
+    }
+  }
+
   const list = candidates.sort((a, b) => (b.publishedAt || "").localeCompare(a.publishedAt || "")).slice(0, MAX_CANDIDATES);
   const picks = list.length ? cleanPicks(await deps.generate(buildPickPrompt(list), PICK_SCHEMA), list) : [];
   const anyChecked = checks.some(c => c.status === "checked");
-  if (!picks.length && !reportsUpdated && !anyChecked) return { saved: false, picked: 0, candidates: list.length, checks, reportsUpdated };
+  if (!picks.length && !reportsUpdated && !anyChecked && !searchKeywords) return { saved: false, picked: 0, candidates: list.length, checks, reportsUpdated };
   // 계절 인사이트: 오늘 고른 기사 + 남아 있는 기사 중 그 계절 기사만 근거로 새로 만들어요 (기사가 있는 계절만, AI 1번 더)
   let insights = {};
   if (picks.length) {
@@ -322,7 +337,7 @@ export async function collectTrends(deps) {
       catch (e) { console.warn("[trend-collect] 계절 인사이트 정리 실패, 이전 것 유지:", e?.message || e); }
     }
   }
-  const payload = mergeSnapshot(prev, picks, checks, now, insights, reports);
+  const payload = mergeSnapshot(prev, picks, checks, now, insights, reports, searchKeywords);
   await deps.save(payload);
   return { saved: true, picked: picks.length, candidates: list.length, checks, reportsUpdated };
 }

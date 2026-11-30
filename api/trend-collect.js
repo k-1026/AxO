@@ -4,6 +4,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { generateJson } from "../server/llm/gemini.js";
 import { collectTrends } from "../server/trends/collect.js";
+import { collectSearchKeywords, naverKeysFrom } from "../server/trends/naver-keywords.js";
 
 const UA = "HerbHub-trend-agent/1.0 (student project)";
 
@@ -25,6 +26,8 @@ export default async function handler(req, res) {
         const r = await fetch(u, { headers: { "User-Agent": UA, Accept: "application/rss+xml, application/xml;q=0.9, text/html;q=0.8, */*;q=0.5" }, signal: AbortSignal.timeout(15000) });
         return { status: r.status, text: r.ok ? await r.text() : "" };
       },
+      // 네이버 검색광고 키 3개가 Vercel 환경변수에 있을 때만 계절별 검색 키워드를 받아요
+      ...(naverKeysFrom(env) ? { searchKeywords: () => collectSearchKeywords(naverKeysFrom(env)) } : {}),
       fetchBytes: async u => {
         const r = await fetch(u, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(30000) });
         return { status: r.status, bytes: r.ok ? new Uint8Array(await r.arrayBuffer()) : new Uint8Array() };

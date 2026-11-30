@@ -1,3 +1,4 @@
+import { seasonKeywords, seasonKeywordsHtml } from "./core/season-keywords.js";
 import { TREND_SOURCE_LIST, TREND_SOURCE_TIERS } from "./config/trend-sources.js";
 import {
   COMBO_KW, SEASON_TREND_NOTES, PRODUCT_BOX, SAMPLE, sampleType, qty, unitOf, productOptions
@@ -99,8 +100,10 @@ function renderSeasons() {
 }
 function renderSeasonInfo() {
   document.getElementById("title").textContent = `${season}, 어떤 라인을 먼저 낼까요?`;
-  document.getElementById("issues").innerHTML = SEASONS[season].issues.map(([t, n, c, p]) =>
-    `<div class="issue"><div class="t">${esc(t)}</div><div class="n">${esc(n)}</div><div class="c">${esc(c)} → ${p.map(esc).join(", ")}</div></div>`).join("");
+}
+/* 트렌드 박스 아래 계절별 피부 키워드 (트렌드 묶음을 새로 불러오면 같이 바뀌어요) */
+function renderSeasonKeywords() {
+  document.getElementById("season-keywords").innerHTML = seasonKeywordsHtml(season, seasonKeywords(season, SEASONS, BEAUTY_TRENDS));
 }
 async function selectSeason(s) {
   season = s;
@@ -187,15 +190,13 @@ function hotTrends(s) {
   const byDate = (a, b) => String(b.publishedAt || "").localeCompare(String(a.publishedAt || ""));
   const slide = (i, head) => ({ head, src: `${i.source || "뷰티 트렌드"}${i.kind ? " " + i.kind : ""}${i.publishedAt ? " · " + i.publishedAt : ""}`, easy: easyTrend(i), tags: (i.tags || []).slice(0, 3) });
   const seasonSlides = bySeason.sort(byDate).slice(0, 5).map(i => slide(i, `🔥 요즘 ${s} 뷰티 트렌드`));
-  const climate = seasonSlides.length ? [] : ((SEASONS[s] && SEASONS[s].issues) || []).map(([title, stat, concern]) =>
-    ({ head: `${SEASON_ICON[s] || ""} ${s} 기후 데이터`, easy: `${title} · ${stat} → ${concern} 고민이 커져요.`, from: `${s} 기후 통계` }));
   const generalSlides = general.sort(byDate).slice(0, Math.max(0, 5 - seasonSlides.length)).map(i => slide(i, "🔥 요즘 뷰티 트렌드"));
   const insight = beautyComment(s, BEAUTY_TRENDS);
   const note = SEASON_TREND_NOTES[s];
   const lead = insight
     ? [{ head: `${SEASON_ICON[s] || "🔥"} ${s} 뷰티 트렌드 방향`, easy: insight.line.replace(/잡아보세요/g, "잡아 보세요"), from: `수집한 ${s} 트렌드 기사를 바탕으로 정리` }]
     : note ? [{ head: `${SEASON_ICON[s] || "🔥"} ${s} 뷰티 트렌드 방향 (기후 기반 가설)`, easy: note.line, from: `${s} 트렌드 기사가 아직 없어 ${s} 기후 통계로 세운 가설이에요` }] : [];
-  return [...lead, ...seasonSlides, ...climate, ...generalSlides].filter(x => x.easy);
+  return [...lead, ...seasonSlides, ...generalSlides].filter(x => x.easy);
 }
 
 /* 기사 제목(연예인·행사 이름 등)은 처음 보는 사람이 이해하기 어려워서, 자료 내용을 쉬운 말로 풀어 보여 줘요 */
@@ -252,6 +253,7 @@ function renderTrendComment() {
   const hot = hotTrends(season);
   startTrendTicker(hot.length ? hot : [{ line }]);
   document.getElementById("trend-plan").innerHTML = `<span class="trend-plan-tag">기획 포인트</span>${esc(comment.tip)}`;
+  renderSeasonKeywords();
   document.getElementById("trend-source").textContent = comment.source;
   const evHtml = (comment.evidence || []).map(item => `<a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer" title="${esc(item.title)}">${esc(item.source)} · ${esc(item.publishedAt)} · ${esc(item.kind || "자료")} ↗</a>`).join("");
   /* 출처 목록: 에이전트가 실제로 읽는 곳만 (src/config/trend-sources.js). 자동 접근이 막힌 곳은 넣지 않아요 */
@@ -264,12 +266,14 @@ function renderTrendComment() {
     const pts = (reports[s.id]?.points || []).map(p => `<li>${esc(p)}</li>`).join("");
     return `<li><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.name)} ↗</a><span class="src-type">${esc(s.type)}</span><span class="src-st ${st[0]}">${esc(st[1])}</span>${pts ? `<ul class="src-points">${pts}</ul>` : ""}</li>`;
   };
+  // 키를 연결해야 읽는 출처(optional)는 실제로 받은 기록이 있을 때만 보여요
+  const shown = TREND_SOURCE_LIST.filter(s => !s.optional || checksNow.some(c => c.id === s.id && c.status === "checked"));
   const tierHtml = Object.keys(TREND_SOURCE_TIERS).map(k => {
-    const t = TREND_SOURCE_TIERS[k], rows = TREND_SOURCE_LIST.filter(s => s.tier === k);
+    const t = TREND_SOURCE_TIERS[k], rows = shown.filter(s => s.tier === k);
     return `<div class="tier"><div class="tier-h"><b>${esc(t.name)}</b> · ${esc(t.cadence)} · ${rows.length}곳<span>${esc(t.rule)}</span></div><ul class="src-list">${rows.map(srcItem).join("")}</ul></div>`;
   }).join("");
   document.getElementById("trend-evidence").innerHTML = (evHtml ? `<div class="ev-h">이번 한마디의 근거</div><div class="ev-links">${evHtml}</div>` : "")
-    + `<div class="ev-h">트렌드 에이전트가 읽는 출처 ${TREND_SOURCE_LIST.length}곳</div>${tierHtml}`;
+    + `<div class="ev-h">트렌드 에이전트가 읽는 출처 ${shown.length}곳</div>${tierHtml}`;
 }
 
 /* ════════ 추천 후보 3개 · 재추천 ════════
