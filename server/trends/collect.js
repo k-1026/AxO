@@ -6,11 +6,13 @@
 import { BANNED_PHRASES } from "../../src/config/rules.js";
 import { matchesSeason, seasonGuide } from "../../src/core/trend-season.js";
 import { SEASONS as SEASON_DATA } from "../../src/data/fallback.js";
+import { TREND_SOURCE_LIST } from "../../src/config/trend-sources.js";
+import { parseOliveyoungPress, parseHwahaeRanking, pageText } from "./readers.js";
 
-export const FEEDS = [
-  { id: "jangup", source: "장업신문", kind: "업계 기사", url: "https://www.jangup.com/rss/allArticle.xml" },
-  { id: "thebk", source: "뷰티경제", kind: "업계 기사", url: "https://www.thebk.co.kr/rss/allArticle.xml" }
-];
+/* 매일 읽는 출처 (기사·보도자료·랭킹) / 보고서 출처 (바뀌었을 때만 요약) */
+export const FEEDS = TREND_SOURCE_LIST.filter(s => s.tier === "daily").map(s => ({ id: s.id, source: s.name, kind: s.kind, url: s.feed.url, reader: s.feed.kind }));
+export const REPORTS = TREND_SOURCE_LIST.filter(s => s.tier === "weekly").map(s => ({ id: s.id, source: s.name, url: s.feed.url, reader: s.feed.kind }));
+const MAX_REPORT_SUMMARIES = 2; // 한 번 수집에서 AI로 새로 요약할 보고서 수 (시간 제한 때문에 나눠서 해요)
 export const SEASONS = ["봄", "여름", "가을", "겨울"];
 const LOOKBACK_DAYS = 30;     // 이 기간 안의 기사만 써요
 const MAX_CANDIDATES = 40;    // AI에게 보여 줄 기사 수
@@ -37,7 +39,7 @@ export function parseRss(xml) {
     const b = m[1];
     const title = cleanText(tag(b, "title"));
     const link = cleanText(tag(b, "link"));
-    const raw = cleanText(tag(b, "pubDate"));
+    const raw = cleanText(tag(b, "pubDate") || tag(b, "dc:date")); // 코스모닝 RSS는 dc:date 를 써요
     // 국내 매체 RSS는 "2026-11-26 10:58:50"(한국 시각, 시간대 없음) 모양이라 +09:00 을 붙여요. 그 밖의 모양은 그대로 읽어요.
     const t = /^\d{4}-\d\d-\d\d/.test(raw) ? Date.parse(raw.replace(" ", "T") + (/[zZ]|[+-]\d\d:?\d\d$/.test(raw) ? "" : "+09:00")) : Date.parse(raw);
     const summary = cleanText(tag(b, "description")).slice(0, 300);
@@ -48,8 +50,8 @@ export function parseRss(xml) {
 }
 
 /* ── 스킨케어·기초 관련 기사만 ─────────────── */
-const KEEP = /스킨케어|기초|토너|세럼|앰플|에센스|크림|로션|보습|진정|장벽|수분|미스트|패드|마스크팩|시트 ?마스크|클렌|선케어|선크림|자외선|피부|성분|원료|한방|트렌드|제형|민감|트러블|탄력|미백|모공/;
-const DROP = /헤어|샴푸|두피|네일|향수|인사|임명|선임|수상|선정|시상|실적|매출액|영업이익|주가|상장|채용|기부|봉사|협약|MOU|후원|부고|결혼|장학/;
+const KEEP = /스킨케어|기초|토너|세럼|앰플|에센스|크림|로션|보습|진정|장벽|수분|미스트|패드|마스크팩|시트 ?마스크|클렌|선케어|선크림|자외선|피부|성분|원료|한방|트렌드|제형|민감|트러블|탄력|미백|모공|랭킹|skin ?care|serum|moisturi[sz]|sunscreen|\bSPF\b|barrier|hydrat|cleanser|toner|ingredient|K-beauty|complexion/i;
+const DROP = /헤어|샴푸|두피|네일|향수|인사|임명|선임|수상|선정|시상|실적|매출액|영업이익|주가|상장|채용|기부|봉사|협약|MOU|후원|부고|결혼|장학|개인정보|fragrance|perfume|hair|nail|acquir|appoint|CEO/i;
 export function isSkincareTrend(a, now = Date.now()) {
   const text = `${a.title} ${a.summary}`;
   const age = (now - Date.parse(a.publishedAt)) / 864e5;
@@ -129,7 +131,7 @@ export function cleanPicks(raw, candidates) {
 /* ── 새 묶음 만들기 ───────────────────────── */
 /** 이전 묶음 + 오늘 고른 트렌드 → 새 묶음.
  *  insights: 오늘 그 계절 기사로 새로 만든 계절 인사이트. 없는 계절은 이전 인사이트를 쓰되, 근거가 그 계절 자료일 때만 남겨요 */
-export function mergeSnapshot(prev, picks, checks, now = Date.now(), insights = {}) {
+export function mergeSnapshot(prev, picks, checks, now = Date.now(), insights = {}, reports = null) {
   const nowIso = new Date(now).toISOString().replace(/\.\d+Z$/, "Z");
   const prevItems = prev?.items || [];
   const fresh = picks.map(p => ({
@@ -149,7 +151,10 @@ export function mergeSnapshot(prev, picks, checks, now = Date.now(), insights = 
   const kept = new Set(keep.map(i => i.id));
   const evidenceItems = prevItems.filter(i => evidence.has(i.id) && !kept.has(i.id));
   const sourceChecks = [...(prev?.sourceChecks || []).filter(c => !checks.some(n => n.id === c.id)), ...checks];
-  return { version: 1, updatedAt: nowIso, intervalMinutes: 1440, lookbackDays: LOOKBACK_DAYS, sourceChecks, items: [...keep, ...evidenceItems], insights: nextInsights };
+  const out = { version: 1, updatedAt: nowIso, intervalMinutes: 1440, lookbackDays: LOOKBACK_DAYS, sourceChecks, items: [...keep, ...evidenceItems], insights: nextInsights };
+  const rep = reports || prev?.reports;
+  if (rep) out.reports = rep;
+  return out;
 }
 
 /* ── 계절 인사이트 (그 계절 기사만 근거) ───────── */
@@ -206,36 +211,118 @@ export function cleanInsights(raw, pools) {
  * 수집 한 번. deps: fetchText(url) → {status, text}, generate(prompt, schema), loadLatest() → payload|null, save(payload), now()
  * 돌려주는 값: { saved, picked, candidates, checks }
  */
+/* ── 보고서 요약 (바뀌었을 때만) ─────────────── */
+export const REPORT_SCHEMA = {
+  type: "OBJECT",
+  properties: { points: { type: "ARRAY", items: { type: "STRING" } } },
+  required: ["points"]
+};
+export function buildReportPrompt(source, text) {
+  return [
+    "당신은 한방 기초 화장품 출시 기획을 돕는 트렌드 정리 담당이에요.",
+    `아래는 '${source}' 보고서 페이지(또는 문서)의 글이에요. 기초 스킨케어 기획에 참고할 요점을 최대 4개 뽑아 주세요.`,
+    "- points: 쉬운 존댓말 한 문장씩. 글에 있는 내용만 쓰고, 없는 숫자·평가를 더하지 마세요.",
+    "- 해외 시장 이야기면 어느 나라·지역 이야기인지 밝히세요. '지금 뜬다'·'판매가 늘었다'처럼 글보다 센 말로 바꾸지 마세요.",
+    "- 스킨케어와 관련 없는 내용(패션·여행·식품 등)만 있으면 빈 목록으로 두세요.",
+    `- 의약품처럼 낫는다는 표현은 쓰지 마세요 (${BANNED_PHRASES.join(", ")}).`,
+    ...(text ? ["", "[글]", text] : ["", "[글] 첨부한 PDF 문서"])
+  ].join("\n");
+}
+export function cleanReportPoints(raw) {
+  return (Array.isArray(raw?.points) ? raw.points : []).filter(p => typeof p === "string" && p.trim() && p.length <= 200 && !banned(p)).map(p => p.trim()).slice(0, 4);
+}
+
+/* 글·바이트 → 짧은 지문 (바뀌었는지 비교용) */
+export function fingerprint(data) {
+  let h = 2166136261;
+  const s = typeof data === "string" ? data : null;
+  const n = s ? s.length : data.length;
+  for (let i = 0; i < n; i++) { h ^= s ? s.charCodeAt(i) : data[i]; h = Math.imul(h, 16777619) >>> 0; }
+  return `${n}-${h.toString(16)}`;
+}
+
+/** 출처 한 곳 읽기 → 기사 목록 */
+function readFeed(f, text) {
+  if (f.reader === "oliveyoung") return parseOliveyoungPress(text);
+  if (f.reader === "hwahae") { const one = parseHwahaeRanking(text, f.url); return one ? [one] : []; }
+  return parseRss(text);
+}
+
+/* ── 실행 ─────────────────────────────────── */
+/**
+ * 수집 한 번. deps: fetchText(url) → {status, text}, fetchBytes?(url) → {status, bytes}, generate(prompt, schema, opts?), loadLatest() → payload|null, save(payload), now()
+ * 돌려주는 값: { saved, picked, candidates, checks, reportsUpdated }
+ */
 export async function collectTrends(deps) {
   const now = deps.now?.() ?? Date.now();
+  const checkedAt = new Date(now).toISOString().replace(/\.\d+Z$/, "Z");
   const checks = [], candidates = [];
   for (const f of FEEDS) {
-    const checkedAt = new Date(now).toISOString().replace(/\.\d+Z$/, "Z");
     try {
       const { status, text } = await deps.fetchText(f.url);
-      if (status !== 200) { checks.push({ id: `rss-${f.id}`, source: `${f.source} RSS`, url: f.url, checkedAt, status: "unavailable", http: status, note: "RSS를 받지 못함 · 우회하지 않음" }); continue; }
-      const arts = parseRss(text);
-      const good = arts.filter(a => isSkincareTrend(a, now));
-      checks.push({ id: `rss-${f.id}`, source: `${f.source} RSS`, url: f.url, checkedAt, status: "checked", http: status, note: `공개 RSS 기사 ${arts.length}건 중 스킨케어 관련 ${good.length}건` });
-      for (const a of good) candidates.push({ ...a, id: articleId(f.id, a.link), source: f.source, kind: f.kind });
+      if (status !== 200) { checks.push({ id: f.id, source: f.source, url: f.url, checkedAt, status: "unavailable", http: status, note: "이번에는 받지 못함 · 우회하지 않음" }); continue; }
+      const arts = readFeed(f, text);
+      // 랭킹은 날짜와 상관없이 오늘 것이라 기간 거르기 대신 그대로 써요
+      const good = f.reader === "hwahae" ? arts : arts.filter(a => isSkincareTrend(a, now));
+      checks.push({ id: f.id, source: f.source, url: f.url, checkedAt, status: "checked", http: status, count: good.length, note: f.reader === "hwahae" ? `급상승 랭킹 ${good.length ? "받음" : "없음"}` : `글 ${arts.length}건 중 스킨케어 관련 ${good.length}건` });
+      for (const a of good) candidates.push({ ...a, id: f.reader === "hwahae" ? `hwahae-${a.publishedAt || checkedAt.slice(0, 10)}` : articleId(f.id, a.link), source: f.source, kind: f.kind });
     } catch (e) {
-      checks.push({ id: `rss-${f.id}`, source: `${f.source} RSS`, url: f.url, checkedAt, status: "unavailable", http: 0, note: `연결 실패 (${e?.name || "오류"})` });
+      checks.push({ id: f.id, source: f.source, url: f.url, checkedAt, status: "unavailable", http: 0, note: `연결 실패 (${e?.name || "오류"})` });
     }
   }
-  const list = candidates.sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)).slice(0, MAX_CANDIDATES);
-  if (!list.length) return { saved: false, picked: 0, candidates: 0, checks };
-  const picks = cleanPicks(await deps.generate(buildPickPrompt(list), PICK_SCHEMA), list);
-  if (!picks.length) return { saved: false, picked: 0, candidates: list.length, checks };
   const prev = await deps.loadLatest();
-  // 계절 인사이트: 오늘 고른 기사 + 남아 있는 기사 중 그 계절 기사만 근거로 새로 만들어요 (기사가 있는 계절만, AI 1번 더)
-  const draft = mergeSnapshot(prev, picks, checks, now);
-  const pools = seasonPools(draft.items);
-  let insights = {};
-  if (Object.keys(pools).length) {
-    try { insights = cleanInsights(await deps.generate(buildInsightPrompt(pools), INSIGHT_SCHEMA), pools); }
-    catch (e) { console.warn("[trend-collect] 계절 인사이트 정리 실패, 이전 것 유지:", e?.message || e); }
+
+  // 보고서: 바뀌었는지 보고, 바뀐 것만 (한 번에 최대 MAX_REPORT_SUMMARIES개) AI가 요점을 정리해요
+  const reports = { ...(prev?.reports || {}) };
+  let reportsUpdated = 0;
+  for (const r of REPORTS) {
+    try {
+      let text = "", fp, file = null;
+      if (r.reader === "pdf") {
+        if (!deps.fetchBytes) continue;
+        const { status, bytes } = await deps.fetchBytes(r.url);
+        if (status !== 200) { checks.push({ id: r.id, source: r.source, url: r.url, checkedAt, status: "unavailable", http: status, note: "이번에는 받지 못함" }); continue; }
+        fp = fingerprint(bytes);
+        file = { mimeType: "application/pdf", bytes };
+      } else {
+        const { status, text: html } = await deps.fetchText(r.url);
+        if (status !== 200) { checks.push({ id: r.id, source: r.source, url: r.url, checkedAt, status: "unavailable", http: status, note: "이번에는 받지 못함" }); continue; }
+        text = pageText(html).text;
+        fp = fingerprint(text);
+      }
+      const old = reports[r.id];
+      if (old?.fingerprint === fp && old.points?.length) {
+        checks.push({ id: r.id, source: r.source, url: r.url, checkedAt, status: "checked", http: 200, note: "바뀐 내용 없음 · 요점 유지" });
+        continue;
+      }
+      if (reportsUpdated >= MAX_REPORT_SUMMARIES) {
+        checks.push({ id: r.id, source: r.source, url: r.url, checkedAt, status: "checked", http: 200, note: old ? "바뀜 · 다음 수집 때 요점 정리" : "다음 수집 때 요점 정리" });
+        continue;
+      }
+      const raw = await deps.generate(buildReportPrompt(r.source, text), REPORT_SCHEMA, file ? { files: [file] } : undefined);
+      const points = cleanReportPoints(raw);
+      reports[r.id] = { source: r.source, url: r.url, points, fingerprint: fp, checkedAt, updatedAt: checkedAt };
+      reportsUpdated++;
+      checks.push({ id: r.id, source: r.source, url: r.url, checkedAt, status: "checked", http: 200, count: points.length, note: `요점 ${points.length}개 정리` });
+    } catch (e) {
+      checks.push({ id: r.id, source: r.source, url: r.url, checkedAt, status: "unavailable", http: 0, note: `읽기 실패 (${e?.name || "오류"})` });
+    }
   }
-  const payload = mergeSnapshot(prev, picks, checks, now, insights);
+
+  const list = candidates.sort((a, b) => (b.publishedAt || "").localeCompare(a.publishedAt || "")).slice(0, MAX_CANDIDATES);
+  const picks = list.length ? cleanPicks(await deps.generate(buildPickPrompt(list), PICK_SCHEMA), list) : [];
+  const anyChecked = checks.some(c => c.status === "checked");
+  if (!picks.length && !reportsUpdated && !anyChecked) return { saved: false, picked: 0, candidates: list.length, checks, reportsUpdated };
+  // 계절 인사이트: 오늘 고른 기사 + 남아 있는 기사 중 그 계절 기사만 근거로 새로 만들어요 (기사가 있는 계절만, AI 1번 더)
+  let insights = {};
+  if (picks.length) {
+    const pools = seasonPools(mergeSnapshot(prev, picks, checks, now).items);
+    if (Object.keys(pools).length) {
+      try { insights = cleanInsights(await deps.generate(buildInsightPrompt(pools), INSIGHT_SCHEMA), pools); }
+      catch (e) { console.warn("[trend-collect] 계절 인사이트 정리 실패, 이전 것 유지:", e?.message || e); }
+    }
+  }
+  const payload = mergeSnapshot(prev, picks, checks, now, insights, reports);
   await deps.save(payload);
-  return { saved: true, picked: picks.length, candidates: list.length, checks };
+  return { saved: true, picked: picks.length, candidates: list.length, checks, reportsUpdated };
 }

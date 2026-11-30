@@ -15,7 +15,7 @@
       "maxDuration": 300
     },
     "api/trend-collect.js": {
-      "maxDuration": 120
+      "maxDuration": 300
     }
   },
   "crons": [

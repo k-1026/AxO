@@ -89,10 +89,12 @@ async function callGemini(payload, apiKey, model, ErrorClass, { requestTimeoutMs
  * @param {{ apiKey?: string, model?: string }} [env]
  * @returns {Promise<object>}
  */
-export async function generateJson(prompt, schema, { apiKey = process.env.GEMINI_API_KEY, model = process.env.GEMINI_MODEL } = {}) {
+export async function generateJson(prompt, schema, { apiKey = process.env.GEMINI_API_KEY, model = process.env.GEMINI_MODEL, files = [] } = {}) {
   if (!apiKey) throw new LlmError("서버에 GEMINI_API_KEY 가 설정되지 않았어요.", 500);
+  // files: 함께 읽을 문서(예: 트렌드 보고서 PDF) [{ mimeType, bytes }]
+  const fileParts = (files || []).map(f => ({ inlineData: { mimeType: f.mimeType, data: Buffer.from(f.bytes).toString("base64") } }));
   const payload = JSON.stringify({
-    contents: [{ role: "user", parts: [{ text: prompt }] }],
+    contents: [{ role: "user", parts: [...fileParts, { text: prompt }] }],
     generationConfig: { responseMimeType: "application/json", responseSchema: schema, temperature: 0.4, thinkingConfig: { thinkingLevel: "low" } },
   });
   const { data } = await callGemini(payload, apiKey, model, LlmError, { requestTimeoutMs: JSON_REQUEST_TIMEOUT_MS });
