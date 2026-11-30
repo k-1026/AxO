@@ -14,6 +14,7 @@
 | packaging | satin-pouch.jpg | 새틴 주머니 + 대비색 리본 |
 | packaging | folded-gift-box.jpg | 접는 삼각 상자·리본, 대비색 받침 상자 |
 | packaging | clear-box-knot-tassel.jpg | 투명 선물 상자 + 넓은 리본 + 매듭 술 장식 |
+| packaging | counter-display-stand.jpg | 계단형 매장 진열대(단상자 쌓기 + 독특한 모양 용기 한 줄), 한 가지 색 계열 (광고 모델 사진은 지움) |
 | popup | hanok-storefront.jpg | 한옥 처마·나무 기둥 + 통유리 쇼윈도 |
 | popup | medicine-cabinet-booth.jpg | 약장(서랍장)·목재 진열 부스 |
 | popup | store-plan-zones.jpg | 진열·테스터·계산대 구역 배치 |

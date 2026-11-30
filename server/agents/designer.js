@@ -172,7 +172,8 @@ export const STYLE_REFS = {
     { file: "packaging/celadon-paper-box.jpg", note: "two-tier paper box in celadon tones with crumpled paper lining and a traditional print" },
     { file: "packaging/satin-pouch.jpg", note: "satin drawstring pouch with a contrasting ribbon" },
     { file: "packaging/folded-gift-box.jpg", note: "folded tent-shaped carton with a ribbon on a strong contrasting base box" },
-    { file: "packaging/clear-box-knot-tassel.jpg", note: "clear gift case tied with a wide ribbon and a traditional knot tassel (maedeup)" }
+    { file: "packaging/clear-box-knot-tassel.jpg", note: "clear gift case tied with a wide ribbon and a traditional knot tassel (maedeup)" },
+    { file: "packaging/counter-display-stand.jpg", note: "tiered countertop display stand: stacked product cartons on top, a row of distinctive-shaped bottles below, all in one color family" }
   ],
   "오프라인 팝업 디자인": [
     { file: "popup/hanok-storefront.jpg", note: "hanok eaves and wooden posts framing a glass shop window" },
