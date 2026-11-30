@@ -1,4 +1,5 @@
 /* 작성 에이전트: AI는 글(콘셉트·문구·역할)만 쓰고, 제품 이름·용량·정가는 코드가 후보에서 채워요. */
+import { ensureIngredientCautions } from "../../src/plan/cautions.js";
 import { STRING, STRINGS, isStringArray, describeLine, FACT_IDEA_RULE } from "./prompt.js";
 import { BANNED_PHRASES, ROLE, extrasOf } from "../../src/config/rules.js";
 
@@ -21,7 +22,7 @@ export const TARGET_RULE = [
   "- 피부 고민만 되풀이한 타깃은 쓰지 마세요. 나쁜 예) '환절기 예민함으로 고민하는 고객'. 좋은 예) '냉방 사무실에서 하루 대부분을 보내며 오후면 당김과 각질이 올라오는 20대 후반 사무직, 아침 단계는 줄이고 올리브영에서 가볍게 사는 고객'."
 ].join("\n");
 /* 주의사항 (HSJ 결정 2026-11-27): 원료·금지 표현에 대한 것만, 화면에서 두 묶음으로 나눠 보여 줘요 (src/plan/my.js) */
-export const CAUTION_RULE = "- cautions에는 원료와 표현에 대한 주의사항만 적으세요. 항목마다 '[원료] ' 또는 '[표현] '으로 시작해요. [원료]: 이 원료를 쓸 때 조심할 점(향·자극·함량·산지 표기 등, 후보 정보 근거). [표현]: 광고·문구에서 피할 표현의 종류와 대신 쓸 말 (금지어 자체는 적지 마세요. 금지어 목록은 화면에 코드가 따로 보여 줘요. 예: '[표현] 피부 고민이 낫는다는 단정 대신 진정·정돈 같은 화장품 표현 사용'). 기능성 심사가 필요한 후보라면 기능성 심사 안내를 [표현] 항목으로 꼭 넣으세요. 가격·일정·유통 같은 다른 주의사항은 넣지 마세요.";
+export const CAUTION_RULE = "- cautions에는 원료와 표현에 대한 주의사항만 적으세요. 항목마다 '[원료] ' 또는 '[표현] '으로 시작해요. [원료]: 2개 이상 써요. 주원료(후보 원료)를 쓸 때 조심할 점(향·자극·함량·산지 표기 등, 후보 정보 근거)과, 제품마다 들어가는 베이스 원료(정제수·보습제·유화제·세정 성분·방부제·향료 등)의 전성분 표시·알레르기 주의. [표현]: 광고·문구에서 피할 표현의 종류와 대신 쓸 말 (금지어 자체는 적지 마세요. 금지어 목록은 화면에 코드가 따로 보여 줘요. 예: '[표현] 피부 고민이 낫는다는 단정 대신 진정·정돈 같은 화장품 표현 사용'). 기능성 심사가 필요한 후보라면 기능성 심사 안내를 [표현] 항목으로 꼭 넣으세요. 가격·일정·유통 같은 다른 주의사항은 넣지 마세요.";
 
 export const PLAN_SCHEMA = {
   type: "OBJECT",
@@ -78,6 +79,6 @@ export function assemblePlan(raw, cand, notes) {
 
   return {
     concept_name, concept, target, key_claims: key_claims.slice(0, 3), products,
-    notes: notes || [], cautions: (raw.cautions || []).map(s => s.trim()).filter(Boolean), review_notes: []
+    notes: notes || [], cautions: ensureIngredientCautions((raw.cautions || []).map(s => s.trim()).filter(Boolean), l.herb, products.map(p => p.type)), review_notes: []
   };
 }
