@@ -45,3 +45,27 @@ describe("타깃을 구체적으로 (MEJ 2026-11-30)", () => {
     for (const w of ["나이대와 생활 형태", "하루 장면", "구매 방식", "통계 숫자는 지어내지"]) expect(edit).toContain(w);
   });
 });
+
+import { ensureIngredientCautions, baseIngredientCautions } from "../src/plan/cautions.js";
+import { assemblePlan } from "../server/agents/writer.js";
+describe("원료 주의사항은 항상 있어요 (MEJ 2026-11-30)", () => {
+  it("AI가 원료 항목을 빠뜨리면 주원료·베이스 원료·향료 항목을 [원료]로 채워요", () => {
+    const out = ensureIngredientCautions(["[표현] 효능 단정 대신 화장품 표현 사용"], "감초", ["toner", "cream", "cleanser"]);
+    const herb = splitCautions(out).herb;
+    expect(herb).toHaveLength(3);
+    expect(herb[0]).toContain("감초 추출물");
+    expect(herb[1]).toContain("토너: 정제수·보습제 / 크림: 유분·유화제·보습제 / 클렌저: 세정 성분(계면활성제)");
+    expect(herb[1]).toContain("전성분");
+  });
+  it("AI가 이미 쓴 원료 항목은 그대로 두고, 빠진 종류만 더해요", () => {
+    const out = ensureIngredientCautions(["[원료] 감초 향이 강해 함량 조절", "[원료] 방부제 전성분 표시"], "감초", ["toner"]);
+    expect(out.filter(t => t.startsWith("[원료]"))).toHaveLength(3); // 향료·패치 항목만 더해요
+  });
+  it("기획안을 조립하면 원료 주의사항이 비지 않아요", () => {
+    const plan = assemblePlan({ concept_name: "a", concept: "b", target: "c", key_claims: ["1", "2", "3"], cautions: [] }, cand, []);
+    expect(splitCautions(plan.cautions).herb.length).toBeGreaterThanOrEqual(2);
+  });
+  it("예전 기획안 화면용 기본 안내", () => {
+    expect(baseIngredientCautions("오가피", ["serum"])[1]).toContain("세럼: 정제수·보습제·점증제");
+  });
+});
