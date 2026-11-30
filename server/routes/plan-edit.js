@@ -6,6 +6,7 @@ import { pickCandidate, applySelection, keepSavedProducts, withProducts, withVol
 import { assemblePlan, PlanFormatError } from "../agents/writer.js";
 import { assembleDesigns, DESIGN_KINDS, imagesToRefresh } from "../agents/designer.js";
 import { EDIT_SCHEMA, SCOPE, buildEditPrompt, cleanProposal, narrowForDirection, maxImageIdx } from "../agents/editor.js";
+import { cleanRedesign } from "../agents/redesign.js";
 import { verifyContent } from "../orchestrator.js";
 import { latestPalette } from "../data.js";
 import { canEdit } from "../limits.js";
@@ -48,6 +49,7 @@ function toClient(p) {
   if (p.products) out.products = p.products;
   if (p.volumes) out.volumes = p.volumes;
   if (p.notices) out.notices = p.notices;
+  if (p.redesign) out.redesign = p.redesign;
   if (p.plan) out.plan = { ...publicContent({ plan: p.plan }).plan, product_roles: p.plan.product_roles };
   if (p.designs) {
     out.designs = publicContent({ designs: p.designs }).designs.map((d, i) => ({ ...d, image_prompt: p.designs[i].image_prompt }));
@@ -92,7 +94,7 @@ async function preview(body, ctx) {
     const narrow = raw?.understanding?.scope === SCOPE.direction ? narrowForDirection(proposal, base.content) : null;
     if (!narrow) break;
     console.warn("[plan-edit] 방향 요청인데 일부만 바뀜, 다시 받아요:", narrow);
-    problem = `사용자의 요청은 '방향' 변경이에요. 그런데 ${narrow} 기획안과 시나리오 전체를 새 방향에 맞게 다시 쓰세요.`;
+    problem = `사용자의 요청은 '방향' 변경이에요. 그런데 ${narrow} 기획안·디자인 전체와 출시 방향 재설계(redesign)를 새 방향에 맞게 다시 쓰세요.`;
   }
   if (!best) return { reply: "수정안을 만들다가 AI 답이 어긋났어요. 같은 요청을 조금 다르게 한 번 더 말씀해 주세요.", proposal: null };
   const { reply, proposal } = best;
@@ -159,8 +161,11 @@ async function apply(body, ctx) {
 
   // 이전 의견 글에는 금지 표현이 인용돼 있을 수 있어서 비우고, 이번 검증 결과를 새로 써요.
   plan = { ...plan, review_notes: [] };
+  // 이번 수정의 출시 방향·변경 이유 (화면이 들고 온 값이라 다시 정리해요). 방향 수정이 아니면 지난 버전의 이유는 넘기지 않아요
+  const redesign = cleanRedesign(prop.redesign);
   const content = { ...old, plan, scenarios, designs };
-  const verdict = await verifyContent({ season: old.season, plan, scenarios, designs }, cand, data, deps.generate);
+  if (redesign) content.redesign = redesign; else delete content.redesign;
+  const verdict = await verifyContent({ season: old.season, plan, scenarios, designs, redesign: content.redesign }, cand, data, deps.generate);
   if (!verdict.approved) throw new HttpError(422, "검증을 통과하지 못했어요.", { issues: verdict.issues });
 
   const palette = old.palette ?? latestPalette(data, old.season);

@@ -102,6 +102,26 @@
   .my-table th, .my-table td { padding: 7px 4px; }
 }
 
+/* 출시 방향 재설계 (챗봇 방향 수정) */
+.rd-basis { display: inline-block; font-size: .7rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; vertical-align: 1px; white-space: nowrap; }
+.rd-fact { background: #E5F3E8; color: #1C6B31; }
+.rd-idea { background: #EEF0FB; color: #3949A0; }
+.rd-check { background: #FFF1DC; color: #8A5A12; }
+.my-redesign { border: 1px solid var(--accent); border-radius: 14px; padding: 14px 16px; background: var(--accent-soft); }
+.my-redesign .rd-dir { font-weight: 700; font-size: 1.02rem; margin: 0 0 8px; }
+.my-redesign .rd-cust p { margin: 2px 0; }
+.my-redesign .my-table { margin-top: 10px; background: var(--surface, #fff); border-radius: 10px; }
+.my-redesign .my-table td:nth-child(3) { white-space: normal !important; }
+.my-redesign tr.rd-changed td:nth-child(2) { color: var(--accent); font-weight: 700; }
+.my-redesign h4 { margin: 12px 0 4px; font-size: .9rem; }
+.rd-nums { margin: 0; padding-left: 18px; font-size: .9rem; }
+.rd-legend { margin: 10px 0 0; font-size: .78rem; color: var(--muted); }
+.ec-redesign { margin: 6px 0 8px; padding: 8px 10px; border-radius: 10px; background: var(--surface, #fff); font-size: .85rem; }
+.ec-redesign p { margin: 4px 0; }
+.ec-redesign .rd-items { margin: 4px 0; padding-left: 18px; }
+.ec-redesign .rd-items li { margin: 3px 0; line-height: 1.5; }
+.ec-redesign .rd-kept { color: var(--muted); font-size: .8rem; }
+
 /* ── 기획안 PDF 저장 (인쇄 창 → PDF로 저장) ──
    마이 기획실 기획안 화면만 A4에 맞춰 남기고, 메뉴·챗봇·버튼은 숨겨요. 배경색·칩 색도 화면처럼 인쇄해요. */
 @media print {

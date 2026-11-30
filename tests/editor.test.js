@@ -241,6 +241,15 @@ describe("/api/plan-edit/apply", () => {
     expect(dsn.regenerate_images).toEqual([1]);
     expect(s2.insertVersion.mock.calls[0][3].copyImagesFrom.idx).toEqual([0]);
   });
+  it("방향 재설계(출시 방향·변경 이유)는 새 버전에 저장되고, 문구 수정이면 지난 이유를 넘기지 않아요", async () => {
+    const s1 = makeStore();
+    const redesign = { direction: "직장인 아침 루틴", customer: { pain: "p", purpose: "u", basis: "기획 가설" }, items: [{ part: "콘셉트", decision: "변경", why: "출근 준비가 짧음", basis: "기획 가설" }], numbers: [] };
+    await planEdit.apply(APPLY(proposal({ redesign })), ctx(mkDeps(s1)));
+    expect(s1.insertVersion.mock.calls[0][3].content.redesign.direction).toBe("직장인 아침 루틴");
+    const s2 = makeStore({ getVersion: vi.fn(async () => ({ ...BASE, content: { ...content(), redesign } })) });
+    await planEdit.apply(APPLY(proposal()), ctx(mkDeps(s2)));
+    expect(s2.insertVersion.mock.calls[0][3].content.redesign).toBeUndefined();
+  });
   it("기획안 글만 바뀌면 디자인은 그대로 남아요", async () => {
     const store = makeStore();
     await planEdit.apply(APPLY(proposal()), ctx(mkDeps(store)));

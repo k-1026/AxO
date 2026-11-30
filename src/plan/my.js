@@ -34,6 +34,22 @@ function cautionsHtml(arr, herbName, types) {
     </div>`;
 }
 
+/* 챗봇 방향 수정으로 만든 버전: 바뀐 출시 방향과 항목별 변경·유지 이유 (MEJ 2026-11-30) */
+const basisBadge = b => (b ? `<span class="rd-basis rd-${b === "자료" ? "fact" : b === "확인 필요" ? "check" : "idea"}">${esc(b)}</span>` : "");
+function redesignSection(r) {
+  if (!r || (!r.direction && !(r.items || []).length)) return "";
+  const rows = (r.items || []).map(i => `<tr class="${i.decision === "변경" ? "rd-changed" : ""}"><td>${esc(i.part)}</td><td>${esc(i.decision)}</td><td>${esc(i.why)}</td><td>${basisBadge(i.basis)}</td></tr>`).join("");
+  const nums = (r.numbers || []).map(n => `<li><b>${esc(n.item)}</b> · ${esc(n.status)}${n.why ? ` — ${esc(n.why)}` : ""}</li>`).join("");
+  return `<section class="my-sec my-redesign">
+    <h3>출시 방향 (이번 수정)</h3>
+    ${r.direction ? `<p class="rd-dir">${esc(r.direction)}</p>` : ""}
+    ${r.customer?.pain ? `<div class="rd-cust"><p><b>고객 불편</b> ${esc(r.customer.pain)}</p><p><b>사용 목적</b> ${esc(r.customer.purpose)} ${basisBadge(r.customer.basis)}</p></div>` : ""}
+    ${rows ? `<div class="my-table"><table><thead><tr><th>항목</th><th>결정</th><th>새 타깃에게 왜</th><th>근거</th></tr></thead><tbody>${rows}</tbody></table></div>` : ""}
+    ${nums ? `<h4>지금 수치가 새 타깃에도 맞는지</h4><ul class="rd-nums">${nums}</ul>` : ""}
+    <p class="rd-legend">${basisBadge("자료")} 후보 자료에 있는 사실 · ${basisBadge("기획 가설")} 기획 판단 · ${basisBadge("확인 필요")} 조사해야 알 수 있음</p>
+  </section>`;
+}
+
 function message(html) { root().innerHTML = `<div class="my-msg">${html}</div>`; }
 const showLoginNeeded = () => message(`<p>로그인하면 마이 기획실을 볼 수 있어요.</p>`);
 const myOpen = () => !document.getElementById("view-my")?.hidden;
@@ -143,6 +159,7 @@ function render(d) {
     </div>
     <p class="my-print-meta">HerbHub 출시 기획실 · 버전 v${esc(d.version.version_no)}${isLatest ? " (최신)" : ""} · ${esc(ymd(new Date()))} 저장</p>
     ${isLatest ? "" : `<p class="my-old">지난 버전이에요. 이미지 다시 만들기는 최신 버전에서만 할 수 있어요.</p>`}
+    ${redesignSection(c.redesign)}
     <section class="my-sec"><h3>콘셉트</h3><p>${esc(p.concept ?? "")}</p><h3>타깃</h3><p>${esc(p.target ?? "")}</p></section>
     <section class="my-sec"><h3>핵심 문구</h3>${list(p.key_claims)}</section>
     ${(v => v ? `<section class="my-sec my-evidence"><h3>수치로 보는 근거</h3>${v}</section>` : "")(evidenceChartFor(d.plan.herb, d.plan.season))}
