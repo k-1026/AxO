@@ -35,3 +35,13 @@ describe("기획안 말투·주의사항 규칙이 프롬프트에 들어가요"
     expect(p).toContain("존댓말로 답해 주세요");
   });
 });
+
+import { TARGET_RULE } from "../server/agents/writer.js";
+describe("타깃을 구체적으로 (MEJ 2026-11-30)", () => {
+  it("작성 에이전트와 수정 챗봇 프롬프트에 타깃 규칙이 들어가요", () => {
+    expect(buildPlanPrompt(cand, "여름", fallback, [], null)).toContain(TARGET_RULE);
+    const content = { season: "여름", plan: { concept_name: "a", concept: "b", target: "c", key_claims: ["1", "2", "3"], products: [] }, designs: [] };
+    const edit = buildEditPrompt(content, [{ role: "user", content: "타깃을 직장인으로" }], cand, fallback);
+    for (const w of ["나이대와 생활 형태", "하루 장면", "구매 방식", "통계 숫자는 지어내지"]) expect(edit).toContain(w);
+  });
+});
