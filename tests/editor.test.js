@@ -192,7 +192,7 @@ describe("/api/plan-edit/preview", () => {
     expect(out.proposal.plan.concept).toBe("출근 전 1분 산뜻 루틴");
     expect(out.proposal.designs[0].title).toBe("출근 루틴 패키징");
     expect(out.proposal.designs[0].image_prompt).toBe("d0"); // apply 가 다시 조립하는 데 필요
-    expect(out.proposal.regenerate_images).toEqual([]); // 2번은 지금 형식에 없어요
+    expect(out.proposal.regenerate_images).toEqual([0, 1]); // 2번은 지금 형식에 없고, 타깃이 바뀌어 패키징·팝업을 모두 새로 만들어요
   });
   it("'문구' 요청이면 한 줄만 바꿔도 그대로 받아요 (다시 안 불러요)", async () => {
     const small = { understanding: { intent: "콘셉트 문장만", scope: "문구" }, reply: "고쳤어요", proposal: proposal() };
@@ -230,6 +230,16 @@ describe("/api/plan-edit/apply", () => {
     expect(arg.content.season).toBe("여름");
     expect(arg.content.designs).toHaveLength(2);
     expect(arg.content.palette).toEqual({ colors: ["#fff"] });
+  });
+  it("타깃(방향)이나 제품 구성이 바뀌면 사용자가 말하지 않아도 이미지 2장을 새 버전에서 다시 만들어요", async () => {
+    const s1 = makeStore();
+    const dir = await planEdit.apply(APPLY(proposal({ plan: { ...rawPlan(), target: "30대 직장인" } })), ctx(mkDeps(s1)));
+    expect(dir.regenerate_images).toEqual([0, 1]);
+    expect(s1.insertVersion.mock.calls[0][3].copyImagesFrom.idx).toEqual([]);
+    const s2 = makeStore();
+    const dsn = await planEdit.apply(APPLY(proposal({ plan: undefined, designs: [rawDsn().designs[0], { ...rawDsn().designs[1], image_prompt: "새 팝업" }] })), ctx(mkDeps(s2)));
+    expect(dsn.regenerate_images).toEqual([1]);
+    expect(s2.insertVersion.mock.calls[0][3].copyImagesFrom.idx).toEqual([0]);
   });
   it("기획안 글만 바뀌면 디자인은 그대로 남아요", async () => {
     const store = makeStore();

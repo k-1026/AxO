@@ -211,6 +211,26 @@ describe("/api/plan-image", () => {
     expect(save[5]).toEqual(new Uint8Array([9, 9]));
     expect(store.bumpImageRegens).not.toHaveBeenCalled();
   });
+  it("실제 사진 파일을 참고 이미지로 넘겨요: 우리 제품 샘플(유지) 먼저, 그다음 다른 브랜드 레퍼런스(연출 참고) + 지금 버전 기획안", async () => {
+    const c = await makeContent();
+    c.plan = { ...c.plan, target: "30대 직장인" };
+    const store = makeStore({ getVersion: vi.fn(async () => version(c)) });
+    const deps = imgDeps(store, { readReference: vi.fn(async f => new Uint8Array([f.length])) });
+    await planImage(B, ctx(deps));
+    const { images, prompt } = deps.editImage.mock.calls[0][0];
+    const nSample = deps.readSample.mock.calls.length;
+    expect(images.slice(0, nSample).every(i => i.label.startsWith("[OUR PRODUCT — KEEP]"))).toBe(true);
+    const refs = images.slice(nSample);
+    expect(refs).toHaveLength(3);
+    expect(refs.every(i => i.name.startsWith("popup/") && i.label.startsWith("[STYLE REFERENCE ONLY"))).toBe(true);
+    expect(refs.map(i => i.name)).toEqual(deps.readReference.mock.calls.map(x => x[0]));
+    expect(refs.every(i => i.bytes instanceof Uint8Array && i.bytes.length > 0)).toBe(true);
+    expect(prompt).toContain("Target: 30대 직장인");
+    expect(prompt).toContain(`Season: ${c.season}`);
+    // 패키징(0번)은 패키징 레퍼런스를 받아요
+    await planImage({ ...B, idx: 0 }, ctx(deps));
+    expect(deps.editImage.mock.calls[1][0].images.slice(nSample).every(i => i.name.startsWith("packaging/"))).toBe(true);
+  });
   it("예전 형식(시나리오 3개)도 idx 번째 시나리오의 설명으로 만들어요", async () => {
     const c = await makeContent();
     c.designs = [];

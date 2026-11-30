@@ -108,23 +108,30 @@ export async function generateJson(prompt, schema, { apiKey = process.env.GEMINI
 
 /**
  * 에이전트가 주입받아 쓰는 이미지 함수 모양이에요.
- * @typedef {(req: { prompt: string, images: { name: string, bytes: Uint8Array }[] }) => Promise<Uint8Array>} EditImage
+ * @typedef {(req: { prompt: string, images: { name: string, bytes: Uint8Array, label?: string }[] }) => Promise<Uint8Array>} EditImage
  */
+
+/* 파일 이름 → 이미지 종류 (레퍼런스는 jpg, 용기 샘플은 png) */
+const mimeOf = name => (/\.jpe?g$/i.test(name || "") ? "image/jpeg" : /\.webp$/i.test(name || "") ? "image/webp" : "image/png");
 
 /* 무료 플랜처럼 그 모델 한도가 0이면 결제(Billing) 설정이 필요한 상황이라, '잠시 후 다시'가 아니라 설정 문제(500)로 알려요. */
 const noQuota = msg => /limit:\s*0(?!\d)/.test(msg);
 
 /**
  * 용기 샘플 사진(참고 이미지)과 지시문으로 광고 이미지 한 장을 그려요. 키·모델은 안 넘기면 환경변수(GEMINI_API_KEY, GEMINI_IMAGE_MODEL)를 써요.
- * @param {{ prompt: string, images: { name: string, bytes: Uint8Array }[] }} req
+ * @param {{ prompt: string, images: { name: string, bytes: Uint8Array, label?: string }[] }} req
  * @param {{ apiKey?: string, model?: string }} [env]
  * @returns {Promise<Uint8Array>}
  */
 export async function editImage({ prompt, images = [] }, { apiKey = process.env.GEMINI_API_KEY, model = process.env.GEMINI_IMAGE_MODEL } = {}) {
   if (!apiKey) throw new LlmError("서버에 GEMINI_API_KEY 가 설정되지 않았어요.", 500);
   const useModel = model || DEFAULT_IMAGE_MODEL;
+  // label 이 있는 사진은 바로 앞에 설명 글을 붙여서, 이미지 AI가 어떤 사진이 '유지할 우리 제품'이고 어떤 사진이 '연출 참고'인지 알게 해요.
   const parts = [
-    ...images.map(img => ({ inlineData: { mimeType: "image/png", data: Buffer.from(img.bytes).toString("base64") } })),
+    ...images.flatMap(img => [
+      ...(img.label ? [{ text: img.label }] : []),
+      { inlineData: { mimeType: mimeOf(img.name), data: Buffer.from(img.bytes).toString("base64") } },
+    ]),
     { text: prompt },
   ];
   let res;

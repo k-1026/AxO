@@ -10,6 +10,8 @@ import { ConflictError, NotFoundError } from "./store.js";
 import * as realStore from "./store.js";
 
 const SAMPLE_DIR = ["public", "IMAGE", "LOGO", "cheonghyang-logo-02", "application-examples"];
+/* 다른 브랜드 연출 참고 사진 (공개 폴더가 아니라 서버에만 둬요) */
+const REFERENCE_DIR = ["server", "assets", "references"];
 
 export class HttpError extends Error {
   /* extra 는 응답 본문에 함께 보낼 값이에요 (예: 422 의 고칠 점 목록) */
@@ -41,6 +43,7 @@ export function withDeps(deps = {}, env = {}) {
     loadData: client => loadServerData(client),
     // Vercel 에서도 includeFiles 가 같은 상대 경로를 유지하니 process.cwd() 기준으로 읽어요.
     readSample: async name => new Uint8Array(await readFile(path.join(process.cwd(), ...SAMPLE_DIR, name))),
+    readReference: async file => new Uint8Array(await readFile(path.join(process.cwd(), ...REFERENCE_DIR, ...file.split("/")))),
     now: () => Date.now(),
     ...deps
   };
