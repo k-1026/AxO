@@ -1,3 +1,4 @@
+import { TREND_SOURCE_LIST, TREND_SOURCE_TIERS } from "./config/trend-sources.js";
 import {
   COMBO_KW, SEASON_TREND_NOTES, PRODUCT_BOX, SAMPLE, sampleType, qty, unitOf, productOptions
 } from "./config/rules.js";
@@ -253,18 +254,22 @@ function renderTrendComment() {
   document.getElementById("trend-plan").innerHTML = `<span class="trend-plan-tag">기획 포인트</span>${esc(comment.tip)}`;
   document.getElementById("trend-source").textContent = comment.source;
   const evHtml = (comment.evidence || []).map(item => `<a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer" title="${esc(item.title)}">${esc(item.source)} · ${esc(item.publishedAt)} · ${esc(item.kind || "자료")} ↗</a>`).join("");
+  /* 출처 목록: 에이전트가 실제로 읽는 곳만 (src/config/trend-sources.js). 자동 접근이 막힌 곳은 넣지 않아요 */
   const checksNow = (BEAUTY_TRENDS && BEAUTY_TRENDS.sourceChecks) || [];
+  const reports = (BEAUTY_TRENDS && BEAUTY_TRENDS.reports) || {};
+  const day = iso => (iso ? String(iso).slice(5, 10).replace("-", ".") : "");
   const srcItem = s => {
-    const c = checksNow.find(x => x.id === s.id || x.url === s.url);
-    const st = !c ? ["wait", "확인 전"] : c.status === "checked" ? ["ok", "확인됨"] : ["no", c.http === 403 || c.http === 429 ? "자동 접근 차단 · 직접 확인" : "확인 못 함"];
-    return `<li><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.name)} ↗</a><span class="src-type">${esc(s.type)}</span><span class="src-st ${st[0]}">${st[1]}</span></li>`;
+    const c = checksNow.find(x => x.id === s.id);
+    const st = !c ? ["wait", "다음 수집부터"] : c.status === "checked" ? ["ok", `${day(c.checkedAt)} 확인${Number.isFinite(c.count) && s.tier === "daily" ? ` · ${c.count}건` : ""}`] : ["wait", "이번엔 못 받음 · 다음에 다시"];
+    const pts = (reports[s.id]?.points || []).map(p => `<li>${esc(p)}</li>`).join("");
+    return `<li><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.name)} ↗</a><span class="src-type">${esc(s.type)}</span><span class="src-st ${st[0]}">${esc(st[1])}</span>${pts ? `<ul class="src-points">${pts}</ul>` : ""}</li>`;
   };
-  const tierHtml = Object.keys(TREND_TIERS).map(k => {
-    const t = TREND_TIERS[k], rows = TREND_SOURCES.filter(s => s.tier === k);
+  const tierHtml = Object.keys(TREND_SOURCE_TIERS).map(k => {
+    const t = TREND_SOURCE_TIERS[k], rows = TREND_SOURCE_LIST.filter(s => s.tier === k);
     return `<div class="tier"><div class="tier-h"><b>${esc(t.name)}</b> · ${esc(t.cadence)} · ${rows.length}곳<span>${esc(t.rule)}</span></div><ul class="src-list">${rows.map(srcItem).join("")}</ul></div>`;
   }).join("");
   document.getElementById("trend-evidence").innerHTML = (evHtml ? `<div class="ev-h">이번 한마디의 근거</div><div class="ev-links">${evHtml}</div>` : "")
-    + `<div class="ev-h">트렌드 에이전트가 확인하는 출처 ${TREND_SOURCES.length}곳</div>${tierHtml}`;
+    + `<div class="ev-h">트렌드 에이전트가 읽는 출처 ${TREND_SOURCE_LIST.length}곳</div>${tierHtml}`;
 }
 
 /* ════════ 추천 후보 3개 · 재추천 ════════

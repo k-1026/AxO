@@ -203,6 +203,7 @@ th { color: var(--muted); font-weight: 500; font-size: .76rem; }
 .src-list { list-style: none; margin: 2px 0 0; padding: 0; width: 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 4px 16px; }
 .src-list li { display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
 .src-type { color: var(--muted); }
+.src-points { width: 100%; margin: 2px 0 4px; padding-left: 16px; font-size: .74rem; color: var(--muted); line-height: 1.5; }
 .src-st { font-weight: 700; } .src-st.ok { color: var(--ok); } .src-st.no { color: var(--warn); } .src-st.wait { color: var(--muted); }
 .trend-details { margin-top:6px; font-size:.72rem; color:var(--muted); } .trend-details summary { cursor:pointer; }
 

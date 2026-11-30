@@ -22,10 +22,14 @@ export default async function handler(req, res) {
   try {
     const result = await collectTrends({
       fetchText: async u => {
-        const r = await fetch(u, { headers: { "User-Agent": UA, Accept: "application/rss+xml, application/xml;q=0.9, */*;q=0.5" }, signal: AbortSignal.timeout(15000) });
+        const r = await fetch(u, { headers: { "User-Agent": UA, Accept: "application/rss+xml, application/xml;q=0.9, text/html;q=0.8, */*;q=0.5" }, signal: AbortSignal.timeout(15000) });
         return { status: r.status, text: r.ok ? await r.text() : "" };
       },
-      generate: (prompt, schema) => generateJson(prompt, schema, { apiKey: env.GEMINI_API_KEY, model: env.GEMINI_MODEL }),
+      fetchBytes: async u => {
+        const r = await fetch(u, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(30000) });
+        return { status: r.status, bytes: r.ok ? new Uint8Array(await r.arrayBuffer()) : new Uint8Array() };
+      },
+      generate: (prompt, schema, opts) => generateJson(prompt, schema, { apiKey: env.GEMINI_API_KEY, model: env.GEMINI_MODEL, files: opts?.files }),
       loadLatest: async () => {
         const { data, error } = await db.from("beauty_trend_snapshots").select("payload").order("updated_at", { ascending: false }).limit(1);
         if (error) throw error;
@@ -36,7 +40,7 @@ export default async function handler(req, res) {
         if (error) throw error;
       }
     });
-    console.log("[trend-collect]", JSON.stringify({ saved: result.saved, picked: result.picked, candidates: result.candidates }));
+    console.log("[trend-collect]", JSON.stringify({ saved: result.saved, picked: result.picked, candidates: result.candidates, reportsUpdated: result.reportsUpdated, checks: result.checks.map(c => `${c.id}:${c.status}`) }));
     return res.status(200).json(result);
   } catch (e) {
     console.error("[trend-collect] 실패", e?.message || e);

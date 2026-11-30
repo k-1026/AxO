@@ -1,6 +1,9 @@
 import { describe, it, expect, vi } from "vitest";
 import { parseRss, isSkincareTrend, articleId, cleanPicks, mergeSnapshot, collectTrends, cleanInsights, FEEDS } from "../server/trends/collect.js";
 import { authorized } from "../api/trend-collect.js";
+import { REPORTS, fingerprint } from "../server/trends/collect.js";
+import { parseOliveyoungPress, parseHwahaeRanking, pageText } from "../server/trends/readers.js";
+import { TREND_SOURCE_LIST } from "../src/config/trend-sources.js";
 
 const NOW = Date.parse("2026-11-27T09:00:00+09:00");
 const RSS = `<?xml version="1.0"?><rss><channel>
@@ -78,7 +81,7 @@ describe("수집 한 번", () => {
     const generate = vi.fn(async (_p, schema) => schema.properties.picks
       ? { picks: [{ id: "jangup-101", easy: "환절기 보습 크림이 소개됐어요.", tags: ["보습"], seasons: ["가을"] }] }
       : { insights: [{ season: "가을", line: "가을엔 장벽 보습 중심으로 잡아 보세요.", tip: "보습 크림 사용감을 비교해 보세요.", evidenceIds: ["jangup-101"] }] });
-    const r = await collectTrends({ now: () => NOW, fetchText: async u => ({ status: 200, text: u === FEEDS[0].url ? RSS : "<rss></rss>" }), generate, loadLatest: async () => null, save });
+    const r = await collectTrends({ now: () => NOW, fetchText: async u => (FEEDS.some(f => f.url === u) ? { status: 200, text: u === FEEDS[0].url ? RSS : "<rss></rss>" } : { status: 404, text: "" }), generate, loadLatest: async () => null, save });
     expect(r).toMatchObject({ saved: true, picked: 1, candidates: 1 });
     expect(generate).toHaveBeenCalledTimes(2);
     const saved = save.mock.calls[0][0];
@@ -102,5 +105,51 @@ describe("예약 실행 보호", () => {
     expect(authorized({ headers: { authorization: "Bearer wrong" } }, secret)).toBe(false);
     expect(authorized({ headers: {} }, secret)).toBe(false);
     expect(authorized({ headers: { authorization: "Bearer short" } }, "short")).toBe(false);
+  });
+});
+
+describe("출처 넓히기 (MEJ 2026-11-30)", () => {
+  it("자동 접근이 막힌 곳은 목록에 없어요", () => {
+    const names = TREND_SOURCE_LIST.map(s => s.name).join();
+    for (const b of ["Google Trends", "@cosme", "판매 랭킹", "McKinsey", "대한화장품산업연구원", "의약품안전나라", "관세청"]) expect(names).not.toContain(b);
+    expect(FEEDS.map(f => f.id)).toEqual(["jangup", "thebk", "cosmorning", "cosmetics-business", "oliveyoung", "hwahae"]);
+  });
+  it("코스모닝 RSS의 dc:date 와 영어 기사(Cosmetics Business)도 읽어요", () => {
+    const xml = `<rss><item><title>New serum launches</title><link>https://www.cosmeticsbusiness.com/a</link><pubDate>Thu, 26 Nov 2026 12:00:00 +0000</pubDate><description>skin care</description></item>
+      <item><title>보습 크림</title><link>https://www.cosmorning.com/news/articleView.html?idxno=9</link><dc:date>2026-11-26 10:00:00</dc:date></item></rss>`;
+    const a = parseRss(xml);
+    expect(a.map(x => x.publishedAt)).toEqual(["2026-11-26", "2026-11-26"]);
+    expect(a.filter(x => isSkincareTrend(x, NOW))).toHaveLength(2);
+  });
+  it("올리브영 보도자료 목록", () => {
+    const html = `<ul class="list_post"><li class="item_post"><a href="/ko/newsroom/press/386" class="link_post"><span class="date_post">2026.11.29</span>
+      <strong class="title_post">CJ올리브영, &lsquo;어워즈&rsquo; 공개</strong><p class="text_post_excerpt">스킨케어 부문 선정</p></a></li></ul>`;
+    expect(parseOliveyoungPress(html)).toEqual([{ title: "CJ올리브영, 'Awards'".replace("Awards", "어워즈") + " 공개", link: "https://corp.oliveyoung.com/ko/newsroom/press/386", publishedAt: "2026-11-29", summary: "스킨케어 부문 선정" }]);
+  });
+  it("화해 급상승 랭킹 → 기사 1건", () => {
+    const data = { props: { pageProps: { rankingProducts: { data: { meta: { last_updated_at: "2026-11-30T05:00:00" }, details: [{ rank: 1, brand: { name: "A" }, goods: { name: "수분 크림" } }, { rank: 2, brand: { name: "B" }, goods: { name: "진정 패드" } }] } } } } };
+    const one = parseHwahaeRanking(`<script id="__NEXT_DATA__" type="application/json">${JSON.stringify(data)}</script>`);
+    expect(one).toMatchObject({ publishedAt: "2026-11-30", summary: "1위 A 수분 크림 / 2위 B 진정 패드" });
+    expect(parseHwahaeRanking("<html></html>")).toBeNull();
+  });
+  it("보고서 페이지 글: 제목·설명·소제목·본문", () => {
+    const t = pageText(`<title>Beauty 2026</title><meta name="description" content="trend report"><h2>Skin longevity rises</h2><p>${"Consumers look for barrier care and gentle formulas. ".repeat(3)}</p><script>x</script>`);
+    expect(t.text).toContain("제목: Beauty 2026");
+    expect(t.text).toContain("Skin longevity rises");
+    expect(t.text).toContain("barrier care");
+  });
+  it("보고서는 바뀌었을 때만 AI로 요약하고, 한 번에 최대 2개", async () => {
+    const save = vi.fn();
+    const generate = vi.fn(async (_p, schema) => (schema.properties.points ? { points: ["유럽에서 장벽 케어가 다뤄졌어요."] } : { picks: [] }));
+    const fetchText = async u => (REPORTS.some(r => r.url === u) ? { status: 200, text: `<title>${u}</title><p>${"barrier skincare report text. ".repeat(5)}</p>` } : { status: 404, text: "" });
+    const r1 = await collectTrends({ now: () => NOW, fetchText, generate, loadLatest: async () => null, save });
+    expect(r1.reportsUpdated).toBe(2);
+    const saved = save.mock.calls[0][0];
+    expect(Object.keys(saved.reports)).toHaveLength(2);
+    // 다음 날: 이미 요약한 2개는 바뀐 게 없어 그대로, 다음 2개를 요약
+    const r2 = await collectTrends({ now: () => NOW + 864e5, fetchText, generate, loadLatest: async () => saved, save });
+    expect(r2.reportsUpdated).toBe(2);
+    expect(r2.checks.filter(c => c.note === "바뀐 내용 없음 · 요점 유지")).toHaveLength(2);
+    expect(fingerprint("abc")).toBe(fingerprint("abc"));
   });
 });
