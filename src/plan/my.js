@@ -8,6 +8,7 @@ import { productVisual, evidenceChartFor } from "../app.js";
 import { LOADING_IMAGES } from "../config/assets.js";
 import { qty, unitOf, BANNED_PHRASES } from "../config/rules.js";
 import { splitCautions } from "./cautions.js";
+import { savePlanPdf, pdfFileName } from "./pdf.js";
 
 const root = () => document.querySelector("#view-my .page");
 let notice = [];       // 보기 화면 위에 보여 줄 안내 (예: 기획안 만들기 직후 이미지 만드는 중)
@@ -126,8 +127,12 @@ function render(d) {
     ${notice.length ? `<div class="my-notice" role="status">${notice.map(n => `<p>${esc(n)}</p>`).join("")}</div>` : ""}
     <div class="my-head">
       <div><div class="herb">${esc(d.plan.season)} · ${esc(d.plan.herb)} · ${esc(d.plan.purpose)}</div><h2>${esc(p.concept_name ?? "")}</h2></div>
-      <label class="my-ver">버전 <select id="my-ver">${d.versions.map(n => `<option value="${n}"${n === d.version.version_no ? " selected" : ""}>v${n}${n === d.latest_version_no ? " (최신)" : ""}</option>`).join("")}</select></label>
+      <div class="my-tools">
+        <label class="my-ver">버전 <select id="my-ver">${d.versions.map(n => `<option value="${n}"${n === d.version.version_no ? " selected" : ""}>v${n}${n === d.latest_version_no ? " (최신)" : ""}</option>`).join("")}</select></label>
+        <button class="btn-line my-pdf" type="button" data-my-pdf>PDF로 저장</button>
+      </div>
     </div>
+    <p class="my-print-meta">HerbHub 출시 기획실 · 버전 v${esc(d.version.version_no)}${isLatest ? " (최신)" : ""} · ${esc(ymd(new Date()))} 저장</p>
     ${isLatest ? "" : `<p class="my-old">지난 버전이에요. 이미지 다시 만들기는 최신 버전에서만 할 수 있어요.</p>`}
     <section class="my-sec"><h3>콘셉트</h3><p>${esc(p.concept ?? "")}</p><h3>타깃</h3><p>${esc(p.target ?? "")}</p></section>
     <section class="my-sec"><h3>핵심 문구</h3>${list(p.key_claims)}</section>
@@ -140,6 +145,7 @@ function render(d) {
   root().dataset.plan = d.plan.id;
   root().dataset.version = d.version.version_no;
   root().dataset.latest = isLatest ? "1" : "0";
+  root().dataset.pdfName = pdfFileName({ season: d.plan.season, herb: d.plan.herb, purpose: d.plan.purpose, conceptName: p.concept_name, versionNo: d.version.version_no });
   attachChat(d.plan.id, isLatest);
 }
 
@@ -229,6 +235,7 @@ export function initMy() {
     if (t.dataset.plan) openPlan(t.dataset.plan);
     else if ("myList" in t.dataset) showList();
     else if ("goLatest" in t.dataset) openPlan(root().dataset.plan);
+    else if ("myPdf" in t.dataset) savePlanPdf(root().querySelector(".my-main"), root().dataset.pdfName || "HerbHub 기획안");
     else if (t.dataset.fill != null) makeImage(t, Number(t.dataset.fill), false);
     else if (t.dataset.regen != null) makeImage(t, Number(t.dataset.regen), true);
   });
