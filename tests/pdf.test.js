@@ -16,3 +16,15 @@ describe("pdfFileName", () => {
     expect(pdfFileName({ conceptName: "가".repeat(300), date }).length).toBe(120);
   });
 });
+
+import { buildPlanHtmlDoc } from "../src/plan/html.js";
+describe("buildPlanHtmlDoc (HTML 저장)", () => {
+  it("스타일과 기획안 내용을 파일 하나에 담고, 제목은 안전하게 적어요", () => {
+    const doc = buildPlanHtmlDoc({ title: '봄 <기획안> & "v1"', css: ".a{color:red}", body: "<h2>오가피 라인</h2>" });
+    expect(doc.startsWith("<!doctype html>")).toBe(true);
+    expect(doc).toContain('<meta charset="utf-8">');
+    expect(doc).toContain("<title>봄 &lt;기획안&gt; &amp; &quot;v1&quot;</title>");
+    expect(doc).toContain(".a{color:red}");
+    expect(doc).toContain("<h2>오가피 라인</h2>");
+  });
+});
