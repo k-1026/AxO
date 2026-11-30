@@ -9,6 +9,7 @@ import { LOADING_IMAGES } from "../config/assets.js";
 import { qty, unitOf, BANNED_PHRASES } from "../config/rules.js";
 import { splitCautions } from "./cautions.js";
 import { savePlanPdf, pdfFileName } from "./pdf.js";
+import { savePlanHtml } from "./html.js";
 
 const root = () => document.querySelector("#view-my .page");
 let notice = [];       // 보기 화면 위에 보여 줄 안내 (예: 기획안 만들기 직후 이미지 만드는 중)
@@ -129,7 +130,13 @@ function render(d) {
       <div><div class="herb">${esc(d.plan.season)} · ${esc(d.plan.herb)} · ${esc(d.plan.purpose)}</div><h2>${esc(p.concept_name ?? "")}</h2></div>
       <div class="my-tools">
         <label class="my-ver">버전 <select id="my-ver">${d.versions.map(n => `<option value="${n}"${n === d.version.version_no ? " selected" : ""}>v${n}${n === d.latest_version_no ? " (최신)" : ""}</option>`).join("")}</select></label>
-        <button class="btn-line my-pdf" type="button" data-my-pdf>PDF로 저장</button>
+        <div class="my-save">
+          <button class="btn-line" type="button" data-my-save aria-haspopup="menu" aria-expanded="false">저장</button>
+          <div class="my-save-menu" role="menu" hidden>
+            <button type="button" role="menuitem" data-my-pdf><b>PDF로 저장</b><small>인쇄 창에서 'PDF로 저장' 선택</small></button>
+            <button type="button" role="menuitem" data-my-html><b>HTML로 저장</b><small>이미지까지 담긴 웹페이지 파일</small></button>
+          </div>
+        </div>
       </div>
     </div>
     <p class="my-print-meta">HerbHub 출시 기획실 · 버전 v${esc(d.version.version_no)}${isLatest ? " (최신)" : ""} · ${esc(ymd(new Date()))} 저장</p>
@@ -148,6 +155,31 @@ function render(d) {
   root().dataset.pdfName = pdfFileName({ season: d.plan.season, herb: d.plan.herb, purpose: d.plan.purpose, conceptName: p.concept_name, versionNo: d.version.version_no });
   attachChat(d.plan.id, isLatest);
 }
+
+/* 저장 메뉴: [저장]을 누르면 PDF·HTML 중에서 골라요. 바깥을 누르거나 Esc 를 누르면 닫혀요. */
+function closeSaveMenu() {
+  const menu = root()?.querySelector(".my-save-menu");
+  if (!menu || menu.hidden) return;
+  menu.hidden = true;
+  root().querySelector("[data-my-save]")?.setAttribute("aria-expanded", "false");
+}
+function toggleSaveMenu(btn) {
+  const menu = btn.parentElement.querySelector(".my-save-menu");
+  const open = menu.hidden;
+  menu.hidden = !open;
+  btn.setAttribute("aria-expanded", String(open));
+  if (open) menu.querySelector("button")?.focus();
+}
+async function saveHtml() {
+  const btn = root().querySelector("[data-my-save]");
+  btn.disabled = true;
+  btn.textContent = "저장 중…";
+  try { await savePlanHtml(root().querySelector(".my-main"), root().dataset.pdfName || "HerbHub 기획안"); }
+  catch { alert("HTML 파일을 만들지 못했어요. 잠시 후 다시 시도해 주세요."); }
+  finally { if (btn.isConnected) { btn.disabled = false; btn.textContent = "저장"; } }
+}
+document.addEventListener("click", e => { if (!e.target.closest?.(".my-save")) closeSaveMenu(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeSaveMenu(); });
 
 /* 최신 버전에서만 수정 챗봇을 붙여요. 같은 기획안이면 만들어 둔 패널을 옮겨 붙여서 대화가 이어져요. */
 function attachChat(planId, isLatest) {
@@ -235,7 +267,9 @@ export function initMy() {
     if (t.dataset.plan) openPlan(t.dataset.plan);
     else if ("myList" in t.dataset) showList();
     else if ("goLatest" in t.dataset) openPlan(root().dataset.plan);
-    else if ("myPdf" in t.dataset) savePlanPdf(root().querySelector(".my-main"), root().dataset.pdfName || "HerbHub 기획안");
+    else if ("mySave" in t.dataset) toggleSaveMenu(t);
+    else if ("myPdf" in t.dataset) { closeSaveMenu(); savePlanPdf(root().querySelector(".my-main"), root().dataset.pdfName || "HerbHub 기획안"); }
+    else if ("myHtml" in t.dataset) { closeSaveMenu(); saveHtml(); }
     else if (t.dataset.fill != null) makeImage(t, Number(t.dataset.fill), false);
     else if (t.dataset.regen != null) makeImage(t, Number(t.dataset.regen), true);
   });
