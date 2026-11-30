@@ -275,6 +275,20 @@ dl.kw dt { color: var(--muted); font-weight: 700; } dl.kw dd { margin: 0; displa
 .ev-todo .ev-bar { display: flex; align-items: center; background: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--line) 70%, transparent) 6px 8px); }
 .ev-todo-tag { display: block; font-size: .68rem; line-height: 1; padding: 0 8px; color: var(--muted); }
 .ev-todo .ev-label, .ev-todo .ev-score { color: var(--muted); }
+.ev-why { grid-column: 2 / 4; font-size: .76rem; }
+.ev-stats { align-items: start; }
+.ev-stat .ev-why { margin-top: 4px; }
+.ev-stat .ev-why-list > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+.ev-why summary { cursor: pointer; color: var(--accent); font-weight: 700; width: fit-content; list-style: none; }
+.ev-why summary::-webkit-details-marker { display: none; }
+.ev-why summary::before { content: "▸ "; }
+.ev-why[open] summary::before { content: "▾ "; }
+.ev-why-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin: 6px 0 4px; padding: 10px 12px; border-radius: 10px; background: var(--surface, #fff); border: 1px solid var(--line); font-size: .76rem; line-height: 1.55; }
+.ev-why-list > div { display: grid; grid-template-columns: 7.5em minmax(0, 1fr); gap: 8px; }
+.ev-why-list dt { color: var(--muted); font-weight: 700; }
+.ev-why-list dd { margin: 0; }
+.ev-why-list ul { margin: 0; padding-left: 16px; }
+@media (max-width: 600px) { .ev-why-list > div { grid-template-columns: minmax(0, 1fr); gap: 2px; } }
 .ev-note { grid-column: 2 / 4; font-size: .7rem; color: var(--muted); line-height: 1.4; }
 .ev-legend { margin-top: 8px; font-size: .68rem; color: var(--muted); }
 @keyframes evGrow { from { width: 0; } }

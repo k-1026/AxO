@@ -31,6 +31,9 @@ export async function savePlanPdf(scope, fileName) {
   await loadAllImages(scope);
   const title = document.title;
   document.title = fileName;
-  window.addEventListener("afterprint", () => { document.title = title; }, { once: true });
+  // 접힌 [근거 보기]도 PDF에는 펼쳐서 넣고, 인쇄가 끝나면 원래대로 접어요
+  const closed = [...scope.querySelectorAll("details:not([open])")];
+  closed.forEach(d => { d.open = true; });
+  window.addEventListener("afterprint", () => { document.title = title; closed.forEach(d => { d.open = false; }); }, { once: true });
   window.print();
 }

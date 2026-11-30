@@ -84,3 +84,27 @@ describe("근거 점수: 조사 안 한 항목은 0점이 아니라 '조사 전'
     expect(evidenceChartHtml({ hanbang: [null, "확인 필요"] })).toContain(">조사 전</span></div>");
   });
 });
+
+import { AXIS_NOTES, statNote } from "../src/config/evidence-notes.js";
+import { EVIDENCE_AXES, axisWhyHtml } from "../src/core/evidence.js";
+describe("수치로 보는 근거: 항목마다 [근거 보기]", () => {
+  it("6개 축 모두 설명·점수 기준·출처가 있어요", () => {
+    for (const [key] of EVIDENCE_AXES) {
+      expect(AXIS_NOTES[key].what).toBeTruthy();
+      expect(AXIS_NOTES[key].rule.length).toBeGreaterThan(0);
+      expect(AXIS_NOTES[key].source).toBeTruthy();
+    }
+  });
+  it("이 원료의 메모와 점수를 함께 보여 주고, 조사 전이면 그렇게 밝혀요", () => {
+    expect(axisWhyHtml({ key: "gb", label: "경북 산지 비중", score: 4, note: "경북 48.1% (1위)" })).toContain("경북 48.1% (1위) → 4점");
+    expect(axisWhyHtml({ key: "hanbang", score: null, note: "확인 필요" })).toContain("아직 조사하지 않았어요");
+    const html = evidenceChartHtml({ gb: [4, "경북 48.1% (1위)"], hanbang: [null, "확인 필요"] });
+    expect(html.match(/근거 보기/g)).toHaveLength(2);
+  });
+  it("계절 기후 수치는 낱말로 설명을 찾아요", () => {
+    expect(statNote("최소습도 30% 미만 41.9일").how).toContain("62개 지점");
+    expect(statNote("자외선지수 3월 4.3 → 5월 6.7").source).toContain("포항");
+    expect(statNote("PM2.5 나쁨 이상 11.0일").source).toContain("에어코리아");
+    expect(statNote("무엇").source).toBeTruthy();
+  });
+});

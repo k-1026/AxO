@@ -1,3 +1,4 @@
+import { statNote, CONCERN_NOTE } from "./config/evidence-notes.js";
 import { seasonKeywords, seasonKeywordsHtml } from "./core/season-keywords.js";
 import { TREND_SOURCE_LIST, TREND_SOURCE_TIERS } from "./config/trend-sources.js";
 import {
@@ -388,8 +389,15 @@ export const evidenceChartFor = (herb, s) => seasonStatsHtml(s) + evidenceChartH
 function seasonStatsHtml(s) {
   const issues = (SEASONS && SEASONS[s] && SEASONS[s].issues) || [];
   if (!issues.length) return "";
-  return `<div class="ev-season"><div class="ev-chart-h"><b>${esc(s)} 피부 이슈 (기후 통계)</b></div><div class="ev-stats">${issues.map(([title, stat, concern, purposes]) =>
-    `<div class="ev-stat"><span class="ev-stat-t">${esc(title)}</span><strong>${esc(stat)}</strong><span class="ev-stat-c">${esc(concern)} → ${esc((purposes || []).join("·"))}</span></div>`).join("")}</div></div>`;
+  return `<div class="ev-season"><div class="ev-chart-h"><b>${esc(s)} 피부 이슈 (기후 통계)</b></div><div class="ev-stats">${issues.map(([title, stat, concern, purposes]) => {
+    const n = statNote(stat);
+    return `<div class="ev-stat"><span class="ev-stat-t">${esc(title)}</span><strong>${esc(stat)}</strong><span class="ev-stat-c">${esc(concern)} → ${esc((purposes || []).join("·"))}</span>
+      <details class="ev-why"><summary>근거 보기</summary><dl class="ev-why-list">
+        <div><dt>어떻게 낸 값</dt><dd>${esc(n.how)}</dd></div>
+        <div><dt>피부로 이어지는 이유</dt><dd>${esc(`${title}(${stat}) → ${concern} → ${(purposes || []).join("·")} 케어가 필요하다고 봤어요.`)} ${esc(CONCERN_NOTE)}</dd></div>
+        <div><dt>출처</dt><dd>${esc(n.source)} · 팀 계절 기후 표</dd></div>
+      </dl></details></div>`;
+  }).join("")}</div></div>`;
 }
 
 export function startApp(data) {
