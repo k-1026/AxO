@@ -257,6 +257,9 @@ dl.kw dt { color: var(--muted); font-weight: 700; } dl.kw dd { margin: 0; displa
 .ev-fill.lv3 { background: color-mix(in srgb, var(--accent) 60%, #fff); }
 .ev-score { font-size: .85rem; font-weight: 700; text-align: right; color: var(--ink); }
 .ev-score small { font-weight: 400; color: var(--muted); }
+.ev-todo .ev-bar { display: flex; align-items: center; background: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--line) 70%, transparent) 6px 8px); }
+.ev-todo-tag { display: block; font-size: .68rem; line-height: 1; padding: 0 8px; color: var(--muted); }
+.ev-todo .ev-label, .ev-todo .ev-score { color: var(--muted); }
 .ev-note { grid-column: 2 / 4; font-size: .7rem; color: var(--muted); line-height: 1.4; }
 .ev-legend { margin-top: 8px; font-size: .68rem; color: var(--muted); }
 @keyframes evGrow { from { width: 0; } }

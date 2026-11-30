@@ -69,3 +69,18 @@ describe("원료 주의사항은 항상 있어요 (MEJ 2026-11-30)", () => {
     expect(baseIngredientCautions("오가피", ["serum"])[1]).toContain("세럼: 정제수·보습제·점증제");
   });
 });
+
+import { evidenceRows, evidenceChartHtml } from "../src/core/evidence.js";
+describe("근거 점수: 조사 안 한 항목은 0점이 아니라 '조사 전'", () => {
+  const h = { scent: [3, "향 중"], gb: [1, "경북 상위권 아님"], hanbang: [null, "확인 필요"], rival: [null, "확인 필요"] };
+  it("점수 없는 항목은 score: null 이고, 평균은 조사한 항목으로만 내요", () => {
+    expect(evidenceRows(h).find(r => r.key === "hanbang").score).toBeNull();
+    const html = evidenceChartHtml(h, { title: "t" });
+    expect(html).toContain("평균 2.0 / 5 · 4개 중 2개 조사");
+    expect(html).toContain("조사 전");
+    expect(html).not.toContain(">0<small>");
+  });
+  it("모두 조사 전이면 평균 대신 '조사 전'", () => {
+    expect(evidenceChartHtml({ hanbang: [null, "확인 필요"] })).toContain(">조사 전</span></div>");
+  });
+});
