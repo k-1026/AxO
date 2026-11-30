@@ -171,14 +171,19 @@ export const STYLE_REFS = {
     { file: "packaging/bojagi-gift-box.jpg", note: "fabric wrapping cloth (bojagi) gift and an open paper box with tissue lining" },
     { file: "packaging/celadon-paper-box.jpg", note: "two-tier paper box in celadon tones with crumpled paper lining and a traditional print" },
     { file: "packaging/satin-pouch.jpg", note: "satin drawstring pouch with a contrasting ribbon" },
-    { file: "packaging/folded-gift-box.jpg", note: "folded tent-shaped carton with a ribbon on a strong contrasting base box" }
+    { file: "packaging/folded-gift-box.jpg", note: "folded tent-shaped carton with a ribbon on a strong contrasting base box" },
+    { file: "packaging/clear-box-knot-tassel.jpg", note: "clear gift case tied with a wide ribbon and a traditional knot tassel (maedeup)" }
   ],
   "오프라인 팝업 디자인": [
     { file: "popup/hanok-storefront.jpg", note: "hanok eaves and wooden posts framing a glass shop window" },
     { file: "popup/medicine-cabinet-booth.jpg", note: "booth built from wooden medicine-cabinet drawers and open shelves" },
     { file: "popup/store-plan-zones.jpg", note: "floor plan split into display, tester (try-on) and counter zones" },
     { file: "popup/iso-booth-display.jpg", note: "booth with a texture-testing table and display shelves" },
-    { file: "popup/facade-wrap.jpg", note: "storefront facade wrapped in the product's colors and imagery" }
+    { file: "popup/facade-wrap.jpg", note: "storefront facade wrapped in the product's colors and imagery" },
+    { file: "popup/iso-lounge-diorama.jpg", note: "one-color themed lounge with oversized products and props around a texture-testing table" },
+    { file: "popup/iso-lab-zones.jpg", note: "store divided into small zones with a guided visitor path" },
+    { file: "popup/iso-counter-display.jpg", note: "tiled display counter, wall shelves and a round center stand for the hero product" },
+    { file: "popup/green-house-facade.jpg", note: "house-shaped facade with big windows showing a soft pastel interior" }
   ]
 };
 export const STYLE_REF_COUNT = 3;

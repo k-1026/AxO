@@ -13,8 +13,13 @@
 | packaging | celadon-paper-box.jpg | 청자 톤 2단 종이 상자, 구김 종이 안감 |
 | packaging | satin-pouch.jpg | 새틴 주머니 + 대비색 리본 |
 | packaging | folded-gift-box.jpg | 접는 삼각 상자·리본, 대비색 받침 상자 |
+| packaging | clear-box-knot-tassel.jpg | 투명 선물 상자 + 넓은 리본 + 매듭 술 장식 |
 | popup | hanok-storefront.jpg | 한옥 처마·나무 기둥 + 통유리 쇼윈도 |
 | popup | medicine-cabinet-booth.jpg | 약장(서랍장)·목재 진열 부스 |
 | popup | store-plan-zones.jpg | 진열·테스터·계산대 구역 배치 |
 | popup | iso-booth-display.jpg | 제형 체험 테이블 + 진열 선반 |
 | popup | facade-wrap.jpg | 제품 색으로 감싼 외벽 |
+| popup | iso-lounge-diorama.jpg | 한 가지 색 테마 라운지, 큰 제품 소품, 제형 체험 테이블 |
+| popup | iso-lab-zones.jpg | 작은 구역으로 나눈 매장과 관람 동선 |
+| popup | iso-counter-display.jpg | 타일 진열 카운터, 벽 선반, 가운데 원형 대표 제품 진열대 |
+| popup | green-house-facade.jpg | 집 모양 외관, 큰 창 너머 파스텔 내부 |
