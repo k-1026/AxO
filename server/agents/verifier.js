@@ -20,6 +20,9 @@ export function textOf(content) {
     for (const c of s?.cuts || []) out.push(...strs([c?.scene, c?.copy]));
   }
   for (const d of content?.designs || []) out.push(...strs([d?.title, d?.description, d?.image_prompt]));
+  /* 방향 재설계 글 (출시 방향·고객 해석·항목별 이유·수치 확인)도 금지 표현·지어낸 가격을 같이 확인해요 */
+  const r = content?.redesign;
+  if (r) out.push(...strs([r.direction, r.customer?.pain, r.customer?.purpose, ...(r.items || []).map(i => i?.why), ...(r.numbers || []).flatMap(n => [n?.item, n?.why])]));
   return out.join("\n");
 }
 

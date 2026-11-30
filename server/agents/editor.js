@@ -6,6 +6,7 @@ import { DESIGN_SCHEMA, DESIGN_KINDS, assembleDesigns } from "./designer.js";
 import { BANNED_PHRASES, CATALOG_NAMES, catalogItem, qty } from "../../src/config/rules.js";
 import { withProducts, withVolumes } from "./research.js";
 import { PLAN_STYLE, CAUTION_RULE, TARGET_RULE } from "./writer.js";
+import { REDESIGN_SCHEMA, REDESIGN_RULE, cleanRedesign, redesignGaps, currentNumbers } from "./redesign.js";
 
 const CHANGE = { type: "OBJECT", properties: { part: STRING, before: STRING, after: STRING }, required: ["part", "before", "after"] };
 
@@ -32,7 +33,8 @@ export const EDIT_SCHEMA = {
         designs: DESIGN_SCHEMA.properties.designs,
         regenerate_images: { type: "ARRAY", items: { type: "INTEGER" } },
         products: { type: "ARRAY", items: STRING },
-        volumes: { type: "ARRAY", items: { type: "OBJECT", properties: { name: STRING, ml: { type: "INTEGER" } }, required: ["name", "ml"] } }
+        volumes: { type: "ARRAY", items: { type: "OBJECT", properties: { name: STRING, ml: { type: "INTEGER" } }, required: ["name", "ml"] } },
+        redesign: REDESIGN_SCHEMA
       },
       required: ["summary", "changes", "regenerate_images"]
     }
@@ -82,6 +84,8 @@ export function buildEditPrompt(content, messages, cand, data) {
     "  왜 그렇게 바꿨는지 reply에 한두 문장으로 알려 주세요. changes에는 바뀐 칸을 빠짐없이 적으세요.",
     "  사용자가 말하지 않은 것을 새로 정해야 하면(예: 타깃만 말했을 때 채널·분위기) 그 타깃에 가장 알맞게 직접 판단해서 정하세요.",
     "",
+    REDESIGN_RULE,
+    "",
     "[제품 구성 바꾸기]",
     `- 사용자가 제품을 더하거나 빼 달라고 하면(예: '마스크팩도 같이 내고 싶어', '클렌저는 빼줘') proposal.products에 바뀐 뒤의 제품 이름 전체를 쓰세요. 넣을 수 있는 제품: ${CATALOG_NAMES.join(", ")}. ('마스크팩'은 '마스크'예요.)`,
     "- 제품 구성을 바꾸면 그 자체로 '방향' 변경이에요. 새 제품이 라인 안에서 맡는 역할·쓰는 때(예: 주 2~3회 집중 케어)를 product_roles에 넣고, 콘셉트·핵심 문구·디자인 설명·이미지 설명(특히 0 제품 패키징)에 새 제품이 나오게 다시 쓰세요. 뺀 제품은 어디에도 남기지 마세요.",
@@ -112,6 +116,9 @@ export function buildEditPrompt(content, messages, cand, data) {
     "",
     "[지금 기획안]",
     JSON.stringify(current, null, 1),
+    "",
+    "[지금 수치] (방향을 바꿀 때 새 타깃에도 맞는지 하나씩 확인해요)",
+    ...currentNumbers(content, data).map(n => `- ${n}`),
     "",
     "[대화]",
     ...talk
@@ -148,6 +155,8 @@ export function narrowForDirection(proposal, content) {
     if (same >= 2) why.push("핵심 문구가 거의 그대로예요.");
   }
   if (!proposal?.designs) why.push("디자인 2개 전체(proposal.designs)를 새로 쓰지 않았어요.");
+  const gaps = redesignGaps(proposal?.redesign, currentNumbers(content, null).length);
+  if (gaps) why.push(gaps);
   return why.length ? why.join(" ") : null;
 }
 
@@ -165,6 +174,8 @@ export function cleanProposal(raw, content, cand) {
   const regenerate_images = [...new Set(picks(raw.regenerate_images, 10).filter(i => Number.isInteger(i) && i >= 0 && i <= 2))];
 
   const out = { summary, changes, regenerate_images };
+  const redesign = cleanRedesign(raw.redesign);
+  if (redesign) out.redesign = redesign;
   /* 제품 구성 바꾸기: 이름만 AI 것이고, 용량·정가는 저장된 값·기준표 값으로 코드가 채워요 */
   const swap = withProducts(cand, Array.isArray(raw.products) && raw.products.length ? raw.products : null);
   if (swap) {

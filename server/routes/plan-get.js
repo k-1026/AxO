@@ -23,7 +23,9 @@ export function publicContent(c) {
       }))
       : [],
     /* 제품 패키징·오프라인 팝업 디자인 (이미지 프롬프트는 빼요) */
-    designs: Array.isArray(c?.designs) ? c.designs.map(d => pick(d, ["kind", "title", "description"])) : []
+    designs: Array.isArray(c?.designs) ? c.designs.map(d => pick(d, ["kind", "title", "description"])) : [],
+    /* 챗봇 방향 수정의 출시 방향·변경 이유 (MEJ 2026-11-30) */
+    ...(c?.redesign && typeof c.redesign === "object" ? { redesign: pick(c.redesign, ["direction", "customer", "items", "numbers"]) } : {})
   };
 }
 

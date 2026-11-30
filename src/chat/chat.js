@@ -33,12 +33,28 @@ function md(text) {
   return out.join("");
 }
 
+/* 방향 재설계 요약: 바뀐 출시 방향, 다시 해석한 고객, 바뀌는 항목과 이유, 유지 항목, 다시 볼 수치 */
+const basisTag = b => (b ? `<span class="rd-basis rd-${b === "자료" ? "fact" : b === "확인 필요" ? "check" : "idea"}">${esc(b)}</span>` : "");
+function redesignHtml(r) {
+  const changed = (r.items || []).filter(i => i.decision === "변경");
+  const kept = (r.items || []).filter(i => i.decision !== "변경").map(i => i.part);
+  const nums = (r.numbers || []).filter(n => n.status !== "그대로 적용");
+  return `<div class="ec-redesign">
+    ${r.direction ? `<p class="rd-dir"><b>바뀐 출시 방향</b> ${esc(r.direction)}</p>` : ""}
+    ${r.customer?.pain ? `<p class="rd-cust">고객 불편: ${esc(r.customer.pain)}<br>사용 목적: ${esc(r.customer.purpose)} ${basisTag(r.customer.basis)}</p>` : ""}
+    ${changed.length ? `<ul class="rd-items">${changed.map(i => `<li><b>${esc(i.part)}</b> ${esc(i.why)} ${basisTag(i.basis)}</li>`).join("")}</ul>` : ""}
+    ${kept.length ? `<p class="rd-kept">유지: ${esc(kept.join(", "))}</p>` : ""}
+    ${nums.length ? `<p class="rd-kept">다시 볼 수치: ${nums.map(n => `${esc(n.item)}(${esc(n.status)})`).join(", ")}</p>` : ""}
+  </div>`;
+}
+
 function cardHtml(p, kinds = IMAGE_KINDS) {
   const changes = (p.changes || []).map(c => `<li><b>${esc(c.part)}</b>${c.before ? `<span class="ec-before">${esc(c.before)}</span>` : ""}<span class="ec-after">→ ${esc(c.after)}</span></li>`).join("");
   const names = p.designs ? IMAGE_KINDS : kinds; // 디자인이 새로 생기면 지금 형식 이름
   const imgs = (p.regenerate_images || []).map(i => names[i] || `이미지 ${i + 1}`).join(", ");
   return `<div class="edit-card">
     <p class="ec-sum">${esc(p.summary)}</p>
+    ${p.redesign ? redesignHtml(p.redesign) : ""}
     ${changes ? `<ul class="ec-list">${changes}</ul>` : ""}
     ${(p.notices || []).map(n => `<p class="ec-img">⚠️ ${esc(n)}</p>`).join("")}
     <p class="ec-img">${imgs ? `새로 만들 이미지: ${esc(imgs)}` : "이미지는 그대로 둬요."}</p>
