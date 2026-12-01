@@ -3,7 +3,9 @@
 import { LlmError } from "./gemini.js";
 
 const ENDPOINT = "https://api.groq.com/openai/v1/chat/completions";
-export const DEFAULT_GROQ_MODEL = "llama-3.3-70b-versatile"; // 바꾸려면 환경변수 GROQ_MODEL 을 넣어요
+/* 바꾸려면 환경변수 GROQ_MODEL 을 넣어요. llama-3.3-70b-versatile 은 무료 플랜에서 2026-08-16에 종료돼서
+   Groq 가 권하는 대체 모델을 써요 (https://console.groq.com/docs/deprecations) */
+export const DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b";
 const REQUEST_TIMEOUT_MS = 20000; // 빨리 포기하고 Gemini로 넘어가야 전체 시간이 덜 늘어요
 
 /**
