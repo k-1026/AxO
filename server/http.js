@@ -4,6 +4,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { generateJson, editImage, LlmError, DEFAULT_FAST_MODEL } from "./llm/gemini.js";
+import { generateJsonGroq } from "./llm/groq.js";
 import { loadServerData } from "./data.js";
 import { LimitError } from "./limits.js";
 import { ConflictError, NotFoundError } from "./store.js";
@@ -32,11 +33,21 @@ export function bearer(req) {
 export function withDeps(deps = {}, env = {}) {
   return {
     store: realStore,
-    /* opts.fast: 단순 작업은 빠른 모델(GEMINI_FAST_MODEL, 없으면 DEFAULT_FAST_MODEL)로 불러요 */
-    generate: (prompt, schema, opts) => generateJson(prompt, schema, {
-      apiKey: env.GEMINI_API_KEY,
-      model: opts?.fast ? (env.GEMINI_FAST_MODEL || DEFAULT_FAST_MODEL) : env.GEMINI_MODEL
-    }),
+    /* opts.fast: 단순 작업은 GROQ_API_KEY 가 있으면 Groq 무료 모델을 먼저 부르고,
+       없거나 실패하면 빠른 Gemini 모델(GEMINI_FAST_MODEL, 없으면 DEFAULT_FAST_MODEL)로 불러요 */
+    generate: async (prompt, schema, opts) => {
+      const gemini = () => generateJson(prompt, schema, {
+        apiKey: env.GEMINI_API_KEY,
+        model: opts?.fast ? (env.GEMINI_FAST_MODEL || DEFAULT_FAST_MODEL) : env.GEMINI_MODEL
+      });
+      if (!opts?.fast || !env.GROQ_API_KEY) return gemini();
+      try {
+        return await generateJsonGroq(prompt, schema, { apiKey: env.GROQ_API_KEY, model: env.GROQ_MODEL });
+      } catch (e) {
+        console.warn("[groq] 실패 → Gemini로", e?.message);
+        return gemini();
+      }
+    },
     editImage: req => editImage(req, { apiKey: env.GEMINI_API_KEY, model: env.GEMINI_IMAGE_MODEL }),
     loadData: client => loadServerData(client),
     // Vercel 에서도 includeFiles 가 같은 상대 경로를 유지하니 process.cwd() 기준으로 읽어요.
