@@ -31,6 +31,10 @@ export async function runPlanPipeline({ data, season, herb, purpose, products, g
     last = at;
     log.push({ step: log.length + 1, agent, ok, note });
   };
+  /* 검증 고칠 점을 서버 로그에 남겨요. 자주 나오는 고칠 점을 작성 지시문에 미리 넣어 다시 쓰는 횟수를 줄이려고요 */
+  const logIssues = v => {
+    if (!v.approved) console.log(`[plan] 고칠 점 (${herb ?? "-"}·${season ?? "-"}): ${JSON.stringify(v.issues)}`);
+  };
 
   const cand = applySelection(pickCandidate(data, { season, herb, purpose }, t), products);
   const l = cand.l;
@@ -64,6 +68,7 @@ export async function runPlanPipeline({ data, season, herb, purpose, products, g
   let design = surelyRewrite(plan, rounds) ? null : startDesign(plan);
   let verdict = await verifyContent({ season, plan }, cand, data, generate);
   step("검증", verdict.approved, verdict.approved ? "검토를 통과했어요." : `고칠 점 ${verdict.issues.length}개를 찾았어요.`);
+  logIssues(verdict);
   while (!verdict.approved && rounds <= MAX_REVISIONS) {
     plan = await writePlan({ previous: plan, issues: verdict.issues });
     rounds++;
@@ -71,6 +76,7 @@ export async function runPlanPipeline({ data, season, herb, purpose, products, g
     design = surelyRewrite(plan, rounds) ? null : startDesign(plan);
     verdict = await verifyContent({ season, plan }, cand, data, generate);
     step("검증", verdict.approved, verdict.approved ? "다시 검토해 통과했어요." : `남은 의견 ${verdict.issues.length}개를 기록하고 계속해요.`);
+    logIssues(verdict);
   }
   content.plan = plan;
 

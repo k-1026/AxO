@@ -26,7 +26,9 @@ export class LlmError extends Error {
  *  ErrorClass 는 던질 오류 종류예요(LlmError). */
 /* 기본 모델이 붐벼서(503·429·시간 초과) 실패하면 잠시 그 모델을 건너뛰어요.
    기획안 1건은 AI를 4~6번 이어 부르는데, 매번 붐비는 모델을 기다리면 그만큼 느려지기 때문이에요. */
-const PRIMARY_TRY_MS = 25000;      // 대신 쓸 모델이 있을 때 기본 모델을 기다리는 최대 시간
+/* 대신 쓸 모델이 있을 때 기본 모델을 기다리는 최대 시간. 정상 응답은 길어야 8초쯤이라(12/1 측정)
+   12초면 충분하고, 붐빌 때 25초씩 기다리던 낭비를 줄여요. 마지막 모델은 requestTimeoutMs 만큼 기다려요. */
+const PRIMARY_TRY_MS = 12000;
 const BUSY_COOLDOWN_MS = 5 * 60000; // 붐빈 모델을 건너뛰는 시간
 const DAILY_COOLDOWN_MS = 60 * 60000; // 하루 한도를 다 쓴 모델을 건너뛰는 시간 (한 시간마다 다시 확인)
 const dailyLimit = msg => /per ?day|PerDay/i.test(msg || "");
