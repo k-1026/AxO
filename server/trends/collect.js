@@ -262,14 +262,14 @@ export async function collectTrends(deps) {
   for (const f of FEEDS) {
     try {
       const { status, text } = await deps.fetchText(f.url);
-      if (status !== 200) { checks.push({ id: f.id, source: f.source, url: f.url, checkedAt, status: "unavailable", http: status, note: "이번에는 받지 못함 · 우회하지 않음" }); continue; }
+      if (status !== 200) { checks.push({ v: 2, id: f.id, source: f.source, url: f.url, checkedAt, status: "unavailable", http: status, note: "이번에는 받지 못함 · 우회하지 않음" }); continue; }
       const arts = readFeed(f, text);
       // 랭킹은 날짜와 상관없이 오늘 것이라 기간 거르기 대신 그대로 써요
       const good = f.reader === "hwahae" ? arts : arts.filter(a => isSkincareTrend(a, now));
-      checks.push({ id: f.id, source: f.source, url: f.url, checkedAt, status: "checked", http: status, count: good.length, note: f.reader === "hwahae" ? `급상승 랭킹 ${good.length ? "받음" : "없음"}` : `글 ${arts.length}건 중 스킨케어 관련 ${good.length}건` });
+      checks.push({ v: 2, id: f.id, source: f.source, url: f.url, checkedAt, status: "checked", http: status, count: good.length, note: f.reader === "hwahae" ? `급상승 랭킹 ${good.length ? "받음" : "없음"}` : `글 ${arts.length}건 중 스킨케어 관련 ${good.length}건` });
       for (const a of good) candidates.push({ ...a, id: f.reader === "hwahae" ? `hwahae-${a.publishedAt || checkedAt.slice(0, 10)}` : articleId(f.id, a.link), source: f.source, kind: f.kind });
     } catch (e) {
-      checks.push({ id: f.id, source: f.source, url: f.url, checkedAt, status: "unavailable", http: 0, note: `연결 실패 (${e?.name || "오류"})` });
+      checks.push({ v: 2, id: f.id, source: f.source, url: f.url, checkedAt, status: "unavailable", http: 0, note: `연결 실패 (${e?.name || "오류"})` });
     }
   }
   const prev = await deps.loadLatest();
@@ -283,31 +283,31 @@ export async function collectTrends(deps) {
       if (r.reader === "pdf") {
         if (!deps.fetchBytes) continue;
         const { status, bytes } = await deps.fetchBytes(r.url);
-        if (status !== 200) { checks.push({ id: r.id, source: r.source, url: r.url, checkedAt, status: "unavailable", http: status, note: "이번에는 받지 못함" }); continue; }
+        if (status !== 200) { checks.push({ v: 2, id: r.id, source: r.source, url: r.url, checkedAt, status: "unavailable", http: status, note: "이번에는 받지 못함" }); continue; }
         fp = fingerprint(bytes);
         file = { mimeType: "application/pdf", bytes };
       } else {
         const { status, text: html } = await deps.fetchText(r.url);
-        if (status !== 200) { checks.push({ id: r.id, source: r.source, url: r.url, checkedAt, status: "unavailable", http: status, note: "이번에는 받지 못함" }); continue; }
+        if (status !== 200) { checks.push({ v: 2, id: r.id, source: r.source, url: r.url, checkedAt, status: "unavailable", http: status, note: "이번에는 받지 못함" }); continue; }
         text = pageText(html).text;
         fp = fingerprint(text);
       }
       const old = reports[r.id];
       if (old?.fingerprint === fp && old.points?.length) {
-        checks.push({ id: r.id, source: r.source, url: r.url, checkedAt, status: "checked", http: 200, note: "바뀐 내용 없음 · 요점 유지" });
+        checks.push({ v: 2, id: r.id, source: r.source, url: r.url, checkedAt, status: "checked", http: 200, note: "바뀐 내용 없음 · 요점 유지" });
         continue;
       }
       if (reportsUpdated >= MAX_REPORT_SUMMARIES) {
-        checks.push({ id: r.id, source: r.source, url: r.url, checkedAt, status: "checked", http: 200, note: old ? "바뀜 · 다음 수집 때 요점 정리" : "다음 수집 때 요점 정리" });
+        checks.push({ v: 2, id: r.id, source: r.source, url: r.url, checkedAt, status: "checked", http: 200, note: old ? "바뀜 · 다음 수집 때 요점 정리" : "다음 수집 때 요점 정리" });
         continue;
       }
       const raw = await deps.generate(buildReportPrompt(r.source, text), REPORT_SCHEMA, file ? { files: [file] } : undefined);
       const points = cleanReportPoints(raw);
       reports[r.id] = { source: r.source, url: r.url, points, fingerprint: fp, checkedAt, updatedAt: checkedAt };
       reportsUpdated++;
-      checks.push({ id: r.id, source: r.source, url: r.url, checkedAt, status: "checked", http: 200, count: points.length, note: `요점 ${points.length}개 정리` });
+      checks.push({ v: 2, id: r.id, source: r.source, url: r.url, checkedAt, status: "checked", http: 200, count: points.length, note: `요점 ${points.length}개 정리` });
     } catch (e) {
-      checks.push({ id: r.id, source: r.source, url: r.url, checkedAt, status: "unavailable", http: 0, note: `읽기 실패 (${e?.name || "오류"})` });
+      checks.push({ v: 2, id: r.id, source: r.source, url: r.url, checkedAt, status: "unavailable", http: 0, note: `읽기 실패 (${e?.name || "오류"})` });
     }
   }
 
@@ -318,9 +318,9 @@ export async function collectTrends(deps) {
       const sk = await deps.searchKeywords();
       const n = Object.values(sk?.seasons || {}).reduce((a, l) => a + l.length, 0);
       if (n) searchKeywords = { checkedAt: sk.checkedAt, source: sk.source, seasons: sk.seasons };
-      checks.push({ id: "naver-searchad", source: "네이버 검색광고 키워드도구", url: "https://searchad.naver.com/", checkedAt, status: n ? "checked" : "unavailable", http: n ? 200 : 0, count: n, note: n ? `계절별 키워드 ${n}개` : `받지 못함 (${(sk?.errors || []).join(" / ").slice(0, 120)})` });
+      checks.push({ v: 2, id: "naver-searchad", source: "네이버 검색광고 키워드도구", url: "https://searchad.naver.com/", checkedAt, status: n ? "checked" : "unavailable", http: n ? 200 : 0, count: n, note: n ? `계절별 키워드 ${n}개` : `받지 못함 (${(sk?.errors || []).join(" / ").slice(0, 120)})` });
     } catch (e) {
-      checks.push({ id: "naver-searchad", source: "네이버 검색광고 키워드도구", url: "https://searchad.naver.com/", checkedAt, status: "unavailable", http: 0, note: `받지 못함 (${e?.message || "오류"})` });
+      checks.push({ v: 2, id: "naver-searchad", source: "네이버 검색광고 키워드도구", url: "https://searchad.naver.com/", checkedAt, status: "unavailable", http: 0, note: `받지 못함 (${e?.message || "오류"})` });
     }
   }
 

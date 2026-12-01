@@ -262,13 +262,14 @@ function renderTrendComment() {
   const reports = (BEAUTY_TRENDS && BEAUTY_TRENDS.reports) || {};
   const day = iso => (iso ? String(iso).slice(5, 10).replace("-", ".") : "");
   const srcItem = s => {
-    const c = checksNow.find(x => x.id === s.id);
+    // v: 2 = 지금 수집기가 실제로 읽은 기록. 예전 기록(페이지가 열리는지만 본 것)은 '확인'으로 보여 주지 않아요
+    const c = checksNow.find(x => x.id === s.id && x.v === 2);
     const st = !c ? ["wait", "다음 수집부터"] : c.status === "checked" ? ["ok", `${day(c.checkedAt)} 확인${Number.isFinite(c.count) && s.tier === "daily" ? ` · ${c.count}건` : ""}`] : ["wait", "이번엔 못 받음 · 다음에 다시"];
     const pts = (reports[s.id]?.points || []).map(p => `<li>${esc(p)}</li>`).join("");
     return `<li><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.name)} ↗</a><span class="src-type">${esc(s.type)}</span><span class="src-st ${st[0]}">${esc(st[1])}</span>${pts ? `<ul class="src-points">${pts}</ul>` : ""}</li>`;
   };
   // 키를 연결해야 읽는 출처(optional)는 실제로 받은 기록이 있을 때만 보여요
-  const shown = TREND_SOURCE_LIST.filter(s => !s.optional || checksNow.some(c => c.id === s.id && c.status === "checked"));
+  const shown = TREND_SOURCE_LIST.filter(s => !s.optional || checksNow.some(c => c.id === s.id && c.v === 2 && c.status === "checked"));
   const tierHtml = Object.keys(TREND_SOURCE_TIERS).map(k => {
     const t = TREND_SOURCE_TIERS[k], rows = shown.filter(s => s.tier === k);
     return `<div class="tier"><div class="tier-h"><b>${esc(t.name)}</b> · ${esc(t.cadence)} · ${rows.length}곳<span>${esc(t.rule)}</span></div><ul class="src-list">${rows.map(srcItem).join("")}</ul></div>`;
