@@ -45,10 +45,13 @@ export async function runPlanPipeline({ data, season, herb, purpose, products, g
   let research = null;
   try {
     research = await runWebResearch({ cand, season, search, generate, now: t });
-    if (research) step("리서치", true, `웹에서 출처가 확인된 자료 ${research.findings.length}개를 찾았어요.${research.missing.length ? ` 못 찾은 주제: ${research.missing.join(", ")}` : ""}`);
+    if (!research) step("리서치", false, "웹 리서치가 꺼져 있어요 (RESEARCH_SEARCH=off).");
+    else step("리서치", true, `웹에서 출처가 확인된 자료 ${research.findings.length}개를 찾았어요.${research.missing.length ? ` 못 찾은 주제: ${research.missing.join(", ")}` : ""}`);
   } catch (e) {
     console.warn("[research] 웹 리서치 실패, 저장된 자료로 계속:", e?.message || e);
-    step("리서치", false, "웹 리서치를 하지 못해 저장된 자료로 계속했어요.");
+    /* 원인을 기록에 남겨요 (키·주소 같은 값은 빼고 앞 120자만) */
+    const why = String(e?.message || e || "").replace(/AIza[\w-]+|https?:\/\/\S+/g, "…").slice(0, 120);
+    step("리서치", false, `웹 리서치를 하지 못해 저장된 자료로 계속했어요.${why ? ` (원인: ${why})` : ""}`);
   }
 
   /* 자료 정리는 단순 요약이라 빠른 모델로 불러요 (fast) */

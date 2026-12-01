@@ -56,6 +56,9 @@
 .my-sec { margin-top: 22px; }
 .my-sec h3 { font-size: 1rem; margin: 0 0 6px; }
 .my-sec p, .my-sec li { line-height: 1.65; word-break: keep-all; }
+.my-lines { list-style: none; margin: 0; padding: 0; text-align: left; }
+.my-lines li { position: relative; padding-left: 14px; margin-bottom: 4px; }
+.my-lines li::before { content: ""; position: absolute; left: 2px; top: .72em; width: 5px; height: 5px; border-radius: 50%; background: var(--accent, #9a5a2a); }
 .my-table { overflow-x: auto; }
 .my-table table { border-collapse: collapse; width: 100%; font-size: .88rem; }
 .my-table th, .my-table td { border-bottom: 1px solid var(--line); padding: 8px 6px; text-align: left; vertical-align: top; line-height: 1.5; }

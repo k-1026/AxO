@@ -144,3 +144,11 @@ describe("원료 점수는 자료에서 기준표대로", async () => {
     }
   });
 });
+
+describe("콘셉트·타깃은 문장마다 한 줄 (MEJ 2026-12-01)", async () => {
+  const { splitSentences } = await import("../src/utils/text.js");
+  it("마침표 뒤에서 나누고, 숫자(10.9°C·1.5배)는 나누지 않아요", () => {
+    expect(splitSentences("가을철 평균 일교차 10.9°C와 건조한 날씨. 올리브영에서 성분표를 확인하는 고객 제안.")).toEqual(["가을철 평균 일교차 10.9°C와 건조한 날씨.", "올리브영에서 성분표를 확인하는 고객 제안."]);
+    expect(splitSentences("한 문장뿐이에요")).toEqual(["한 문장뿐이에요"]);
+  });
+});

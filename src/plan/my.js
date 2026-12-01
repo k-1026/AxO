@@ -3,7 +3,7 @@
 import { callApi, AuthRequired } from "./api.js";
 import { mountEditChat } from "../chat/chat.js";
 import { hasSupabase, supabase } from "../lib/supabase.js";
-import { esc } from "../utils/text.js";
+import { esc, splitSentences } from "../utils/text.js";
 import { productVisual, evidenceChartFor } from "../app.js";
 import { researchFactsHtml } from "../core/evidence.js";
 import { LOADING_IMAGES } from "../config/assets.js";
@@ -80,6 +80,9 @@ async function guard(fn) {
 }
 
 /* ── 목록 ── */
+/* 콘셉트·타깃처럼 여러 문장이 이어진 글은 문장마다 한 줄씩 왼쪽 정렬로 보여 줘요 (MEJ 2026-12-01) */
+const sentenceList = text => { const ss = splitSentences(text); return ss.length > 1 ? `<ul class="my-lines">${ss.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : `<p>${esc(ss[0] || "")}</p>`; };
+
 export function showList() {
   const my = ++seq;
   notice = [];
@@ -173,8 +176,9 @@ function render(d) {
     <p class="my-print-meta">HerbHub 출시 기획실 · 버전 v${esc(d.version.version_no)}${isLatest ? " (최신)" : ""} · ${esc(ymd(new Date()))} 저장</p>
     ${isLatest ? "" : `<p class="my-old">지난 버전이에요. 이미지 다시 만들기는 최신 버전에서만 할 수 있어요.</p>`}
     ${redesignSection(c.redesign)}
-    <section class="my-sec"><h3>콘셉트</h3><p>${esc(p.concept ?? "")}</p><h3>타깃</h3><p>${esc(p.target ?? "")}</p></section>
-    <section class="my-sec"><h3>핵심 문구</h3>${list(p.key_claims)}</section>
+    <section class="my-sec"><h3>콘셉트</h3>${sentenceList(p.concept)}</section>
+    <section class="my-sec"><h3>타깃</h3>${sentenceList(p.target)}</section>
+    <section class="my-sec"><h3>핵심 문구</h3>${(p.key_claims || []).length ? `<ul class="my-lines">${p.key_claims.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}</section>
     ${(v => v ? `<section class="my-sec my-evidence"><h3>수치로 보는 근거</h3>${v}</section>` : "")(evidenceChartFor(d.plan.herb, d.plan.season, c.research, d.plan.purpose))}
     ${researchSection(c.research)}
     ${(v => v ? `<section class="my-sec"><h3>제품 이미지</h3><div class="my-product">${v}</div></section>` : "")(productVisual(d.plan.season, d.plan.herb, d.plan.purpose, p.products))}
