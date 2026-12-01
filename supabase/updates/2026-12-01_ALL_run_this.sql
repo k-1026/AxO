@@ -119,5 +119,5 @@ update public.herbs set gb_score = null, gb_note = '통계 없음 · 통계청 �
 update public.herbs set gb_score = null, gb_note = '통계 없음 · 통계청 「농업면적조사」 뽕밭 면적은 2009년부터 기타작물에 합쳐져 시도별 값이 없음 · 참고: 마지막 값인 2008년 경북 뽕밭 148ha ÷ 전국 483ha = 30.6% (2006~2008 합계 21.1%) · 면적이라 생산량과 다르고 오래된 값이라 점수에 쓰지 않음' where name = '상엽';
 commit;
 
--- 확인: 아래 숫자가 나오면 성공이에요 (점수 있는 경북 산지 원료 수 = 37)
+-- 확인: 아래 숫자가 나오면 성공이에요 (경북 산지 점수 있는 원료 = 37, 상위권 확인 필요 = 27)
 select count(*) filter (where gb_score is not null) as "경북 산지 점수 있는 원료", count(*) filter (where preempt_note like '확인 필요%') as "상위권 확인 필요" from public.herbs;
