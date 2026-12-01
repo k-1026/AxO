@@ -153,3 +153,11 @@ describe("출처 넓히기 (MEJ 2026-11-30)", () => {
     expect(fingerprint("abc")).toBe(fingerprint("abc"));
   });
 });
+
+describe("출처 상태는 지금 수집기 기록만 (MEJ 2026-12-01)", () => {
+  it("수집 기록마다 v: 2 가 붙어요 (예전 '페이지 열림' 기록과 구분)", async () => {
+    const r = await collectTrends({ now: () => NOW, fetchText: async () => ({ status: 404, text: "" }), generate: vi.fn(), loadLatest: async () => null, save: vi.fn() });
+    expect(r.checks.length).toBeGreaterThan(0);
+    expect(r.checks.every(c => c.v === 2)).toBe(true);
+  });
+});
