@@ -1,10 +1,11 @@
 /* 후보 만들기·점수 계산 (화면과 서버가 함께 써요).
    화면 전용 코드(DOM·import.meta.env)와 현재 시각 호출 없이, 필요한 값은 모두 인자로 받아요. */
 import {
-  FINISH, PURPOSE_LABEL, LINE_RULE, lineupFor, ROLE, COMBO_WHY, TALK, LIGHT, PRESETS
+  FINISH, PURPOSE_LABEL, LINE_RULE, lineupFor, ROLE, COMBO_WHY, TALK, LIGHT
 } from "../config/rules.js";
 import { eulReul, josa } from "../utils/text.js";
 import { lineDesign } from "./palette.js";
+import { scoreLine } from "./score.js";
 
 /* ════════ 후보 풀 만들기: 원료 48종 × 원료마다 가진 모든 목적 ════════
    계절·제철로 거르지 않아요. 계절의 기후 이슈는 설명(날씨·고민)에만 써요. */
@@ -88,55 +89,16 @@ export function buildCandidates(data, season) {
   })).map(l => ({ ...l, why: comboWhy(l, season), talk: sellerTalk(l, season), persona: personaAppeal(l) }));
 }
 
-/* ════════ 후보 순서 기준 (사용자에게 보이지 않는 고정 기준: 추천 조합 '체크리스트 기본') ════════ */
-function trendScore(l, trend, now) {
-  if (!trend) return [null, "검색 흐름 자료 확인 필요"];
-  if ((now - new Date(trend.collectedAt)) / 864e5 > 30) return [null, `오래된 자료 (${trend.collectedAt})`];
-  const h = trend.herbs && trend.herbs[l.herb];
-  return h && h.score != null ? [h.score, `${h.signal} · 최근÷이전 ${h.change ?? "–"} (${trend.collectedAt}, 네이버 데이터랩)`] : [null, `${l.herb} 검색 흐름 자료 없음`];
-}
-const makeCrit = ({ season, trend, now }) => [
-  { k: "demand", nm: "🛒 계절 고민 크기", area: "고객 문제와 수요 · 계절 기후 표", subs: [
-      { nm: "이 목적과 이어지는 기후 이슈 수", get: l => { const n = l.issues.length; return [n >= 3 ? 5 : n === 2 ? 4 : 3, `${n}개 · ${l.issues.map(i => i[0]).join(", ")}`]; } } ] },
-  { k: "edge", nm: "🎯 빈자리 공략", area: "경쟁 차별성 · 경쟁제품", subs: [
-      { nm: "약재 선점", get: l => l.preempt }, { nm: "한방 브랜드 선점", get: l => l.hanbang } ] },
-  { k: "feel", nm: "🌿 순한 향", area: "사용감 · 원료 향 세기", subs: [ { nm: "향 세기", get: l => l.scent } ] },
-  { k: "price", nm: "🏷️ 가격 경쟁력", area: "지불 가격 · 가격 기준표 · 경쟁제품", subs: [
-      { nm: "같은 약재 제품보다 낮은 ml당 가격", get: l => l.rival } ] },
-  { k: "ready", nm: "⚡ 빠른 출시", area: "출시 준비도 · 기능성 고시 대조", subs: [
-      { nm: "기능성 보고 필요 여부", get: l => l.functional ? [2, "미백 기능성 보고가 필요해 준비가 길어요"] : [5, "일반 화장품이라 바로 출시 가능"] } ] },
-  { k: "fresh", nm: "🌸 제철 원료", area: "처방·원료 적합성 · 원료 예상 계절", subs: [
-      { nm: "출시 계절과 원료 계절", get: l => l.seasons.includes(season) ? [5, `원료 예상 계절에 ${season} 포함`] : [2, `원료 예상 계절: ${l.seasons.join("·")}`] } ] },
-  { k: "brand", nm: "🏮 우리 지역 이야기", area: "브랜드 적합성 · 원료 산지", subs: [
-      { nm: "경북 생산 비중", get: l => l.gb }, { nm: "산지 이야기 차별성", get: l => l.origin } ] },
-  { k: "trend", nm: "📈 뜨는 원료", area: "트렌드 에이전트 · 주간 검색 흐름", subs: [ { nm: "최근 4주 검색 흐름", get: l => trendScore(l, trend, now) } ] },
-  { k: "profit", nm: "💰 수익성", area: "원가 자료 없음", off: true },
-  { k: "effect", nm: "✨ 핵심 효능", area: "완제품 시험 전", off: true },
-  { k: "channel", nm: "📣 채널·고객 확보", area: "채널 자료 없음", off: true }
-];
-
-/* 라인·원료 순서는 계절·기후와 상관없이 정해요: '계절 고민 크기'(demand)는 빼요. */
-export const W = Object.fromEntries(Object.entries(PRESETS[0].w).filter(([k]) => k !== "demand"));
-
-/* ctx: { season, trend, now } · now는 밀리초 숫자예요. */
-export function evaluate(l, { season, trend, now }) {
-  const CRIT = makeCrit({ season, trend, now });
-  const chosen = CRIT.filter(c => !c.off && W[c.k]);
-  const sumW = chosen.reduce((a, c) => a + W[c.k], 0);
-  let known = 0, unk = 0, got = 0;
-  const parts = chosen.map(c => {
-    const subs = c.subs.map(s => ({ s, r: s.get(l) }));
-    const sw = W[c.k] / subs.length;
-    subs.forEach(x => { if (x.r[0] == null) unk += sw; else { known += sw * x.r[0] / 5; got += sw; } });
-    const ks = subs.filter(x => x.r[0] != null);
-    return { c, subs, avg: ks.length ? ks.reduce((a, x) => a + x.r[0], 0) / ks.length : null };
-  });
-  const lo = sumW ? Math.round(known / sumW * 100) : 0, hi = sumW ? Math.round((known + unk) / sumW * 100) : 0;
-  return { l, parts, lo, hi, mid: (lo + hi) / 2, evid: sumW ? Math.round(got / sumW * 100) : 0 };
+/* ════════ 후보 순서 (MEJ 2026-12-01) ════════
+   새 점수 기준(src/core/score.js: 8개 기준·1~5점·팀 비중 D-01·미채점 계산 D-08)의 총점순이에요.
+   근거 확보가 50% 미만인 라인(판단 보류)은 뒤로 보내요. 이전 '체크리스트 기본' 조합 점수는 쓰지 않아요. */
+export function evaluate(l, { season, seasons, demand = null }) {
+  const sc = scoreLine(l, { season, seasons, demand });
+  return { l, score: sc, parts: sc.items, mid: sc.hold || sc.total == null ? -1 : sc.total, evid: sc.coverage };
 }
 
 export function rankLines(data, season, now) {
-  const ctx = { season, trend: data.HERB_TREND, now };
+  const ctx = { season, seasons: data.SEASONS, demand: data.DEMAND || null };
   return buildCandidates(data, season).map(l => evaluate(l, ctx)).sort((a, b) => b.mid - a.mid || b.evid - a.evid);
 }
 

@@ -3,7 +3,7 @@
    deps 로 generate·editImage·store·loadData·readSample·now 를 바꿔 끼울 수 있어요(테스트용). */
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { generateJson, editImage, LlmError, DEFAULT_FAST_MODEL } from "./llm/gemini.js";
+import { generateJson, editImage, searchGrounded, LlmError, DEFAULT_FAST_MODEL } from "./llm/gemini.js";
 import { generateJsonGroq } from "./llm/groq.js";
 import { loadServerData } from "./data.js";
 import { LimitError } from "./limits.js";
@@ -11,6 +11,8 @@ import { ConflictError, NotFoundError } from "./store.js";
 import * as realStore from "./store.js";
 
 const SAMPLE_DIR = ["public", "IMAGE", "LOGO", "cheonghyang-logo-02", "application-examples"];
+/* 다른 브랜드 연출 참고 사진 (공개 폴더가 아니라 서버에만 둬요) */
+const REFERENCE_DIR = ["server", "assets", "references"];
 
 export class HttpError extends Error {
   /* extra 는 응답 본문에 함께 보낼 값이에요 (예: 422 의 고칠 점 목록) */
@@ -54,9 +56,12 @@ export function withDeps(deps = {}, env = {}) {
       }
     },
     editImage: req => editImage(req, { apiKey: env.GEMINI_API_KEY, model: env.GEMINI_IMAGE_MODEL }),
+    /* 리서치 에이전트: Gemini Google 검색. RESEARCH_SEARCH=off 이면 끄고 저장된 자료만 써요 */
+    search: env.RESEARCH_SEARCH === "off" ? undefined : prompt => searchGrounded(prompt, { apiKey: env.GEMINI_API_KEY, model: env.GEMINI_SEARCH_MODEL || env.GEMINI_MODEL }),
     loadData: client => loadServerData(client),
     // Vercel 에서도 includeFiles 가 같은 상대 경로를 유지하니 process.cwd() 기준으로 읽어요.
     readSample: async name => new Uint8Array(await readFile(path.join(process.cwd(), ...SAMPLE_DIR, name))),
+    readReference: async file => new Uint8Array(await readFile(path.join(process.cwd(), ...REFERENCE_DIR, ...file.split("/")))),
     now: () => Date.now(),
     ...deps
   };

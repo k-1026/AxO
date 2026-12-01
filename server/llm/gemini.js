@@ -111,24 +111,59 @@ export async function generateJson(prompt, schema, { apiKey = process.env.GEMINI
 }
 
 /**
- * 에이전트가 주입받아 쓰는 이미지 함수 모양이에요.
- * @typedef {(req: { prompt: string, images: { name: string, bytes: Uint8Array }[] }) => Promise<Uint8Array>} EditImage
+ * 리서치 에이전트용: Gemini 의 Google 검색(grounding)으로 실제 웹을 검색해서 답을 받아요.
+ * 검색한 페이지 목록(sources)과, 답의 어느 문장이 어느 페이지에 근거하는지(supports)는 Google 이 돌려준 그대로예요.
+ * (AI 가 출처 주소를 지어낼 수 없게, 출처는 이 목록에서만 골라 써요)
+ * @returns {Promise<{ text: string, sources: { title: string, uri: string }[], supports: { start: number, end: number, sources: number[] }[], queries: string[] }>}
  */
+export async function searchGrounded(prompt, { apiKey = process.env.GEMINI_API_KEY, model = process.env.GEMINI_MODEL } = {}) {
+  if (!apiKey) throw new LlmError("서버에 GEMINI_API_KEY 가 설정되지 않았어요.", 500);
+  const payload = JSON.stringify({
+    contents: [{ role: "user", parts: [{ text: prompt }] }],
+    tools: [{ google_search: {} }],
+    generationConfig: { temperature: 0.2 }
+  });
+  const { data } = await callGemini(payload, apiKey, model, LlmError, { requestTimeoutMs: JSON_REQUEST_TIMEOUT_MS });
+  const cand = data?.candidates?.[0];
+  const text = (cand?.content?.parts || []).map(p => p.text || "").join("");
+  const meta = cand?.groundingMetadata || {};
+  const sources = (meta.groundingChunks || []).map(c => ({ title: String(c?.web?.title || ""), uri: String(c?.web?.uri || "") }));
+  // Google 이 주는 위치는 UTF-8 바이트 기준이라, 글자 위치로 바꿔요
+  const bytes = Buffer.from(text, "utf8");
+  const charAt = b => bytes.subarray(0, Math.max(0, Math.min(b, bytes.length))).toString("utf8").length;
+  const supports = (meta.groundingSupports || []).map(s => ({
+    start: charAt(s?.segment?.startIndex ?? 0), end: charAt(s?.segment?.endIndex ?? 0),
+    sources: (s?.groundingChunkIndices || []).filter(i => Number.isInteger(i) && i >= 0 && i < sources.length)
+  })).filter(s => s.end > s.start && s.sources.length);
+  return { text, sources, supports, queries: meta.webSearchQueries || [] };
+}
+
+/**
+ * 에이전트가 주입받아 쓰는 이미지 함수 모양이에요.
+ * @typedef {(req: { prompt: string, images: { name: string, bytes: Uint8Array, label?: string }[] }) => Promise<Uint8Array>} EditImage
+ */
+
+/* 파일 이름 → 이미지 종류 (레퍼런스는 jpg, 용기 샘플은 png) */
+const mimeOf = name => (/\.jpe?g$/i.test(name || "") ? "image/jpeg" : /\.webp$/i.test(name || "") ? "image/webp" : "image/png");
 
 /* 무료 플랜처럼 그 모델 한도가 0이면 결제(Billing) 설정이 필요한 상황이라, '잠시 후 다시'가 아니라 설정 문제(500)로 알려요. */
 const noQuota = msg => /limit:\s*0(?!\d)/.test(msg);
 
 /**
  * 용기 샘플 사진(참고 이미지)과 지시문으로 광고 이미지 한 장을 그려요. 키·모델은 안 넘기면 환경변수(GEMINI_API_KEY, GEMINI_IMAGE_MODEL)를 써요.
- * @param {{ prompt: string, images: { name: string, bytes: Uint8Array }[] }} req
+ * @param {{ prompt: string, images: { name: string, bytes: Uint8Array, label?: string }[] }} req
  * @param {{ apiKey?: string, model?: string }} [env]
  * @returns {Promise<Uint8Array>}
  */
 export async function editImage({ prompt, images = [] }, { apiKey = process.env.GEMINI_API_KEY, model = process.env.GEMINI_IMAGE_MODEL } = {}) {
   if (!apiKey) throw new LlmError("서버에 GEMINI_API_KEY 가 설정되지 않았어요.", 500);
   const useModel = model || DEFAULT_IMAGE_MODEL;
+  // label 이 있는 사진은 바로 앞에 설명 글을 붙여서, 이미지 AI가 어떤 사진이 '유지할 우리 제품'이고 어떤 사진이 '연출 참고'인지 알게 해요.
   const parts = [
-    ...images.map(img => ({ inlineData: { mimeType: "image/png", data: Buffer.from(img.bytes).toString("base64") } })),
+    ...images.flatMap(img => [
+      ...(img.label ? [{ text: img.label }] : []),
+      { inlineData: { mimeType: mimeOf(img.name), data: Buffer.from(img.bytes).toString("base64") } },
+    ]),
     { text: prompt },
   ];
   let res;

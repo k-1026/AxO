@@ -1,6 +1,7 @@
 /* 후보 생성 에이전트: 후보를 고르고, 근거 메모를 AI가 정리해요. 숫자는 코드 값만 써요. */
 import { findLine } from "../../src/core/candidates.js";
 import { STRINGS, isStringArray, describeLine } from "./prompt.js";
+import { describeFindings } from "./web-research.js";
 import { BANNED_PHRASES, selectLine, catalogItem, extrasOf, minVolume, priceForVolume, qty } from "../../src/config/rules.js";
 
 export class InvalidCandidateError extends Error {
@@ -68,17 +69,19 @@ export const RESEARCH_SCHEMA = {
   required: ["notes"]
 };
 
-export function buildResearchPrompt(cand, season, data) {
+export function buildResearchPrompt(cand, season, data, research) {
+  const web = describeFindings(research);
   return [
     "당신은 한방 뷰티 화장품 출시 기획을 돕는 자료 정리 담당이에요.",
-    "아래 후보 정보만 근거로, 기획안을 쓸 때 참고할 근거 메모를 3~5개 적어 주세요.",
-    "- 메모는 한 줄씩, 존댓말로 써 주세요.",
-    "- 후보 정보에 없는 사실·수치는 쓰지 마세요. 가격·용량 같은 숫자도 쓰지 마세요.",
+    `아래 후보 정보${web.length ? "와 리서치 에이전트가 웹에서 찾은 자료(출처 확인됨)" : ""}를 근거로, 기획안을 쓸 때 참고할 근거 메모를 3~5개 적어 주세요.`,
+    "- 메모는 한 줄씩, 존댓말로 써 주세요. 웹 자료를 쓴 메모는 끝에 출처 이름을 괄호로 붙여요 (예: '(농림축산식품부)').",
+    "- 아래 자료에 없는 사실·수치는 추측하거나 지어내지 마세요. 가격·용량 숫자는 쓰지 마세요 (제품 표에 코드가 따로 채워요).",
     "- 후보 원료 말고 다른 원료는 언급하지 마세요.",
     `- 의약품처럼 낫는다는 표현은 쓰지 마세요 (${BANNED_PHRASES.join(", ")}).`,
     "",
     "[후보 정보]",
-    describeLine(cand, season, data)
+    describeLine(cand, season, data),
+    ...(web.length ? ["", "[웹 리서치 결과] (출처 등급: 정부·공공기관/학술 > 브랜드·기업 공식 > 유통·언론)", ...web] : [])
   ].join("\n");
 }
 

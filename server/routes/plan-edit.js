@@ -4,7 +4,7 @@
 import { HttpError } from "../http.js";
 import { pickCandidate, applySelection, keepSavedProducts, withProducts, withVolumes, InvalidCandidateError, InvalidSelectionError } from "../agents/research.js";
 import { assemblePlan, PlanFormatError } from "../agents/writer.js";
-import { assembleDesigns, DESIGN_KINDS } from "../agents/designer.js";
+import { assembleDesigns, DESIGN_KINDS, imagesToRefresh } from "../agents/designer.js";
 import { EDIT_SCHEMA, SCOPE, buildEditPrompt, cleanProposal, narrowForDirection, maxImageIdx } from "../agents/editor.js";
 import { cleanRedesign } from "../agents/redesign.js";
 import { verifyContent } from "../orchestrator.js";
@@ -149,6 +149,8 @@ async function apply(body, ctx) {
     throw e;
   }
   if (!plan) throw new HttpError(409, "저장된 기획안 내용이 올바르지 않아 수정할 수 없어요.");
+  // 챗봇으로 제품·방향·디자인을 바꿨는데 이미지가 예전 그대로면 기획안과 어긋나서, 그 자리는 새 버전에서 다시 만들어요.
+  regen = uniq([...regen, ...imagesToRefresh(old, { plan: prop.plan != null ? plan : null, designs: prop.designs != null ? designs : null, productsChanged: !!swap })]);
 
   /* 예전 형식(시나리오) 기획안에 디자인이 새로 생기면 지금 형식으로 바꾸고, 이미지 2장은 모두 새로 만들어요 (예전 이미지는 복사하지 않아요) */
   const converted = designs.length > 0 && !(Array.isArray(old.designs) && old.designs.length);

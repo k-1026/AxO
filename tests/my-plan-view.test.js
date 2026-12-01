@@ -72,32 +72,48 @@ describe("원료 주의사항은 항상 있어요 (MEJ 2026-11-30)", () => {
 
 import { evidenceRows, evidenceChartHtml } from "../src/core/evidence.js";
 describe("근거 점수: 조사 안 한 항목은 0점이 아니라 '조사 전'", () => {
-  const h = { scent: [3, "향 중"], gb: [1, "경북 상위권 아님"], hanbang: [null, "확인 필요"], rival: [null, "확인 필요"] };
+  const h = { scent: [3, "향 중"], gb: [1, "경북 0.2%"], hanbang: [null, "미조사"], rival: [null, "미조사"] };
   it("점수 없는 항목은 score: null 이고, 평균은 조사한 항목으로만 내요", () => {
     expect(evidenceRows(h).find(r => r.key === "hanbang").score).toBeNull();
     const html = evidenceChartHtml(h, { title: "t" });
-    expect(html).toContain("평균 2.0 / 5 · 4개 중 2개 조사");
+    expect(html).toContain("평균 2.0 / 5 · 4개 중 2개로 계산");
     expect(html).toContain("조사 전");
     expect(html).not.toContain(">0<small>");
   });
   it("모두 조사 전이면 평균 대신 '조사 전'", () => {
-    expect(evidenceChartHtml({ hanbang: [null, "확인 필요"] })).toContain(">조사 전</span></div>");
+    expect(evidenceChartHtml({ hanbang: [null, "미조사"] })).toContain(">조사 전</span></div>");
+    expect(evidenceChartHtml({ hanbang: [null, "확인 필요 · 웹 검색에서 못 찾음"] })).toContain(">확인 필요</span></div>");
+    expect(evidenceChartHtml({ hanbang: [null, "확인 필요"] })).toContain("자료 준비 중");
   });
 });
 
 import { AXIS_NOTES, statNote } from "../src/config/evidence-notes.js";
 import { EVIDENCE_AXES, axisWhyHtml } from "../src/core/evidence.js";
 describe("수치로 보는 근거: 항목마다 [근거 보기]", () => {
+  it("'통계 없음'처럼 조사했지만 자료가 없는 항목은 '조사 전'이 아니라 '자료 없음'으로", () => {
+    const html = evidenceChartHtml({ gb: [null, "생산 통계 없음"], hanbang: [null, "경쟁 제품 미조사"] });
+    expect(html).toContain(">자료 없음</span>");
+    expect(html).toContain(">조사 전</span>");
+    expect(axisWhyHtml({ key: "gb", score: null, note: "생산 통계 없음" })).toContain("조사했지만 점수를 매길 공식 자료가 없어요");
+  });
   it("6개 축 모두 설명·점수 기준·출처가 있어요", () => {
     for (const [key] of EVIDENCE_AXES) {
       expect(AXIS_NOTES[key].what).toBeTruthy();
-      expect(AXIS_NOTES[key].rule.length).toBeGreaterThan(0);
+      expect(AXIS_NOTES[key].scale.filter(([pt]) => pt !== null).length).toBeGreaterThan(1);
       expect(AXIS_NOTES[key].source).toBeTruthy();
     }
   });
+  it("점수 구분표: 점수마다 기준을 보여 주고, 이 원료가 받은 점수 줄을 강조해요", () => {
+    const html = axisWhyHtml({ key: "preempt", score: 3, note: "1개" });
+    expect(html).toContain('<table class="ev-scale">');
+    expect(html).toContain("<td>5점</td><td>0개 (약함)</td>");
+    expect(html).toMatch(/<tr class="on"><td>3점<\/td><td>1~2개 \(보통\) <span class="ev-scale-me">이 원료<\/span>/);
+    expect(axisWhyHtml({ key: "gb", score: null, note: "생산 통계 없음" })).toContain('<tr class="on"><td>보류</td><td>생산 통계 없음 (확인 필요) → 평균에서 빼요');
+  });
   it("이 원료의 메모와 점수를 함께 보여 주고, 조사 전이면 그렇게 밝혀요", () => {
     expect(axisWhyHtml({ key: "gb", label: "경북 산지 비중", score: 4, note: "경북 48.1% (1위)" })).toContain("경북 48.1% (1위) → 4점");
-    expect(axisWhyHtml({ key: "hanbang", score: null, note: "확인 필요" })).toContain("아직 조사하지 않았어요");
+    expect(axisWhyHtml({ key: "hanbang", score: null, note: "미조사" })).toContain("아직 조사하지 않았어요");
+    expect(axisWhyHtml({ key: "hanbang", score: null, note: "확인 필요 · 웹 검색에서 못 찾음" })).toContain("자료를 찾으면 기준표대로 점수를 넣어요");
     const html = evidenceChartHtml({ gb: [4, "경북 48.1% (1위)"], hanbang: [null, "확인 필요"] });
     expect(html.match(/근거 보기/g)).toHaveLength(2);
   });
@@ -106,5 +122,25 @@ describe("수치로 보는 근거: 항목마다 [근거 보기]", () => {
     expect(statNote("자외선지수 3월 4.3 → 5월 6.7").source).toContain("포항");
     expect(statNote("PM2.5 나쁨 이상 11.0일").source).toContain("에어코리아");
     expect(statNote("무엇").source).toBeTruthy();
+  });
+});
+
+/* 원칙 (MEJ 2026-12-01): 자료가 있어야 점수가 있다. 점수는 메모의 자료에서 기준표대로 나와야 해요 */
+describe("원료 점수는 자료에서 기준표대로", async () => {
+  const { HERBS } = await import("../src/data/fallback.js");
+  const gbScore = p => (p >= 50 ? 5 : p >= 30 ? 4 : p >= 10 ? 3 : 1);
+  it("경북 생산: 메모의 경북 비율로 계산한 점수와 같아요", () => {
+    for (const h of HERBS) {
+      if (!h.gb || h.gb[0] === null) continue;
+      const m = String(h.gb[1]).match(/경북 (\d+(?:\.\d+)?)%/);
+      if (!m) continue; // 대추처럼 다른 공식 통계(산림청)를 쓴 경우는 따로 적혀 있어요
+      expect([h.herb, h.gb[0]]).toEqual([h.herb, gbScore(Number(m[1]))]);
+    }
+  });
+  it("'못 찾음'·'확인 필요' 메모에는 점수를 주지 않아요", () => {
+    for (const h of HERBS) for (const k of ["gb", "origin", "hanbang", "preempt", "rival", "scent"]) {
+      const v = h[k];
+      if (v && /^확인 필요|찾지 못함|못 찾아서|상위권 아님/.test(v[1])) expect([h.herb, k, v[0]]).toEqual([h.herb, k, null]);
+    }
   });
 });

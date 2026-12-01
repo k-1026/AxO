@@ -8,6 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "seed:sql": "node scripts/generate-seed-sql.mjs",
+    "preview:image": "node scripts/preview-image-request.mjs",
     "test": "vitest run"
   },
   "dependencies": {

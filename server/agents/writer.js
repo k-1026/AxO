@@ -1,5 +1,6 @@
 /* 작성 에이전트: AI는 글(콘셉트·문구·역할)만 쓰고, 제품 이름·용량·정가는 코드가 후보에서 채워요. */
 import { ensureIngredientCautions } from "../../src/plan/cautions.js";
+import { describeFindings } from "./web-research.js";
 import { STRING, STRINGS, isStringArray, describeLine, FACT_IDEA_RULE } from "./prompt.js";
 import { BANNED_PHRASES, ROLE, extrasOf } from "../../src/config/rules.js";
 
@@ -34,7 +35,7 @@ export const PLAN_SCHEMA = {
   required: ["concept_name", "concept", "target", "key_claims", "product_roles", "cautions"]
 };
 
-export function buildPlanPrompt(cand, season, data, notes, revise) {
+export function buildPlanPrompt(cand, season, data, notes, revise, research) {
   const out = [
     "당신은 한방 뷰티 화장품 출시 기획안을 쓰는 작성자예요. 아래 후보 정보를 바탕으로 기획안을 써 주세요.",
     "- concept_name(콘셉트 이름), concept(콘셉트 설명), target(주 고객), key_claims(핵심 문구 정확히 3개)를 써 주세요.",
@@ -50,6 +51,7 @@ export function buildPlanPrompt(cand, season, data, notes, revise) {
     describeLine(cand, season, data)
   ];
   if (notes?.length) out.push("", "[근거 메모]", ...notes.map(n => `- ${n}`));
+  { const web = describeFindings(research); if (web.length) out.push("", "[웹 리서치 결과] (리서치 에이전트가 찾은 자료, 출처 확인됨)", ...web); }
   if (revise) {
     out.push("", "[이전 기획안]", JSON.stringify(revise.previous, null, 1), "", "[고칠 점]", ...(revise.issues || []).map(i => `- ${i}`), "위 고칠 점을 반영해 다시 써 주세요.");
   }

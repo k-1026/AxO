@@ -9,7 +9,7 @@
     },
     "api/plan-image.js": {
       "maxDuration": 300,
-      "includeFiles": "public/IMAGE/LOGO/cheonghyang-logo-02/application-examples/*-nologo.png"
+      "includeFiles": "{public/IMAGE/LOGO/cheonghyang-logo-02/application-examples/*-nologo.png,server/assets/references/**}"
     },
     "api/plan-edit/*.js": {
       "maxDuration": 300

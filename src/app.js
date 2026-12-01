@@ -10,6 +10,7 @@ import { evidenceChartHtml } from "./core/evidence.js";
 import { TREND_EASY } from "./config/trend-easy.js";
 import { matchesSeason } from "./core/trend-season.js";
 import { lineKey, buildCandidates, rankLines } from "./core/candidates.js";
+import { scoreLine, scoreChartHtml } from "./core/score.js";
 import { eulReul, josa, dots, chips, won, esc } from "./utils/text.js";
 import { fetchLatestBeautyTrends } from "./data/repository.js";
 import { loadSeen, addSeen } from "./data/seen.js";
@@ -401,7 +402,13 @@ document.addEventListener("click", e => { const b = e.target.closest && e.target
 
 
 /** 기획안 화면(마이 기획실)의 '수치로 보는 근거': 계절 기후 통계 + 원료 근거 점수 그래프 */
-export const evidenceChartFor = (herb, s) => seasonStatsHtml(s) + evidenceChartHtml(HERBS && HERBS.find(h => h.herb === herb), { title: `${herb} 원료 근거 점수` });
+export const evidenceChartFor = (herb, s, research, purpose) => {
+  const l = purpose && buildCandidates(coreData(), s).find(x => x.herb === herb && x.purpose === purpose);
+  /* 새 점수 기준(8개·1~5점·팀 비중)으로 이 라인의 점수를 보여 줘요. 목적을 모르는 예전 기획안은 원료 근거 점수 그대로 */
+  return seasonStatsHtml(s) + (l
+    ? scoreChartHtml(scoreLine(l, { season: s, seasons: SEASONS, demand: coreData().DEMAND || null }), { title: `${herb} ${purpose} 라인 점수`, research })
+    : evidenceChartHtml(HERBS && HERBS.find(h => h.herb === herb), { title: `${herb} 원료 근거 점수`, research }));
+};
 function seasonStatsHtml(s) {
   const issues = (SEASONS && SEASONS[s] && SEASONS[s].issues) || [];
   if (!issues.length) return "";

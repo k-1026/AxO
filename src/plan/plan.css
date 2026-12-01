@@ -122,6 +122,17 @@
 .ec-redesign .rd-items li { margin: 3px 0; line-height: 1.5; }
 .ec-redesign .rd-kept { color: var(--muted); font-size: .8rem; }
 
+/* 리서치 에이전트가 찾은 자료 */
+.rs-meta, .rs-missing { font-size: .82rem; color: var(--muted); margin: 0 0 8px; }
+.rs-topic h4 { margin: 10px 0 4px; font-size: .9rem; }
+.rs-facts { margin: 4px 0 0; padding-left: 18px; font-size: .86rem; line-height: 1.6; }
+.rs-facts li { margin: 3px 0; }
+.rs-src { display: inline-block; font-size: .72rem; padding: 0 7px; border-radius: 999px; text-decoration: none; margin-left: 2px; white-space: nowrap; }
+.rs-src.t1 { background: #E5F3E8; color: #1C6B31; }
+.rs-src.t2 { background: #EEF0FB; color: #3949A0; }
+.rs-src.t3 { background: #FFF1DC; color: #8A5A12; }
+.ev-note .rs-facts { font-size: .76rem; color: var(--ink); }
+
 /* ── 기획안 PDF 저장 (인쇄 창 → PDF로 저장) ──
    마이 기획실 기획안 화면만 A4에 맞춰 남기고, 메뉴·챗봇·버튼은 숨겨요. 배경색·칩 색도 화면처럼 인쇄해요. */
 @media print {

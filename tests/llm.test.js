@@ -94,6 +94,15 @@ describe("editImage (Gemini 이미지)", () => {
     expect(body.generationConfig).toEqual({ responseModalities: ["IMAGE"], imageConfig: { aspectRatio: "1:1" } });
   });
 
+  it("label 이 있는 사진은 바로 앞에 설명 글을 붙이고, jpg 는 image/jpeg 로 보내요", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(imageRes("AA=="));
+    const images = [{ name: "toner-nologo.png", label: "[OUR PRODUCT — KEEP] t", bytes: new Uint8Array([1]) },
+      { name: "popup/hanok-storefront.jpg", label: "[STYLE REFERENCE ONLY — another brand] h", bytes: new Uint8Array([2]) }];
+    await editImage({ prompt: "p", images }, { apiKey: "k", model: "x" });
+    const parts = JSON.parse(globalThis.fetch.mock.calls[0][1].body).contents[0].parts;
+    expect(parts.map(x => x.text ?? x.inlineData.mimeType)).toEqual(["[OUR PRODUCT — KEEP] t", "image/png", "[STYLE REFERENCE ONLY — another brand] h", "image/jpeg", "p"]);
+  });
+
   it("모델 기본값은 환경변수, 없으면 DEFAULT_IMAGE_MODEL", async () => {
     globalThis.fetch = vi.fn().mockResolvedValue(imageRes("AA=="));
     vi.stubEnv("GEMINI_API_KEY", "ek");

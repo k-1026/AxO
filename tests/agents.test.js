@@ -4,7 +4,8 @@ import { findLine } from "../src/core/candidates.js";
 import { checkRules } from "../server/agents/verifier.js";
 import { pickCandidate, InvalidCandidateError, RESEARCH_SCHEMA, buildResearchPrompt, cleanNotes } from "../server/agents/research.js";
 import { PLAN_SCHEMA, buildPlanPrompt, assemblePlan, PlanFormatError } from "../server/agents/writer.js";
-import { DESIGN_SCHEMA, DESIGN_KINDS, buildDesignPrompt, assembleDesigns, buildImagePrompt, sampleFilesFor, imagePromptAt, imageSlotsOf } from "../server/agents/designer.js";
+import { DESIGN_SCHEMA, DESIGN_KINDS, buildDesignPrompt, assembleDesigns, buildImagePrompt, sampleFilesFor, imagePromptAt, imageSlotsOf, styleRefsFor, STYLE_REFS, STYLE_REF_COUNT, productRefLabel, styleRefLabel, imagesToRefresh } from "../server/agents/designer.js";
+import { existsSync } from "node:fs";
 
 const NOW = Date.parse("2026-11-23T00:00:00+09:00");
 const cand = findLine(fallback, "여름", "어성초", "모공·피지", NOW);
@@ -139,6 +140,12 @@ describe("designer", () => {
     const u = buildImagePrompt(pop, cand, fallback, null);
     expect(u).toContain("pop-up store");
     expect(u).toContain("No signage text");
+    expect(u).toContain("Daegu");
+    expect(u).toContain("texture-testing table");
+    expect(u).toContain("약장");
+    expect(u).not.toContain("packaging design (match");
+    const v = buildImagePrompt({ ...pop, packaging: pack.description }, cand, fallback, null);
+    expect(v).toContain(`match it on the storefront): ${pack.description}`);
   });
   it("프롬프트·스키마", () => {
     expect(DESIGN_SCHEMA.properties.designs).toBeTruthy();
@@ -147,10 +154,44 @@ describe("designer", () => {
     expect(prompt).toContain("어성초");
     expect(prompt).toContain("단상자");
     expect(prompt).toContain("팝업스토어");
+    expect(prompt).toContain("약전골목");
+    expect(prompt).toContain("체험");
+    expect(prompt).toContain("보자기");
     expect(prompt).not.toContain("시나리오");
   });
   it("sampleFilesFor는 type별 중복 없이, 로고 지운 사진으로", () => {
     const gel = { l: { lineup: [["toner", "토너", 1, 1], ["cream", "젤 크림", 1, 1], ["mist", "미스트", 1, 1]], extra: "클렌저" } };
-    expect(sampleFilesFor(gel)).toEqual(["toner-nologo.png", "cream-nologo.png", "mist-nologo.png"]);
+    // 가격 준비 중인 클렌저(extra)도 기획안 제품이라 이미지에 나와요
+    expect(sampleFilesFor(gel)).toEqual(["toner-nologo.png", "cream-nologo.png", "mist-nologo.png", "cleanser-nologo.png"]);
+    expect(buildImagePrompt({ image_prompt: "s", kind: "제품 패키징" }, gel, fallback, null)).toContain("exactly 4 kind(s)");
+  });
+  it("레퍼런스: 파일이 실제로 있고, 기획안마다 고르는 묶음이 달라지며 같은 기획안은 늘 같아요", () => {
+    for (const r of Object.values(STYLE_REFS).flat()) expect(existsSync(`server/assets/references/${r.file}`)).toBe(true);
+    const a = styleRefsFor("오프라인 팝업 디자인", "plan-a");
+    expect(a).toHaveLength(STYLE_REF_COUNT);
+    expect(styleRefsFor("오프라인 팝업 디자인", "plan-a")).toEqual(a);
+    const sets = new Set(["p1", "p2", "p3", "p4", "p5"].map(id => styleRefsFor("오프라인 팝업 디자인", id).map(r => r.file).join()));
+    expect(sets.size).toBeGreaterThan(1);
+    expect(styleRefsFor("없는 종류", "x")).toEqual([]);
+  });
+  it("사진 설명: 우리 제품은 '유지할 대상', 다른 브랜드는 '연출 참고'이고 로고·고유 디자인 복제 금지", () => {
+    expect(productRefLabel("toner-nologo.png")).toMatch(/^\[OUR PRODUCT — KEEP\].*toner bottle/);
+    const s = styleRefLabel(STYLE_REFS["제품 패키징"][0]);
+    expect(s).toMatch(/^\[STYLE REFERENCE ONLY — another brand\]/);
+    expect(s).toContain("Do NOT copy its logo");
+  });
+  it("이미지 프롬프트에 지금 버전의 계절·타깃·콘셉트가 들어가요", () => {
+    const brief = { season: "여름", plan: { target: "30대 직장인", concept: "출근 전 1분 루틴", concept_name: "산뜻 루틴", key_claims: ["가볍게"] } };
+    const t = buildImagePrompt({ image_prompt: "s", kind: "오프라인 팝업 디자인" }, cand, fallback, null, brief);
+    for (const w of ["Season: 여름", "Target: 30대 직장인", "Concept: 출근 전 1분 루틴", "Key herb: 어성초", "[STYLE REFERENCE ONLY]"]) expect(t).toContain(w);
+    expect(buildImagePrompt({ image_prompt: "s" }, cand, fallback, null)).not.toContain("Plan brief");
+  });
+  it("imagesToRefresh: 제품·타깃이 바뀌면 모두, 이미지 설명이 바뀐 자리만, 콘셉트 문장만 다듬으면 없음", () => {
+    const old = { plan: { target: "20대", concept: "a" }, designs: [{ image_prompt: "d0" }, { image_prompt: "d1" }] };
+    expect(imagesToRefresh(old, { productsChanged: true })).toEqual([0, 1]);
+    expect(imagesToRefresh(old, { plan: { target: "30대" } })).toEqual([0, 1]);
+    expect(imagesToRefresh(old, { plan: { target: "20대", concept: "b" } })).toEqual([]);
+    expect(imagesToRefresh(old, { designs: [{ image_prompt: "d0" }, { image_prompt: "new" }] })).toEqual([1]);
+    expect(imagesToRefresh({ scenarios: [{}] }, { productsChanged: true })).toEqual([]);
   });
 });

@@ -4,13 +4,34 @@ import { esc } from "../utils/text.js";
 import { AXIS_NOTES } from "../config/evidence-notes.js";
 
 /* 항목마다 [근거 보기]: 무엇을 보나 · 점수 매기는 법 · 이 원료는 · 출처 · 주의 (MEJ 2026-11-30) */
+/* 점수가 없는 이유: 조사했지만 자료 자체가 없음(통계 없음 등) / 아직 조사 전. 데모에서 '조사를 안 했다'로 보이지 않게 나눠 보여 줘요 */
+export function missingKind(note) {
+  const t = String(note || "");
+  if (/확인 필요/.test(t)) return "check";
+  return /통계 없음|공정서에 (약재 )?항목 없음|자료 없음|찾지 못함/.test(t) && !/미조사/.test(t) ? "nodata" : "todo";
+}
+/* 원칙 (MEJ 2026-12-01): 자료가 있어야 점수가 있다. 못 찾은 칸에 점수를 주지 않고 '확인 필요'로 비워 둬요.
+   팀원이 자료를 찾으면 그때 기준표대로 점수를 넣어요. */
+const MISSING = {
+  check: { tag: "확인 필요", mine: n => `${n.replace(/^확인 필요 · /, "")} → 자료를 아직 못 찾아서 점수를 매기지 않았어요. 자료를 찾으면 기준표대로 점수를 넣어요. 평균에는 넣지 않아요.` },
+  nodata: { tag: "자료 없음", mine: n => `${n} → 조사했지만 점수를 매길 공식 자료가 없어요. 평균에는 넣지 않아요.` },
+  todo: { tag: "조사 전", mine: () => "아직 조사하지 않았어요. 평균에는 넣지 않아요." }
+};
+/* 점수 구분표: 점수마다 기준을 한 줄씩, 이 원료가 받은 점수 줄은 강조해요 (MEJ 2026-12-01) */
+export function scaleTableHtml(scale, score) {
+  if (!scale?.length) return "";
+  return `<table class="ev-scale"><thead><tr><th scope="col">점수</th><th scope="col">기준</th></tr></thead><tbody>${scale.map(([pt, cond]) => {
+    const on = pt === score;
+    return `<tr${on ? ' class="on"' : ""}><td>${pt === null ? "보류" : `${pt}점`}</td><td>${esc(cond)}${pt === null ? " → 평균에서 빼요" : ""}${on ? ' <span class="ev-scale-me">이 원료</span>' : ""}</td></tr>`;
+  }).join("")}</tbody></table>`;
+}
 export function axisWhyHtml(r) {
   const n = AXIS_NOTES[r.key];
   if (!n) return "";
-  const mine = r.score === null ? "아직 조사하지 않았어요. 점수에 넣지 않아요." : `${r.note || "메모 없음"} → ${r.score}점`;
+  const mine = r.score === null ? MISSING[missingKind(r.note)].mine(r.note) : `${r.note || "메모 없음"} → ${r.score}점`;
   return `<details class="ev-why"><summary>근거 보기</summary><dl class="ev-why-list">
       <div><dt>무엇을 보나</dt><dd>${esc(n.what)}</dd></div>
-      <div><dt>점수 매기는 법</dt><dd><ul>${n.rule.map(x => `<li>${esc(x)}</li>`).join("")}</ul></dd></div>
+      <div><dt>점수 매기는 법</dt><dd>${n.rule.length ? `<p class="ev-method">${n.rule.map(esc).join("<br>")}</p>` : ""}${scaleTableHtml(n.scale, r.score)}</dd></div>
       <div><dt>이 원료는</dt><dd>${esc(mine)}</dd></div>
       <div><dt>출처</dt><dd>${esc(n.source)}</dd></div>
       ${n.caution ? `<div><dt>주의</dt><dd>${esc(n.caution)}</dd></div>` : ""}
@@ -38,20 +59,28 @@ export function evidenceRows(h) {
   }).filter(Boolean);
 }
 
-/** 막대그래프 HTML. 자료가 없으면 빈 글 */
-export function evidenceChartHtml(h, { title = "근거 메모 한눈에 보기" } = {}) {
+/* 점수 항목 ↔ 리서치 에이전트 주제: 점수가 비어 있는 칸에 리서치 에이전트가 찾은 자료를 출처와 함께 보여 줘요 */
+export const AXIS_TOPIC = { gb: "원료 산지 통계", origin: "산지 표기", hanbang: "한방 브랜드 제품", preempt: "경쟁 제품", rival: "경쟁 제품 가격" };
+export function researchFactsHtml(facts) {
+  if (!facts?.length) return "";
+  return `<ul class="rs-facts">${facts.map(f => `<li>${esc(f.fact)} ${(f.sources || []).map(s => `<a class="rs-src t${esc(f.tier)}" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.label)} · ${esc(s.name)} ↗</a>`).join(" ")}</li>`).join("")}</ul>`;
+}
+
+/** 막대그래프 HTML. 자료가 없으면 빈 글. research: 이 기획안의 리서치 에이전트 결과 (있으면 빈 칸에 보여 줘요) */
+export function evidenceChartHtml(h, { title = "근거 메모 한눈에 보기", research = null } = {}) {
+  const webFor = key => (research?.findings || []).filter(f => f.topic === AXIS_TOPIC[key]);
   const rows = evidenceRows(h);
   if (!rows.length) return "";
   const scored = rows.filter(r => r.score !== null);
   const avg = scored.length ? scored.reduce((a, r) => a + r.score, 0) / scored.length : null;
-  const bars = rows.map((r, i) => r.score === null ? `
+  const bars = rows.map((r, i) => r.score === null ? (web => `
     <div class="ev-row ev-todo" style="--d:${i * 70}ms">
       <div class="ev-label">${esc(r.label)}</div>
-      <div class="ev-bar"><span class="ev-todo-tag">조사 전</span></div>
+      <div class="ev-bar"><span class="ev-todo-tag">${web.length ? "리서치 자료" : MISSING[missingKind(r.note)].tag}</span></div>
       <div class="ev-score">–</div>
-      <div class="ev-note">${esc(r.note && r.note !== "확인 필요" ? r.note : "아직 조사하지 않은 항목이에요 (점수에 넣지 않아요)")}</div>
+      <div class="ev-note">${web.length ? `점수표에는 아직 없지만 리서치 에이전트가 찾은 자료예요 (평균에 넣지 않아요)${researchFactsHtml(web)}` : esc(missingKind(r.note) === "todo" ? "아직 조사하지 않은 항목이에요 (평균에 넣지 않아요)" : `${r.note} (평균에 넣지 않아요)`)}</div>
       ${axisWhyHtml(r)}
-    </div>` : `
+    </div>`)(webFor(r.key)) : `
     <div class="ev-row" style="--d:${i * 70}ms">
       <div class="ev-label">${esc(r.label)}</div>
       <div class="ev-bar"><span class="ev-fill lv${Math.round(r.score)}" style="--w:${(r.score / 5) * 100}%"></span></div>
@@ -59,7 +88,7 @@ export function evidenceChartHtml(h, { title = "근거 메모 한눈에 보기" 
       ${r.note ? `<div class="ev-note">${esc(r.note)}</div>` : ""}
       ${axisWhyHtml(r)}
     </div>`).join("");
-  const badge = avg === null ? "조사 전" : `평균 ${avg.toFixed(1)} / 5${scored.length < rows.length ? ` · ${rows.length}개 중 ${scored.length}개 조사` : ""}`;
+  const badge = avg === null ? "자료 준비 중" : `평균 ${avg.toFixed(1)} / 5${scored.length < rows.length ? ` · ${rows.length}개 중 ${scored.length}개로 계산` : ""}`;
   return `<div class="ev-chart" role="figure" aria-label="${esc(title)}">
     <div class="ev-chart-h"><b>${esc(title)}</b><span class="ev-avg">${esc(badge)}</span></div>
     ${bars}

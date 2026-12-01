@@ -2,7 +2,7 @@
    regenerate 는 최신 버전에서만 되고, 아닐 때는 비어 있는 idx만 채워요(이미 있으면 그대로 돌려줘서 두 번 만들지 않아요). */
 import { HttpError } from "../http.js";
 import { pickCandidate, applySelection, keepSavedProducts, InvalidCandidateError, InvalidSelectionError } from "../agents/research.js";
-import { buildImagePrompt, sampleFilesFor, imagePromptAt, imageSlotsOf } from "../agents/designer.js";
+import { buildImagePrompt, sampleFilesFor, imagePromptAt, imageSlotsOf, styleRefsFor, productRefLabel, styleRefLabel } from "../agents/designer.js";
 import { latestPalette } from "../data.js";
 import { canRegenImage } from "../limits.js";
 
@@ -38,6 +38,8 @@ export default async function planImage(body, { token, deps }) {
   const imagePrompt = imageSlotsOf(content).includes(idx) ? imagePromptAt(content, idx) : "";
   if (!imagePrompt) throw new HttpError(404, "그 번호의 이미지 설명이 없어요.");
   const kind = Array.isArray(content.designs) && content.designs.length ? content.designs[idx]?.kind : undefined;
+  // 팝업 외관은 같은 기획안의 패키징과 이어지게, 패키징 설명을 함께 넘겨요.
+  const packaging = kind === "오프라인 팝업 디자인" ? content.designs.find(d => d?.kind === "제품 패키징")?.description : undefined;
 
   if (regenerate) {
     const ents = await store.entitlements(client);
@@ -60,8 +62,15 @@ export default async function planImage(body, { token, deps }) {
     throw e;
   }
   const palette = content.palette ?? latestPalette(data, content.season);
+  // 실제 사진 파일을 이미지 AI의 참고 이미지로 넘겨요: 우리 제품 샘플(유지할 대상) 먼저, 그다음 다른 브랜드 레퍼런스(연출 참고).
   const names = sampleFilesFor(cand);
-  const images = await Promise.all(names.map(async name => ({ name, bytes: await deps.readSample(name) })));
+  const products = await Promise.all(names.map(async name => ({ name, label: productRefLabel(name), bytes: await deps.readSample(name) })));
+  const refs = kind && deps.readReference
+    ? await Promise.all(styleRefsFor(kind, plan_id).map(async r => ({ name: r.file, label: styleRefLabel(r), bytes: await deps.readReference(r.file) })))
+    : [];
+  const images = [...products, ...refs];
+  // 지금 버전의 계절·원료·타깃·콘셉트 (챗봇으로 바꾼 내용도 이 버전에 저장돼 있어요)
+  const brief = { season: content.season, herb: content.herb, purpose: content.purpose, plan: content.plan };
 
   // 비어 있는 자리를 채울 때는 먼저 자리를 차지해서, 동시에 여러 번 눌러도 이미지는 한 번만 만들어요.
   let claim = null;
@@ -70,7 +79,7 @@ export default async function planImage(body, { token, deps }) {
     if (!claim) throw new HttpError(409, "이미지를 만들고 있어요. 잠시 후 다시 확인해 주세요.");
   }
   try {
-    const bytes = await deps.editImage({ prompt: buildImagePrompt({ image_prompt: imagePrompt, kind }, cand, data, palette), images });
+    const bytes = await deps.editImage({ prompt: buildImagePrompt({ image_prompt: imagePrompt, kind, packaging }, cand, data, palette, brief), images });
     const saved = await store.saveImage(client, user.id, plan_id, version.id, idx, bytes);
     return { idx, url: await urlOf(saved) };
   } catch (e) {

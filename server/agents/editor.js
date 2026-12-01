@@ -2,7 +2,7 @@
    AI가 글만 바꾸고, 제품 이름·용량·정가는 작성 에이전트의 assemble 이 코드 값으로 다시 채워요. */
 import { STRING, describeLine, FACT_IDEA_RULE } from "./prompt.js";
 import { PLAN_SCHEMA, assemblePlan, PlanFormatError } from "./writer.js";
-import { DESIGN_SCHEMA, DESIGN_KINDS, assembleDesigns } from "./designer.js";
+import { DESIGN_SCHEMA, DESIGN_KINDS, assembleDesigns, imagesToRefresh } from "./designer.js";
 import { BANNED_PHRASES, CATALOG_NAMES, catalogItem, qty } from "../../src/config/rules.js";
 import { withProducts, withVolumes } from "./research.js";
 import { PLAN_STYLE, CAUTION_RULE, TARGET_RULE } from "./writer.js";
@@ -98,7 +98,7 @@ export function buildEditPrompt(content, messages, cand, data) {
     "  " + CAUTION_RULE,
     "  타깃(target)을 쓰거나 바꿀 때는 이 규칙을 따르세요.",
     TARGET_RULE.split("\n").map(l => "  " + l).join("\n"),
-    "- 디자인을 바꾸면 proposal.designs에 바뀐 뒤의 디자인 2개를 이 순서대로 빠짐없이 쓰세요: 0 제품 패키징(용기 + 단상자 세트), 1 오프라인 팝업 디자인(팝업스토어 공간·부스). 각각 title, description(화면에 보일 간단한 설명 1~2문장, 명사로 끝내는 개조식), image_prompt(이미지 AI에게 줄 장면 설명). 용기·상자·공간 어디에도 로고·글자가 보이지 않게 쓰세요.",
+    "- 디자인을 바꾸면 proposal.designs에 바뀐 뒤의 디자인 2개를 이 순서대로 빠짐없이 쓰세요: 0 제품 패키징(용기 + 단상자 세트), 1 오프라인 팝업 디자인(장소는 대구 약전골목 고정: 약장·약초·목재를 현대적으로 해석한 외관·내부, 제품 진열대와 제형 체험 테이블, 패키징과 같은 색·소재·분위기). 각각 title, description(화면에 보일 간단한 설명 1~2문장, 명사로 끝내는 개조식), image_prompt(이미지 AI에게 줄 장면 설명). 용기·상자·공간 어디에도 로고·글자가 보이지 않게 쓰세요.",
     "- [지금 기획안]의 designs가 비어 있으면 예전 형식 기획안이에요. 디자인을 바꿔 달라는 요청이면 2개를 새로 쓰세요.",
     "",
     "[제품 용량 바꾸기]",
@@ -223,7 +223,9 @@ export function cleanProposal(raw, content, cand) {
   /* 예전 형식 기획안에 디자인이 새로 생기면 이미지 2장을 모두 새로 만들어요. 번호는 형식에 맞는 것만 남겨요 */
   const converted = out.designs && !(Array.isArray(content?.designs) && content.designs.length);
   const last = out.designs ? DESIGN_KINDS.length - 1 : maxImageIdx(content);
-  out.regenerate_images = converted ? DESIGN_KINDS.map((_, i) => i) : out.regenerate_images.filter(i => i <= last).sort((a, b) => a - b);
+  // 제품·방향·디자인이 바뀐 자리는 사용자가 말하지 않아도 이미지를 새로 만들어요 (적용 API도 같은 규칙으로 다시 정해요)
+  const refresh = imagesToRefresh(content, { plan: out.plan, designs: out.designs, productsChanged: !!swap });
+  out.regenerate_images = converted ? DESIGN_KINDS.map((_, i) => i) : [...new Set([...out.regenerate_images, ...refresh])].filter(i => i <= last).sort((a, b) => a - b);
   if (!out.plan && !out.designs && !out.regenerate_images.length) {
     if (dropped) throw dropped;
     return null; // 최소 용량 미달 같은 안내(notices)는 답(reply)으로 전해요
