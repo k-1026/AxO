@@ -60,7 +60,7 @@
 /* 글 줄 길이는 제목 줄의 '버전' 칸 앞까지 (MEJ 2026-12-01). 줄은 띄어쓰기에서만, 줄 길이는 고르게 나눠요 */
 .my-sec > p, .my-sec > ul, .my-sec > ol, .my-lines { max-width: 38em; }
 .my-sec p, .my-sec li { word-break: keep-all; overflow-wrap: break-word; text-wrap: pretty; }
-.my-sec .ph { white-space: normal; }
+@media (min-width: 640px) { .my-sec .ph { white-space: nowrap; } }
 .my-lines li { position: relative; padding-left: 14px; margin-bottom: 4px; }
 .my-lines li::before { content: ""; position: absolute; left: 2px; top: .72em; width: 5px; height: 5px; border-radius: 50%; background: var(--accent, #9a5a2a); }
 .my-table { overflow-x: auto; }

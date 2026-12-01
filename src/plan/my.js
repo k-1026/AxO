@@ -81,8 +81,8 @@ async function guard(fn) {
 
 /* ── 목록 ── */
 /* 콘셉트·타깃처럼 여러 문장이 이어진 글은 문장마다 한 줄씩 왼쪽 정렬로 보여 줘요 (MEJ 2026-12-01) */
-/* 문장을 뜻이 끊기는 자리(쉼표·~고·~며 …)마다 줄을 바꿔요. 예: '…차분하게 진정시키고' ↵ '영양을 채워주는 …' */
-const phrased = s => splitPhrases(s).map(ph => `<span class="ph">${esc(ph)}</span>`).join("<br>");
+/* 한 줄을 끝까지 채우고, 줄이 넘어갈 때는 뜻 묶음 사이에서만 넘어가요 (예: '…수분 보습과' ↵ '편안한 마무리 제공') */
+const phrased = s => splitPhrases(s).map(ph => `<span class="ph">${esc(ph)}</span>`).join(" ");
 const sentenceList = text => { const ss = splitSentences(text); return ss.length > 1 ? `<ul class="my-lines">${ss.map(x => `<li>${phrased(x)}</li>`).join("")}</ul>` : `<p>${phrased(ss[0] || "")}</p>`; };
 
 export function showList() {
