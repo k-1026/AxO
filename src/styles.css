@@ -289,6 +289,8 @@ dl.kw dt { color: var(--muted); font-weight: 700; } dl.kw dd { margin: 0; displa
 .ev-why-list > div { display: grid; grid-template-columns: 7.5em minmax(0, 1fr); gap: 8px; }
 .ev-why-list dt { color: var(--muted); font-weight: 700; }
 .ev-method { margin: 0 0 6px; }
+.ev-w { display: block; font-weight: 400; color: var(--muted); font-size: .72em; }
+.ev-demand { margin: 4px 0 10px; padding: 6px 10px; border-radius: 8px; background: color-mix(in srgb, #b02a2a 10%, transparent); color: #9a2424; font-size: .8rem; font-weight: 700; }
 .ev-scale { border-collapse: collapse; width: 100%; max-width: 560px; }
 .ev-scale th, .ev-scale td { border: 1px solid var(--line); padding: 4px 8px; text-align: left; vertical-align: top; }
 .ev-scale th { background: var(--soft, rgba(0,0,0,.03)); color: var(--muted); font-weight: 700; }
