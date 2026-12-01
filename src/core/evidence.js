@@ -6,9 +6,14 @@ import { AXIS_NOTES } from "../config/evidence-notes.js";
 /* 항목마다 [근거 보기]: 무엇을 보나 · 점수 매기는 법 · 이 원료는 · 출처 · 주의 (MEJ 2026-11-30) */
 /* 점수가 없는 이유: 조사했지만 자료 자체가 없음(통계 없음 등) / 아직 조사 전. 데모에서 '조사를 안 했다'로 보이지 않게 나눠 보여 줘요 */
 export function missingKind(note) {
-  return /통계 없음|공정서에 (약재 )?항목 없음|자료 없음|찾지 못함/.test(String(note || "")) && !/미조사/.test(String(note || "")) ? "nodata" : "todo";
+  const t = String(note || "");
+  if (/확인 필요/.test(t)) return "check";
+  return /통계 없음|공정서에 (약재 )?항목 없음|자료 없음|찾지 못함/.test(t) && !/미조사/.test(t) ? "nodata" : "todo";
 }
+/* 원칙 (MEJ 2026-12-01): 자료가 있어야 점수가 있다. 못 찾은 칸에 점수를 주지 않고 '확인 필요'로 비워 둬요.
+   팀원이 자료를 찾으면 그때 기준표대로 점수를 넣어요. */
 const MISSING = {
+  check: { tag: "확인 필요", mine: n => `${n.replace(/^확인 필요 · /, "")} → 자료를 아직 못 찾아서 점수를 매기지 않았어요. 자료를 찾으면 기준표대로 점수를 넣어요. 평균에는 넣지 않아요.` },
   nodata: { tag: "자료 없음", mine: n => `${n} → 조사했지만 점수를 매길 공식 자료가 없어요. 평균에는 넣지 않아요.` },
   todo: { tag: "조사 전", mine: () => "아직 조사하지 않았어요. 평균에는 넣지 않아요." }
 };
@@ -73,7 +78,7 @@ export function evidenceChartHtml(h, { title = "근거 메모 한눈에 보기",
       <div class="ev-label">${esc(r.label)}</div>
       <div class="ev-bar"><span class="ev-todo-tag">${web.length ? "리서치 자료" : MISSING[missingKind(r.note)].tag}</span></div>
       <div class="ev-score">–</div>
-      <div class="ev-note">${web.length ? `점수표에는 아직 없지만 리서치 에이전트가 찾은 자료예요 (평균에 넣지 않아요)${researchFactsHtml(web)}` : esc(missingKind(r.note) === "nodata" ? `${r.note} (평균에 넣지 않아요)` : "아직 조사하지 않은 항목이에요 (평균에 넣지 않아요)")}</div>
+      <div class="ev-note">${web.length ? `점수표에는 아직 없지만 리서치 에이전트가 찾은 자료예요 (평균에 넣지 않아요)${researchFactsHtml(web)}` : esc(missingKind(r.note) === "todo" ? "아직 조사하지 않은 항목이에요 (평균에 넣지 않아요)" : `${r.note} (평균에 넣지 않아요)`)}</div>
       ${axisWhyHtml(r)}
     </div>`)(webFor(r.key)) : `
     <div class="ev-row" style="--d:${i * 70}ms">
