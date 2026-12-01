@@ -284,6 +284,7 @@ function renderTrendComment() {
    - 다른 계절에서 이미 본 라인은 빼지 않고 뒤로 미뤄요 (안 본 라인 먼저). */
 const PICK = 3;
 const SHOWN = {};      // 계절별로 지금 화면에 보여 주는 후보
+const ROUND_NOTE = {}; // 계절별: 한 바퀴를 다 돌아 처음부터 다시 보여 줄 때 안내
 let RES = [];
 function ranked(s) {
   return rankLines(coreData(), s, Date.now());
@@ -292,8 +293,22 @@ async function nextRecommendation() {
   const s = season, seen = await loadSeen();
   const here = seen[s] || new Set();
   const elsewhere = new Set(Object.entries(seen).filter(([k]) => k !== s).flatMap(([, v]) => [...v]));
-  const left = ranked(s).filter(r => !here.has(lineKey(r.l)));
-  const pick = [...left.filter(r => !elsewhere.has(lineKey(r.l))), ...left.filter(r => elsewhere.has(lineKey(r.l)))].slice(0, PICK);
+  const list = ranked(s), keyOf = r => lineKey(r.l);
+  const left = list.filter(r => !here.has(keyOf(r)));
+  let pick = [...left.filter(r => !elsewhere.has(keyOf(r))), ...left.filter(r => elsewhere.has(keyOf(r)))].slice(0, PICK);
+  /* 이 계절 후보를 한 바퀴 다 봤으면 막히지 않고 처음 순서부터 다시 돌아요 (MEJ 2026-12-01).
+     지금 화면의 후보 다음 순서부터 이어서, 지금 보이는 후보는 빼고 채워요. */
+  ROUND_NOTE[s] = "";
+  if (pick.length < PICK && list.length) {
+    const now = SHOWN[s] || [], last = now[now.length - 1];
+    let start = 0;
+    if (!pick.length && last) start = (list.findIndex(r => keyOf(r) === keyOf(last)) + 1) % list.length;
+    for (let i = 0; pick.length < PICK && i < list.length; i++) {
+      const r = list[(start + i) % list.length];
+      if (!pick.some(o => keyOf(o) === keyOf(r)) && !now.some(o => keyOf(o) === keyOf(r))) pick.push(r);
+    }
+    ROUND_NOTE[s] = `${s} 후보 ${list.length}개를 모두 봤어요. 처음 순서부터 다시 보여 드려요.`;
+  }
   SHOWN[s] = pick;
   if (s === season) renderResults();
   await addSeen(s, pick.map(r => lineKey(r.l)));
@@ -302,7 +317,7 @@ function renderResults() {
   RES = SHOWN[season] || [];
   const el = document.getElementById("results");
   if (!RES.length) { el.innerHTML = `<div class="empty">더 추천할 후보가 없어요.</div>`; return; }
-  el.innerHTML = `<div class="top3">${RES.map(r => `
+  el.innerHTML = `${ROUND_NOTE[season] ? `<p class="round-note">${esc(ROUND_NOTE[season])}</p>` : ""}<div class="top3">${RES.map(r => `
     <button class="card" type="button" data-k="${esc(lineKey(r.l))}">
       <div class="body">
         <div class="herb">${esc(r.l.herb)}${r.l.hanja ? `(${r.l.hanja})` : ""} · ${esc(r.l.purpose)} · ${r.l.functional ? "기능성 보고 필요" : "일반 화장품"}</div>
