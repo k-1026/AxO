@@ -76,18 +76,25 @@ describe("근거 점수: 조사 안 한 항목은 0점이 아니라 '조사 전'
   it("점수 없는 항목은 score: null 이고, 평균은 조사한 항목으로만 내요", () => {
     expect(evidenceRows(h).find(r => r.key === "hanbang").score).toBeNull();
     const html = evidenceChartHtml(h, { title: "t" });
-    expect(html).toContain("평균 2.0 / 5 · 4개 중 2개 조사");
+    expect(html).toContain("평균 2.0 / 5 · 4개 중 2개로 계산");
     expect(html).toContain("조사 전");
     expect(html).not.toContain(">0<small>");
   });
   it("모두 조사 전이면 평균 대신 '조사 전'", () => {
     expect(evidenceChartHtml({ hanbang: [null, "확인 필요"] })).toContain(">조사 전</span></div>");
+    expect(evidenceChartHtml({ hanbang: [null, "확인 필요"] })).toContain("자료 준비 중");
   });
 });
 
 import { AXIS_NOTES, statNote } from "../src/config/evidence-notes.js";
 import { EVIDENCE_AXES, axisWhyHtml } from "../src/core/evidence.js";
 describe("수치로 보는 근거: 항목마다 [근거 보기]", () => {
+  it("'통계 없음'처럼 조사했지만 자료가 없는 항목은 '조사 전'이 아니라 '자료 없음'으로", () => {
+    const html = evidenceChartHtml({ gb: [null, "생산 통계 없음"], hanbang: [null, "경쟁 제품 미조사"] });
+    expect(html).toContain(">자료 없음</span>");
+    expect(html).toContain(">조사 전</span>");
+    expect(axisWhyHtml({ key: "gb", score: null, note: "생산 통계 없음" })).toContain("조사했지만 점수를 매길 공식 자료가 없어요");
+  });
   it("6개 축 모두 설명·점수 기준·출처가 있어요", () => {
     for (const [key] of EVIDENCE_AXES) {
       expect(AXIS_NOTES[key].what).toBeTruthy();

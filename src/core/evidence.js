@@ -4,10 +4,18 @@ import { esc } from "../utils/text.js";
 import { AXIS_NOTES } from "../config/evidence-notes.js";
 
 /* 항목마다 [근거 보기]: 무엇을 보나 · 점수 매기는 법 · 이 원료는 · 출처 · 주의 (MEJ 2026-11-30) */
+/* 점수가 없는 이유: 조사했지만 자료 자체가 없음(통계 없음 등) / 아직 조사 전. 데모에서 '조사를 안 했다'로 보이지 않게 나눠 보여 줘요 */
+export function missingKind(note) {
+  return /통계 없음|공정서에 (약재 )?항목 없음|자료 없음|찾지 못함/.test(String(note || "")) && !/미조사/.test(String(note || "")) ? "nodata" : "todo";
+}
+const MISSING = {
+  nodata: { tag: "자료 없음", mine: n => `${n} → 조사했지만 점수를 매길 공식 자료가 없어요. 평균에는 넣지 않아요.` },
+  todo: { tag: "조사 전", mine: () => "아직 조사하지 않았어요. 평균에는 넣지 않아요." }
+};
 export function axisWhyHtml(r) {
   const n = AXIS_NOTES[r.key];
   if (!n) return "";
-  const mine = r.score === null ? "아직 조사하지 않았어요. 점수에 넣지 않아요." : `${r.note || "메모 없음"} → ${r.score}점`;
+  const mine = r.score === null ? MISSING[missingKind(r.note)].mine(r.note) : `${r.note || "메모 없음"} → ${r.score}점`;
   return `<details class="ev-why"><summary>근거 보기</summary><dl class="ev-why-list">
       <div><dt>무엇을 보나</dt><dd>${esc(n.what)}</dd></div>
       <div><dt>점수 매기는 법</dt><dd><ul>${n.rule.map(x => `<li>${esc(x)}</li>`).join("")}</ul></dd></div>
@@ -47,9 +55,9 @@ export function evidenceChartHtml(h, { title = "근거 메모 한눈에 보기" 
   const bars = rows.map((r, i) => r.score === null ? `
     <div class="ev-row ev-todo" style="--d:${i * 70}ms">
       <div class="ev-label">${esc(r.label)}</div>
-      <div class="ev-bar"><span class="ev-todo-tag">조사 전</span></div>
+      <div class="ev-bar"><span class="ev-todo-tag">${MISSING[missingKind(r.note)].tag}</span></div>
       <div class="ev-score">–</div>
-      <div class="ev-note">${esc(r.note && r.note !== "확인 필요" ? r.note : "아직 조사하지 않은 항목이에요 (점수에 넣지 않아요)")}</div>
+      <div class="ev-note">${esc(missingKind(r.note) === "nodata" ? `${r.note} (평균에 넣지 않아요)` : "아직 조사하지 않은 항목이에요 (평균에 넣지 않아요)")}</div>
       ${axisWhyHtml(r)}
     </div>` : `
     <div class="ev-row" style="--d:${i * 70}ms">
@@ -59,7 +67,7 @@ export function evidenceChartHtml(h, { title = "근거 메모 한눈에 보기" 
       ${r.note ? `<div class="ev-note">${esc(r.note)}</div>` : ""}
       ${axisWhyHtml(r)}
     </div>`).join("");
-  const badge = avg === null ? "조사 전" : `평균 ${avg.toFixed(1)} / 5${scored.length < rows.length ? ` · ${rows.length}개 중 ${scored.length}개 조사` : ""}`;
+  const badge = avg === null ? "자료 준비 중" : `평균 ${avg.toFixed(1)} / 5${scored.length < rows.length ? ` · ${rows.length}개 중 ${scored.length}개로 계산` : ""}`;
   return `<div class="ev-chart" role="figure" aria-label="${esc(title)}">
     <div class="ev-chart-h"><b>${esc(title)}</b><span class="ev-avg">${esc(badge)}</span></div>
     ${bars}
