@@ -3,7 +3,7 @@
 import { callApi, AuthRequired } from "./api.js";
 import { mountEditChat } from "../chat/chat.js";
 import { hasSupabase, supabase } from "../lib/supabase.js";
-import { esc, splitSentences, splitPhrases } from "../utils/text.js";
+import { esc, splitSentences, breakStrength, balanceBreaks } from "../utils/text.js";
 import { productVisual, evidenceChartFor } from "../app.js";
 import { researchFactsHtml } from "../core/evidence.js";
 import { LOADING_IMAGES } from "../config/assets.js";
@@ -81,8 +81,33 @@ async function guard(fn) {
 
 /* ── 목록 ── */
 /* 콘셉트·타깃처럼 여러 문장이 이어진 글은 문장마다 한 줄씩 왼쪽 정렬로 보여 줘요 (MEJ 2026-12-01) */
-/* 한 줄을 끝까지 채우고, 줄이 넘어갈 때는 뜻 묶음 사이에서만 넘어가요 (예: '…수분 보습과' ↵ '편안한 마무리 제공') */
-const phrased = s => splitPhrases(s).map(ph => `<span class="ph">${esc(ph)}</span>`).join(" ");
+/* 문장은 낱말 단위로 그려 두고, 화면 폭을 잰 뒤 줄 길이가 고르게(위 줄 ≥ 아래 줄) 뜻이 끊기는 자리에서 줄을 나눠요 (layoutLines) */
+const phrased = s => `<span class="bal">${String(s ?? "").trim().split(/\s+/).filter(Boolean).map(w => `<span class="w" data-b="${breakStrength(w)}">${esc(w)}</span>`).join(" ")}</span>`;
+/** .bal 문장마다 줄바꿈(<br>)을 다시 넣어요. 한 줄 최대 폭 = 제목 줄의 '버전' 칸 앞까지. 폭은 화면에 그려진 낱말을 직접 재요 */
+export function layoutLines(scope) {
+  if (typeof document === "undefined" || !scope) return;
+  const head = scope.querySelector(".my-head"), ver = scope.querySelector(".my-ver");
+  const vr = ver && ver.getBoundingClientRect(), hr = head && head.getBoundingClientRect();
+  const verLeft = vr && hr && vr.top - hr.top < 60 ? vr.left - 16 : Infinity;
+  for (const el of scope.querySelectorAll(".my-sec .bal")) {
+    el.classList.remove("laid");
+    el.querySelectorAll("br").forEach(x => x.remove());
+    const words = [...el.querySelectorAll(".w")];
+    if (!words.length || window.innerWidth < 640) continue; // 휴대폰은 보통 줄바꿈
+    const holder = el.closest("li, p") || el.parentElement;
+    const hb = holder.getBoundingClientRect(), pad = parseFloat(getComputedStyle(holder).paddingLeft) || 0;
+    const left = hb.left + pad;
+    const max = Math.max(160, Math.min(verLeft, Math.max(hb.right, left + 160)) - left);
+    el.style.whiteSpace = "nowrap"; // 한 줄로 펴서 낱말 폭을 재요
+    const rects = words.map(w => w.getBoundingClientRect());
+    const widths = rects.map(r => r.width);
+    const space = words.length > 1 ? Math.max(0, rects[1].left - rects[0].right) : 4;
+    el.style.whiteSpace = "";
+    const breaks = balanceBreaks(widths, space, words.map(w => +w.dataset.b), max);
+    breaks.slice(0, -1).forEach(i => words[i].after(document.createElement("br")));
+    el.classList.add("laid");
+  }
+}
 const sentenceList = text => { const ss = splitSentences(text); return ss.length > 1 ? `<ul class="my-lines">${ss.map(x => `<li>${phrased(x)}</li>`).join("")}</ul>` : `<p>${phrased(ss[0] || "")}</p>`; };
 
 export function showList() {
@@ -188,6 +213,11 @@ function render(d) {
     <section class="my-sec"><h3>주의사항</h3>${cautionsHtml(p.cautions, d.plan.herb, (p.products || []).map(x => x.type))}</section>
     ${mode === "design" ? designSection(c.designs, d.image_urls || [], isLatest) : scenarioSection(scenarios, d.image_urls || [], isLatest)}
     </div><aside class="my-side" aria-label="기획안 수정"></aside></div>`;
+  /* 글꼴을 다 불러온 뒤, 그리고 창 크기가 바뀔 때마다 줄을 다시 나눠요 */
+  const relayout = () => layoutLines(root().querySelector(".my-main"));
+  relayout();
+  document.fonts?.ready?.then(relayout);
+  if (!window.__myLinesResize) { window.__myLinesResize = true; let t; window.addEventListener("resize", () => { clearTimeout(t); t = setTimeout(() => layoutLines(root().querySelector(".my-main")), 150); }); }
   root().dataset.plan = d.plan.id;
   root().dataset.version = d.version.version_no;
   root().dataset.latest = isLatest ? "1" : "0";

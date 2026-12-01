@@ -159,3 +159,20 @@ describe("콘셉트·타깃은 문장마다 한 줄 (MEJ 2026-12-01)", async () 
       .toEqual(["출퇴근길 환절기 예민함 속에서", "성분표를 꼼꼼히 확인하고", "합리적인 가격의 스킨케어를 찾는 고객"]);
   });
 });
+
+describe("문장 줄 나누기: 줄 길이 고르게, 뜻이 끊기는 자리에서, 위 줄 ≥ 아래 줄 (MEJ 2026-12-01)", async () => {
+  const { balanceBreaks, breakStrength } = await import("../src/utils/text.js");
+  const words = "국내 최초 우슬 성분 내세움, 가을철 습도 하락과 일교차로 지친 피부를 차분하게 진정시키고 영양을 채워주는 한방 스킨케어 콘셉트 제안.".split(" ");
+  const widths = words.map(w => w.length * 15);
+  const lines = br => { let s = 0; return br.map(e => { const l = words.slice(s, e + 1).join(" "); s = e + 1; return l; }); };
+  it("폭이 넉넉하면 한 줄", () => expect(balanceBreaks(widths, 4, words.map(breakStrength), 2000)).toEqual([words.length - 1]));
+  it("두 줄이면 '진정시키고' 뒤에서 나누고, 아래 줄이 위 줄보다 짧아요", () => {
+    const br = balanceBreaks(widths, 4, words.map(breakStrength), 680);
+    const ls = lines(br);
+    expect(ls[0].endsWith("진정시키고")).toBe(true);
+    expect(ls[1].length).toBeLessThanOrEqual(ls[0].length);
+  });
+  it("뜻이 끝나는 자리(~고·~과·~에서·쉼표)를 알아봐요", () => {
+    expect(["진정시키고", "보습과", "속에서", "내세움,", "피부를", "한방"].map(breakStrength)).toEqual([2, 2, 2, 2, 1, 0]);
+  });
+});

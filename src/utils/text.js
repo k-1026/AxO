@@ -21,3 +21,44 @@ export function splitPhrases(sentence) {
     .split(/(?<=,|(?:[가-힣](?:과|와)|에서|에게|[가-힣]에|으로|[가-힣]로|하여|고|며|면|서|지만|는데))\s+/)
     .filter(Boolean);
 }
+
+/* ════════ 문장 줄 나누기 (MEJ 2026-12-01) ════════
+   한 문장을 '버전' 칸 앞까지의 폭 안에서, 뜻이 끊기는 자리에서만, 줄 길이가 고르게 나눠요. */
+const STRONG = /(,|[가-힣](?:과|와)|에서|에게|[가-힣]에|으로|[가-힣]로|하여|고|며|면|서|지만|는데)$/;
+const WEAK = /[가-힣](?:을|를|은|는|이|가|의|도)$/;
+/** 낱말마다 그 뒤에서 줄을 바꿔도 되는 정도: 2 = 뜻이 끝나는 자리, 1 = 괜찮은 자리, 0 = 피해요 */
+export function breakStrength(word) { return STRONG.test(word) ? 2 : WEAK.test(word) ? 1 : 0; }
+
+/**
+ * widths: 낱말 폭, space: 띄어쓰기 폭, strengths: 낱말 뒤 줄바꿈 정도, max: 한 줄 최대 폭
+ * → 줄이 끝나는 낱말 번호 목록. 줄 수를 가장 적게, 그다음 줄 길이를 고르게(위 줄이 아래 줄보다 짧지 않게), 뜻이 끝나는 자리를 우선으로 골라요.
+ */
+export function balanceBreaks(widths, space, strengths, max) {
+  const n = widths.length;
+  if (!n) return [];
+  const lineW = (i, j) => { let w = 0; for (let k = i; k <= j; k++) w += widths[k]; return w + space * (j - i); };
+  const total = lineW(0, n - 1);
+  if (total <= max) return [n - 1];
+  // best[i] = 낱말 i부터 끝까지 나눈 가장 좋은 결과 { lines, cost, breaks, firstW }
+  const best = new Array(n + 1);
+  best[n] = { lines: 0, cost: 0, breaks: [], firstW: Infinity };
+  for (let i = n - 1; i >= 0; i--) {
+    let pick = null;
+    for (let j = i; j < n; j++) {
+      const w = lineW(i, j);
+      if (w > max && j > i) break;
+      const rest = best[j + 1];
+      if (!rest) continue;
+      const last = j === n - 1;
+      if (!last && strengths[j] === 0 && w <= max) { /* 뜻 중간에서는 되도록 안 끊어요 */ }
+      const bp = last ? 0 : strengths[j] === 2 ? 0 : strengths[j] === 1 ? 0.15 : 0.6;
+      const slack = (max - w) / max;
+      const grow = rest.lines && rest.firstW > w ? ((rest.firstW - w) / max) * 2 : 0; // 아래 줄이 더 길면 벌점
+      const cost = rest.cost + (last ? slack * slack * 0.3 : slack * slack) + bp + grow * grow;
+      const cand = { lines: rest.lines + 1, cost, breaks: [j, ...rest.breaks], firstW: w };
+      if (!pick || cand.lines < pick.lines || (cand.lines === pick.lines && cand.cost < pick.cost)) pick = cand;
+    }
+    best[i] = pick;
+  }
+  return best[0].breaks;
+}
