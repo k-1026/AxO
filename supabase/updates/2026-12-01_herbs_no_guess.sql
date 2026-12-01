@@ -47,6 +47,8 @@ update public.herbs set origin_score = null, origin_note = '확인 필요 · 경
 update public.herbs set origin_score = null, origin_note = '확인 필요 · 경쟁 제품을 아직 못 찾아서 산지 표기를 판단할 수 없음', hanbang_score = null, hanbang_note = '확인 필요 · 웹 검색(12.01)에서 한방 브랜드 대표 제품을 찾지 못함', preempt_score = null, preempt_note = '확인 필요 · 웹 검색(12.01)에서 자소엽을 내세운 국내 스킨케어를 찾지 못함 · 올리브영 판매순 상위 20개로 세어야 점수를 매길 수 있음', rival_score = null, rival_note = '확인 필요 · 경쟁 제품을 아직 못 찾아서 가격을 비교할 수 없음' where name = '자소엽';
 update public.herbs set preempt_score = 5, preempt_note = '선점 약함 · 올리브영 판매순 상위 20개 중 원료명 제품 0개 (팀 조사 11.03~04)' where name = '당귀';
 update public.herbs set preempt_score = 5, preempt_note = '선점 약함 · 올리브영 판매순 상위 20개 중 원료명 제품 0개 (팀 조사 11.03~04)' where name = '황기';
+update public.herbs set gb_score = 3, gb_note = '경북 12.7% (4위, 1위 강원 23.6%) · 2024 인삼 통계자료집 (인삼통 시도별 생산량)' where name = '인삼';
+update public.herbs set gb_score = 3, gb_note = '원료 인삼 기준 경북 12.7% (4위, 1위 강원 23.6%) · 2024 인삼 통계자료집 (인삼통 시도별 생산량)' where name = '홍삼';
 commit;
 
 -- 확인: '확인 필요' 칸 수 (경북 생산·경쟁 4개 항목)
