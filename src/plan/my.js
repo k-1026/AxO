@@ -3,7 +3,7 @@
 import { callApi, AuthRequired } from "./api.js";
 import { mountEditChat } from "../chat/chat.js";
 import { hasSupabase, supabase } from "../lib/supabase.js";
-import { esc, splitSentences } from "../utils/text.js";
+import { esc, splitSentences, splitPhrases } from "../utils/text.js";
 import { productVisual, evidenceChartFor } from "../app.js";
 import { researchFactsHtml } from "../core/evidence.js";
 import { LOADING_IMAGES } from "../config/assets.js";
@@ -81,7 +81,9 @@ async function guard(fn) {
 
 /* ── 목록 ── */
 /* 콘셉트·타깃처럼 여러 문장이 이어진 글은 문장마다 한 줄씩 왼쪽 정렬로 보여 줘요 (MEJ 2026-12-01) */
-const sentenceList = text => { const ss = splitSentences(text); return ss.length > 1 ? `<ul class="my-lines">${ss.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : `<p>${esc(ss[0] || "")}</p>`; };
+/* 문장을 뜻이 끊기는 자리(쉼표·~고·~며 …)마다 줄을 바꿔요. 예: '…차분하게 진정시키고' ↵ '영양을 채워주는 …' */
+const phrased = s => splitPhrases(s).map(ph => `<span class="ph">${esc(ph)}</span>`).join("<br>");
+const sentenceList = text => { const ss = splitSentences(text); return ss.length > 1 ? `<ul class="my-lines">${ss.map(x => `<li>${phrased(x)}</li>`).join("")}</ul>` : `<p>${phrased(ss[0] || "")}</p>`; };
 
 export function showList() {
   const my = ++seq;
@@ -178,7 +180,7 @@ function render(d) {
     ${redesignSection(c.redesign)}
     <section class="my-sec"><h3>콘셉트</h3>${sentenceList(p.concept)}</section>
     <section class="my-sec"><h3>타깃</h3>${sentenceList(p.target)}</section>
-    <section class="my-sec"><h3>핵심 문구</h3>${(p.key_claims || []).length ? `<ul class="my-lines">${p.key_claims.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}</section>
+    <section class="my-sec"><h3>핵심 문구</h3>${(p.key_claims || []).length ? `<ul class="my-lines">${p.key_claims.map(x => `<li>${phrased(x)}</li>`).join("")}</ul>` : ""}</section>
     ${(v => v ? `<section class="my-sec my-evidence"><h3>수치로 보는 근거</h3>${v}</section>` : "")(evidenceChartFor(d.plan.herb, d.plan.season, c.research, d.plan.purpose))}
     ${researchSection(c.research)}
     ${(v => v ? `<section class="my-sec"><h3>제품 이미지</h3><div class="my-product">${v}</div></section>` : "")(productVisual(d.plan.season, d.plan.herb, d.plan.purpose, p.products))}

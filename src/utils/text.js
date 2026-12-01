@@ -13,3 +13,15 @@ export function splitSentences(text) {
     .split(/(?<=[.!?。])\s+(?=[^\d\s])/)
     .map(x => x.trim()).filter(Boolean);
 }
+
+/** 문장을 뜻이 끊기는 자리(쉼표, ~고·~며·~서·~면·~지만·~는데 뒤)에서 나눠요. 화면에서 이 묶음 안에서는 줄을 바꾸지 않아요 */
+export function splitPhrases(sentence) {
+  const raw = String(sentence ?? "").trim().split(/(?<=,|(?:고|며|(?<!에)서|면|지만|는데|하여|위해))\s+/).filter(Boolean);
+  // 너무 짧은 묶음(8자 미만)은 다음 묶음과 합쳐서, 한 줄에 한두 낱말만 남지 않게 해요
+  const out = [];
+  for (const ph of raw) {
+    if (out.length && out[out.length - 1].length < 8) out[out.length - 1] += " " + ph;
+    else out.push(ph);
+  }
+  return out;
+}
