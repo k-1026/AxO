@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HerbHub 설계도</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --pink:#FFC6E6; --pink-d:#E9579F; --lime:#F0FA6E; --ink:#2B2B2B; --sub:#5A5A5A;
+  --gray:#F4F4F6; --mid:#CDCDCD; --line:#E2E2E6; --white:#FFFFFF;
+  --code:#DDEBFF; --code-d:#2F6BD8; --ai:#FFE3F2; --ai-d:#D2468F; --img:#FFF6C9; --img-d:#B68A00;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#E9E9EE;color:var(--ink);font-family:'Noto Sans KR','Malgun Gothic',sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+@page{size:A4 landscape;margin:0}
+.page{width:297mm;height:210mm;margin:10mm auto;background:var(--white);position:relative;overflow:hidden;padding:13mm 15mm 12mm;display:flex;flex-direction:column}
+@media print{html,body{background:#fff}.page{margin:0;page-break-after:always;break-after:page}.page:last-child{page-break-after:auto}}
+@media screen and (max-width:1150px){.page{transform-origin:top left}}
+
+/* header */
+.hd{display:flex;align-items:flex-end;justify-content:space-between;border-bottom:2.5px solid var(--ink);padding-bottom:3.2mm;margin-bottom:5mm}
+.hd .no{font-family:'Archivo Black',sans-serif;font-size:10pt;background:var(--ink);color:var(--lime);padding:1mm 3mm;border-radius:20px;margin-right:3mm}
+.hd h1{font-family:'Black Han Sans',sans-serif;font-weight:400;font-size:21pt;letter-spacing:-.3px;display:flex;align-items:center}
+.hd h1 em{margin-left:1.6mm;font-style:normal;background:linear-gradient(transparent 58%,var(--lime) 58%);padding:0 1mm}
+.hd .meta{font-size:8pt;color:var(--sub);text-align:right;line-height:1.5}
+.lead{font-size:9.5pt;color:var(--sub);margin:-2mm 0 4mm}
+.ft{position:absolute;left:15mm;right:15mm;bottom:5.5mm;display:flex;justify-content:space-between;font-size:7pt;color:#8a8a8a}
+.ft b{color:var(--ink)}
+
+/* generic */
+.box{border:1.4px solid var(--ink);border-radius:9px;padding:3mm 3.5mm;background:#fff}
+.box h4{font-size:9.5pt;font-weight:900;margin-bottom:1.2mm}
+.box p,.box li{font-size:8pt;line-height:1.5;color:#333}
+.box ul{list-style:none}
+.box li::before{content:"· ";color:var(--pink-d);font-weight:900}
+.tag{display:inline-block;font-size:6.8pt;font-weight:700;padding:.4mm 2mm;border-radius:20px;margin-right:1mm;vertical-align:middle}
+.t-code{background:var(--code);color:var(--code-d)}
+.t-ai{background:var(--ai);color:var(--ai-d)}
+.t-img{background:var(--img);color:var(--img-d)}
+.t-user{background:var(--lime);color:#5b6200}
+.t-db{background:#E4F6EC;color:#1E8A4C}
+.t-tbd{background:#EEE;color:#666;border:1px dashed #999}
+.src{font-size:6.8pt;color:#8a8a8a;margin-top:1.2mm}
+.mono{font-family:Consolas,'D2Coding',monospace;font-size:7.4pt}
+.arrow{display:flex;align-items:center;justify-content:center;color:var(--ink);font-weight:900;font-size:13pt}
+.label{font-size:7.5pt;font-weight:900;letter-spacing:1.5px;color:var(--pink-d);margin-bottom:1.5mm}
+
+/* page 1 cover */
+.cover{background:var(--pink);padding:0}
+.cover .in{padding:16mm 18mm;height:100%;display:grid;grid-template-columns:1.05fr 1fr;gap:12mm}
+.cover .kicker{font-family:'Archivo Black',sans-serif;font-size:10pt;letter-spacing:2px}
+.cover h1{font-family:'Black Han Sans',sans-serif;font-weight:400;font-size:44pt;line-height:1.08;margin:6mm 0 4mm}
+.cover h1 span{background:var(--lime);padding:0 2mm}
+.cover .one{font-size:12pt;font-weight:700;line-height:1.55}
+.cover .facts{margin-top:8mm;display:grid;grid-template-columns:1fr 1fr;gap:3mm}
+.cover .fact{background:#fff;border:1.4px solid var(--ink);border-radius:9px;padding:2.6mm 3.2mm}
+.cover .fact b{display:block;font-size:7pt;color:var(--sub);font-weight:700;letter-spacing:.5px}
+.cover .fact span{font-size:9.5pt;font-weight:900}
+.cover .toc{background:#fff;border:2px solid var(--ink);border-radius:14px;padding:6mm 7mm;align-self:center}
+.cover .toc h3{font-family:'Archivo Black',sans-serif;font-size:11pt;margin-bottom:3mm}
+.cover .toc ol{list-style:none;counter-reset:t}
+.cover .toc li{counter-increment:t;display:flex;gap:3mm;padding:2.3mm 0;border-bottom:1px dashed var(--mid);font-size:9.5pt}
+.cover .toc li:last-child{border:0}
+.cover .toc li::before{content:counter(t,decimal-leading-zero);font-family:'Archivo Black',sans-serif;color:var(--pink-d);width:8mm}
+.cover .toc li small{display:block;color:var(--sub);font-size:7.5pt}
+.cover .legend{margin-top:5mm;display:flex;flex-wrap:wrap;gap:1.5mm}
+
+/* page 2 system */
+.sys{display:grid;grid-template-columns:44mm 10mm 1fr 10mm 62mm;gap:0;flex:1}
+.col{display:flex;flex-direction:column;gap:3mm}
+.zone{border:1.6px dashed var(--ink);border-radius:12px;padding:3mm;position:relative}
+.zone>.zt{position:absolute;top:-3mm;left:4mm;background:#fff;padding:0 1.5mm;font-size:7.5pt;font-weight:900;letter-spacing:1px}
+.vcenter{display:flex;flex-direction:column;justify-content:center}
+.user{background:var(--lime)}
+.bigarrow{display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:6.6pt;color:var(--sub);text-align:center;gap:1mm}
+.bigarrow i{font-style:normal;font-size:15pt;color:var(--ink);line-height:1}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:2.5mm}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:2.5mm}
+.api{font-family:Consolas,monospace;font-size:7.2pt;background:var(--gray);border-radius:5px;padding:1.2mm 2mm;margin-top:1mm;display:block}
+.ext .box{border-color:#888}
+.note-strip{margin-top:3mm;background:var(--ink);color:#fff;border-radius:9px;padding:2.6mm 4mm;font-size:8pt;line-height:1.5}
+.note-strip b{color:var(--lime)}
+
+/* page 3 flow */
+.flow{display:grid;grid-template-columns:repeat(9,1fr);gap:1.8mm;margin-top:2mm}
+.st{border:1.4px solid var(--ink);border-radius:9px;padding:2.3mm 2mm;min-height:31mm;display:flex;flex-direction:column;position:relative;background:#fff}
+.st .n{font-family:'Archivo Black',sans-serif;font-size:13pt;line-height:1}
+.st h5{font-size:8.3pt;font-weight:900;margin:1.5mm 0 1mm;line-height:1.3}
+.st p{font-size:7pt;color:#444;line-height:1.45}
+.st .tag{margin-top:auto;align-self:flex-start}
+.st.new::after{content:"11/19 이후";position:absolute;top:-2.6mm;right:1.5mm;background:var(--pink-d);color:#fff;font-size:5.8pt;font-weight:700;padding:.3mm 1.4mm;border-radius:10px}
+.st.user{background:#FAFDD9}
+.st.ai{background:#FFF4FA}
+.lanes{margin-top:5mm;display:grid;grid-template-columns:1fr 1fr 1fr;gap:3mm}
+
+/* page 4 pipeline */
+.pipe{display:grid;grid-template-columns:repeat(9,1fr);gap:1.6mm;align-items:stretch}
+.pp{border-radius:9px;padding:2.3mm 2mm;border:1.4px solid;min-height:40mm;display:flex;flex-direction:column}
+.pp .n{font-family:'Archivo Black',sans-serif;font-size:12pt;line-height:1}
+.pp .who{font-size:6.6pt;font-weight:900;margin-top:1mm;letter-spacing:.3px}
+.pp h5{font-size:8.2pt;font-weight:900;margin:1mm 0;line-height:1.3}
+.pp p{font-size:6.9pt;line-height:1.45;color:#333}
+.pp .f{margin-top:auto;font-family:Consolas,monospace;font-size:6.2pt;color:#666;padding-top:1.2mm;word-break:break-all}
+.pp.code{background:#F2F7FF;border-color:var(--code-d)} .pp.code .who{color:var(--code-d)}
+.pp.ai{background:#FFF3F9;border-color:var(--ai-d)} .pp.ai .who{color:var(--ai-d)}
+.pp.img{background:#FFFBE6;border-color:var(--img-d)} .pp.img .who{color:var(--img-d)}
+.loop{position:relative;height:9mm;margin:1mm 0 2mm}
+.loop svg{position:absolute;inset:0;width:100%;height:100%}
+.loop span{position:absolute;left:39%;top:3.2mm;font-size:7pt;font-weight:900;color:var(--ai-d);background:#fff;padding:0 1.5mm}
+.split{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:3mm;margin-top:1mm}
+table{border-collapse:collapse;width:100%}
+th,td{font-size:7.4pt;text-align:left;padding:1.3mm 1.8mm;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.4}
+th{background:var(--gray);font-weight:900;font-size:7.2pt}
+
+/* page 5 edit+trend */
+.two{display:grid;grid-template-columns:1.15fr 1fr;gap:5mm;flex:1}
+.vflow{display:flex;flex-direction:column;gap:1.6mm}
+.vrow{display:grid;grid-template-columns:23mm 1fr;gap:2mm;align-items:stretch}
+.vrow .k{border-radius:7px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:7.6pt;font-weight:900;padding:1mm}
+.vrow .v{border:1.2px solid var(--line);border-radius:7px;padding:1.8mm 2.4mm;font-size:7.6pt;line-height:1.45}
+.k.u{background:var(--lime)} .k.a{background:var(--ai);color:var(--ai-d)} .k.c{background:var(--code);color:var(--code-d)} .k.d{background:#E4F6EC;color:#1E8A4C}
+.scope{display:grid;grid-template-columns:repeat(3,1fr);gap:2mm;margin-top:1.5mm}
+.scope div{border:1.2px solid var(--ink);border-radius:7px;padding:1.6mm 2mm;font-size:7.2pt;line-height:1.4}
+.scope b{display:block;font-size:8pt}
+
+/* page 6 data */
+.erd{display:grid;grid-template-columns:repeat(4,1fr);gap:2.5mm}
+.tbl{border:1.4px solid var(--ink);border-radius:8px;overflow:hidden;background:#fff}
+.tbl .th{font-size:7.6pt;font-weight:900;padding:1.3mm 2mm;display:flex;justify-content:space-between;align-items:center}
+.tbl .tb{font-size:6.9pt;padding:1.4mm 2mm;line-height:1.45;color:#444;font-family:Consolas,'Noto Sans KR',monospace}
+.th.pub{background:#E4F6EC} .th.own{background:var(--pink)} .th.sys{background:var(--code)}
+.lock{font-size:6pt;font-weight:700;padding:.2mm 1.4mm;border-radius:10px;background:#fff;border:1px solid var(--ink)}
+.sec{display:grid;grid-template-columns:repeat(4,1fr);gap:2.5mm;margin-top:4mm}
+.sec .box{background:#FAFAFB}
+.sec .box h4::before{content:"■ ";color:var(--pink-d)}
+
+/* page 7 dev workflow */
+.dev{display:grid;grid-template-columns:1.1fr 1fr;gap:5mm}
+.agents4{display:grid;grid-template-columns:1fr 1fr;gap:2.2mm;margin-top:2mm}
+.diff td:first-child{font-weight:700;white-space:nowrap}
+.st-ok{color:#1E8A4C;font-weight:900}.st-chg{color:var(--pink-d);font-weight:900}.st-tbd{color:#8a6d00;font-weight:900}
+</style>
+</head>
+<body>
+
+<!-- ============ 1. 표지 ============ -->
+<section class="page cover">
+  <div class="in">
+    <div>
+      <div class="kicker">AxO TEAM · SYSTEM DESIGN · v1 초안</div>
+      <h1>HerbHub<br><span>출시 기획실</span><br>설계도</h1>
+      <p class="one">계절을 고르면 쓸 수 있는 한방 원료로 만든 라인 후보를 받고,<br>후보 하나로 기획안 · 제품 패키징 · 팝업 디자인까지 만들어 버전으로 고쳐 가는 웹 서비스</p>
+      <div class="facts">
+        <div class="fact"><b>배포</b><span>cosmeticai.vercel.app</span></div>
+        <div class="fact"><b>저장소</b><span>github.com/k-1026/AxO</span></div>
+        <div class="fact"><b>기술</b><span>Vite + JS · Vercel 함수 · Supabase</span></div>
+        <div class="fact"><b>AI</b><span>Gemini (글 · 이미지) · 서버 전용 키</span></div>
+      </div>
+      <!-- ▼ 팀원 실명 수정 위치: 아래 줄의 "팀 AxO (HSJ · MEJ, LJH 11/18까지)" 부분 ▼ -->
+      <p class="src" style="margin-top:6mm">기준: main 브랜치 <span class="mono">5d006c1</span> (2026-12-01) · research 브랜치 · 2026-11-27 업데이트 발표 · 팀 AxO (HSJ · MEJ, LJH 11/18까지)</p>
+    </div>
+    <div class="toc">
+      <h3>CONTENTS</h3>
+      <ol>
+        <li><div>시스템 구성도<small>화면 · 서버 함수 · DB · AI · 배포가 어떻게 이어지나</small></div></li>
+        <li><div>사용자 흐름<small>약장 인트로 → 계절 → 후보 → 기획안 → 마이 기획실 → 수정</small></div></li>
+        <li><div>기획 에이전트 파이프라인<small>코드가 하는 확인 / AI가 하는 일 · 검증 루프</small></div></li>
+        <li><div>수정 에이전트 · 트렌드 자동 수집<small>미리보기 → 적용 = 새 버전 · 매일 1회 Cron</small></div></li>
+        <li><div>데이터 구조 · 보안 · 비용 통제<small>Supabase 테이블 · RLS · 요금제 한도 · 모델 대체</small></div></li>
+        <li><div>개발 AI 워크플로우 · 설계 변경 이력<small>CLAUDE.md · 서브에이전트 · playbook · 미정 항목</small></div></li>
+      </ol>
+      <div class="legend">
+        <span class="tag t-user">사용자 화면</span><span class="tag t-code">코드 (규칙 · 계산)</span><span class="tag t-ai">AI (Gemini 글)</span><span class="tag t-img">AI (Gemini 이미지)</span><span class="tag t-db">저장 (Supabase)</span><span class="tag t-tbd">미정</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 2. 시스템 구성도 ============ -->
+<section class="page">
+  <div class="hd"><h1><span class="no">01</span>시스템 <em>구성도</em></h1><div class="meta">브라우저에는 키가 없고, AI 호출은 모두 Vercel 서버 함수에서<br>근거: index.html · src/ · api/ · server/ · vercel.json</div></div>
+
+  <div class="sys">
+    <!-- 사용자 -->
+    <div class="col vcenter">
+      <div class="box user"><h4>신생 한방뷰티 브랜드 기획자</h4><p>다음 시즌 제품을 준비하는 BM. 계절 선택 · 후보 비교 · 기획안 수정 요청</p></div>
+      <div class="box" style="margin-top:3mm"><h4>로그인</h4><p>Supabase Auth<br>카카오 · 이메일</p><p class="src">src/auth/</p></div>
+      <div class="box" style="margin-top:3mm"><h4>로그인 없이</h4><p>계절 선택 · 추천 후보 3개 · 상세 카드까지</p></div>
+    </div>
+    <div class="bigarrow"><i>⇄</i>HTTPS</div>
+
+    <!-- 웹 + 서버 -->
+    <div class="col">
+      <div class="zone" style="padding-top:4mm"><span class="zt">FRONTEND · Vite + 순수 JavaScript</span>
+        <div class="grid3">
+          <div class="box"><h4>약장 인트로 · 출시 기획실</h4><p>계절 → 기후 이슈 → 후보 계산 · 순위</p><p class="src">src/intro · src/app.js · src/core/candidates.js</p></div>
+          <div class="box"><h4>기획안 만들기</h4><p>출시 구성 체크 → 대기 화면(1~3분)</p><p class="src">src/plan/create.js</p></div>
+          <div class="box"><h4>마이 기획실</h4><p>기획안 · 패키징 · 팝업 · 버전 · 챗봇 · PDF</p><p class="src">src/plan/my.js · pdf.js · src/chat</p></div>
+        </div>
+        <p class="src" style="margin-top:1.5mm">공개 데이터 조회: anon 키로 Supabase 읽기 전용 · 연결 실패 시 <span class="mono">src/data/fallback.js</span> 기본 데이터</p>
+      </div>
+      <div class="arrow" style="height:6mm">↓ 로그인 토큰을 붙여 호출 ↓</div>
+      <div class="zone" style="padding-top:4mm"><span class="zt">BACKEND · Vercel 서버 함수 (api/*.js → server/)</span>
+        <div class="grid2">
+          <div class="box"><h4>기획안 만들기 <span class="tag t-ai">총괄</span></h4><p>총괄이 에이전트를 차례로 호출 → 버전 1 저장</p><span class="api">POST /api/plan · 최대 300초</span></div>
+          <div class="box"><h4>이미지 만들기</h4><p>패키징 · 팝업 2장을 따로 생성 → 저장소 업로드</p><span class="api">POST /api/plan-image · 300초</span></div>
+          <div class="box"><h4>수정 미리보기 · 적용</h4><p>챗봇 요청 → 바꿀 내용 제안 → 검증 후 새 버전</p><span class="api">/api/plan-edit/preview · apply</span></div>
+          <div class="box"><h4>트렌드 수집 <span class="tag t-code">Cron</span></h4><p>매일 0시(UTC) 기사 · 보고서 수집 → AI 정리</p><span class="api">/api/trend-collect · 0 0 * * *</span></div>
+        </div>
+        <p class="src" style="margin-top:1.5mm">조회: <span class="mono">/api/plan-get</span> · 공통: server/http.js · limits.js(요금제 한도) · store.js(사용자 토큰으로 DB 접근)</p>
+      </div>
+    </div>
+    <div class="bigarrow"><i>⇄</i></div>
+
+    <!-- 외부 -->
+    <div class="col ext">
+      <div class="box" style="border-color:#1E8A4C"><h4><span class="tag t-db">DB</span> Supabase</h4>
+        <ul><li>Postgres 테이블 14개 (5장)</li><li>RLS: 공개 자료는 읽기만, 기획안은 본인만</li><li>Storage <span class="mono">plan-images</span> 비공개 버킷</li><li>Auth: 카카오 · 이메일</li></ul></div>
+      <div class="box" style="border-color:var(--ai-d)"><h4><span class="tag t-ai">AI</span> Google Gemini API</h4>
+        <ul><li>글: <span class="mono">gemini-3.8-flash</span> + 대체 모델 5개</li><li>단순 요약: <span class="mono">gemini-3.5-flash-lite</span></li><li>이미지: <span class="mono">gemini-3.1-flash-image</span> (결제 필요)</li><li>JSON 형식(responseSchema)으로만 받음</li></ul></div>
+      <div class="box"><h4>트렌드 출처 12곳</h4><p>매일: 장업신문 · 뷰티경제 · 코스모닝 · Cosmetics Business RSS · 올리브영 뉴스룸 · 화해 급상승<br>보고서(바뀔 때만): Spate · Mintel · NIQ · Pinterest Predicts · 오픈서베이 · CosmoTrends</p></div>
+      <div class="box"><h4>네이버 검색광고 키워드</h4><p>키 3개가 있을 때만 매일 수집</p><p class="src">server/trends/naver-keywords.js</p></div>
+    </div>
+  </div>
+  <div class="note-strip"><b>설계 원칙</b> — ① 숫자(점수 · 용량 · 정가)는 코드 값만, AI는 글만 쓴다 ② API 키는 서버에만(<span class="mono">.env</span>, 브라우저 전송 없음) ③ 서버는 사용자 토큰으로 DB를 불러 RLS가 그대로 적용된다(서비스 키 미사용) ④ 함수 시간 제한(300초)보다 AI 대기 시간을 짧게 잡는다</div>
+  <div class="ft"><span><b>HerbHub 출시 기획실 설계도</b> · 팀 AxO</span><span>근거: vercel.json · server/llm/gemini.js · server/store.js · server/trends/collect.js</span><span>2</span></div>
+</section>
+
+<!-- ============ 3. 사용자 흐름 ============ -->
+<section class="page">
+  <div class="hd"><h1><span class="no">02</span>사용자 <em>흐름</em></h1><div class="meta">11/18 "기획안 만들기에서 끝" → 11/26 "만들고, 저장하고, 고친다"<br>근거: 2026-11-27 업데이트 발표 v3 · src/</div></div>
+  <p class="lead">입력은 계절 하나. 로그인 전에는 후보 비교까지, 로그인 후에는 기획안 생성 · 보관 · 수정까지 이어집니다.</p>
+
+  <div class="flow">
+    <div class="st user new"><span class="n">1</span><h5>약장 인트로</h5><p>첫 화면 · HerbHub 약장 서랍 연출</p><span class="tag t-user">화면</span></div>
+    <div class="st user"><span class="n">2</span><h5>계절 선택</h5><p>기후 이슈 · 피부 고민 · 계절 키워드 · 트렌드</p><span class="tag t-user">화면</span></div>
+    <div class="st new"><span class="n">3</span><h5>추천 후보 3개</h5><p>기준 비중으로 순위. 마음에 안 들면 재추천(이전 후보 기록)</p><span class="tag t-code">코드 계산</span></div>
+    <div class="st user new"><span class="n">4</span><h5>출시 구성 고르기</h5><p>상세 카드의 체크박스 표에서 제품 선택</p><span class="tag t-user">화면</span></div>
+    <div class="st ai new"><span class="n">5</span><h5>기획안 만들기</h5><p>로그인 → 대기 화면 1~3분 → 에이전트 실행 (3장)</p><span class="tag t-ai">AI + 코드</span></div>
+    <div class="st new"><span class="n">6</span><h5>마이 기획실</h5><p>기획안 · 제품 패키징 · 팝업 행사 디자인 · 수치로 보는 근거</p><span class="tag t-db">저장 조회</span></div>
+    <div class="st user new"><span class="n">7</span><h5>챗봇에 수정 요청</h5><p>평소 말투로 요청 (문구 · 방향 · 질문)</p><span class="tag t-user">화면</span></div>
+    <div class="st ai new"><span class="n">8</span><h5>미리보기</h5><p>무엇을 → 어떻게 바꾸는지 보여 줌. 적용 / 취소</p><span class="tag t-ai">AI 제안</span></div>
+    <div class="st new"><span class="n">9</span><h5>적용 = 새 버전</h5><p>검증 통과 시 저장. 지난 버전도 보관 · PDF 저장</p><span class="tag t-db">버전 저장</span></div>
+  </div>
+
+  <div class="lanes">
+    <div class="box"><div class="label">로그인 없이 (1~4)</div><ul><li>공개 자료(계절 · 원료 · 디자인 · 트렌드)를 읽기만 함</li><li>후보 점수 · 라인 구성 · 가격은 브라우저 코드가 계산 <span class="mono">src/core/candidates.js</span></li><li>점수는 "성공 확률"이 아닌 기획 점수 · 모르는 칸은 점수 범위로 표시</li></ul></div>
+    <div class="box"><div class="label">로그인 후 (5~9)</div><ul><li>기획안 만들기 · 수정 · 이미지 다시 만들기는 요금제 한도 확인 후 실행</li><li>서버가 후보를 <b>다시 계산</b> — 브라우저가 보낸 계산값은 쓰지 않음</li><li>기획안 · 버전 · 이미지는 본인만 읽고 씀 (RLS)</li></ul></div>
+    <div class="box"><div class="label">사람이 결정하는 지점</div><ul><li>4단계: 출시 구성(어떤 제품을 넣을지)</li><li>8단계: AI 수정안을 적용할지 취소할지</li><li>최종 출시 여부 · 원가 · 실제 효능 표현은 기획자가 확정 (서비스 밖)</li></ul></div>
+  </div>
+  <p class="src" style="margin-top:3mm">헤더의 독립 AI 채팅은 없애고 마이 기획실의 수정용 챗봇으로 옮김 (11/27 발표) · "11/19 이후" 표시 = 11/18 피치 이후 새로 생기거나 바뀐 단계</p>
+  <div class="ft"><span><b>HerbHub 출시 기획실 설계도</b> · 팀 AxO</span><span>근거: 1127_웹사이트_업데이트발표_v3.html · src/intro · src/plan · src/chat</span><span>3</span></div>
+</section>
+
+<!-- ============ 4. 에이전트 파이프라인 ============ -->
+<section class="page">
+  <div class="hd"><h1><span class="no">03</span>기획 에이전트 <em>파이프라인</em></h1><div class="meta">후보 하나 → 기획안 + 제품 패키징 + 팝업 디자인 → 버전 1<br>근거: server/orchestrator.js · server/agents/*.js</div></div>
+  <p class="lead">총괄(<span class="mono">runPlanPipeline</span>)이 아래 순서로 부릅니다. 에이전트마다 <b>코드가 하는 확인</b>과 <b>AI가 하는 일</b>을 나눴습니다.</p>
+
+  <div class="pipe">
+    <div class="pp code"><span class="n">1</span><span class="who">코드 · 후보 생성</span><h5>후보 다시 계산</h5><p>계절 + 원료 + 목적으로 점수 · 라인 구성 · 가격을 서버에서 재계산</p><span class="f">research.js pickCandidate</span></div>
+    <div class="pp ai"><span class="n">2</span><span class="who">AI 빠른 모델 · 후보 생성</span><h5>근거 메모</h5><p>원료 자료(쓸 수 있는 말 · 산지 · 경쟁 · 트렌드)를 최대 5줄로 정리</p><span class="f">research.js · fast</span></div>
+    <div class="pp ai"><span class="n">3</span><span class="who">AI · 작성</span><h5>기획안 작성</h5><p>콘셉트 · 타깃 · 핵심 문구 · 제품별 역할. 숫자는 쓰지 않음</p><span class="f">writer.js</span></div>
+    <div class="pp code"><span class="n">4</span><span class="who">코드 · 검증</span><h5>규칙 대조</h5><p>금지 표현 · 숫자 · 가격 범위 · 후보 밖 원료 · 제품 목록 · 기능성 안내</p><span class="f">verifier.js checkRules</span></div>
+    <div class="pp ai"><span class="n">5</span><span class="who">AI · 검증</span><h5>표현 · 근거 검토</h5><p>의약품 오인 · 자료에 없는 효능 · 계절 불일치. 4·5 모두 통과해야 승인</p><span class="f">verifier.js · orchestrator</span></div>
+    <div class="pp ai"><span class="n">6</span><span class="who">AI · 디자인</span><h5>디자인 설명 2종</h5><p>제품 패키징(용기 + 단상자) · 오프라인 팝업. 설명 + 이미지 지시문</p><span class="f">designer.js</span></div>
+    <div class="pp code"><span class="n">7</span><span class="who">코드 · 검증</span><h5>문구 대조</h5><p>금지 표현이 든 문장은 빼고 검토 의견에 남김</p><span class="f">assembleDesigns · stripBanned</span></div>
+    <div class="pp code"><span class="n">8</span><span class="who">코드 · 총괄</span><h5>버전 1 저장</h5><p>글이 저장되면 바로 마이 기획실로 이동. 이미지 칸은 비워 둠</p><span class="f">store.js createPlan</span></div>
+    <div class="pp img"><span class="n">9</span><span class="who">AI 이미지 · 디자인</span><h5>이미지 2장</h5><p>용기 샘플(로고 지운 사진) + 원료 색 · 트렌드 색 #코드로 따로 생성</p><span class="f">/api/plan-image · editImage</span></div>
+  </div>
+  <div class="loop">
+    <svg viewBox="0 0 1000 40" preserveAspectRatio="none"><path d="M 555 2 L 555 22 L 278 22 L 278 4" fill="none" stroke="#D2468F" stroke-width="2.2" stroke-dasharray="6 4"/><path d="M 272 10 L 278 2 L 284 10" fill="none" stroke="#D2468F" stroke-width="2.2"/></svg>
+    <span>↩ 고칠 점이 있으면 3번으로 1회 재작성 (MAX_REVISIONS = 1) · 그래도 남은 의견은 기록하고 계속</span>
+  </div>
+
+  <div class="split">
+    <div class="box"><div class="label">4번 코드 규칙 — AI 없이 확인</div>
+      <table>
+        <tr><th>규칙</th><th>걸리면</th></tr>
+        <tr><td>광고 금지 표현 (치료 · 염증 · 재생 · 혈액순환 등, 띄어쓰기 우회 차단)</td><td>고칠 점 → 재작성</td></tr>
+        <tr><td>가격 · 용량 숫자가 후보 값과 다름 / % 숫자가 근거 메모에 없음</td><td>고칠 점</td></tr>
+        <tr><td>후보가 아닌 다른 원료 이름 등장</td><td>고칠 점</td></tr>
+        <tr><td>제품 목록 ≠ 고른 제품 (이름 · 용량 · 정가 · 상태)</td><td>고칠 점</td></tr>
+        <tr><td>미백(톤) 라인인데 "기능성 보고 필요" 안내 없음</td><td>고칠 점</td></tr>
+        <tr><td>ml당 정가가 가격 범위 밖</td><td>의견으로만</td></tr>
+      </table>
+    </div>
+    <div class="box"><div class="label">왜 코드와 AI를 나눴나</div>
+      <ul><li><b>실패로 보는 것</b>: 의약품식 효능 표현이 저장됨 · AI가 점수 · 가격을 새로 만듦 · 남의 기획안 접근 · 키가 브라우저로 나감</li><li>숫자는 저장할 때 코드가 후보 값을 붙임 → AI가 틀릴 여지 제거</li><li>AI 응답은 모두 JSON 형식으로 받고 코드가 형식을 다시 확인</li></ul>
+      <p class="src">docs/superpowers/specs/2026-11-23-launch-agents-design.md 2절 · 6절</p></div>
+    <div class="box"><div class="label">속도 · 안정성</div>
+      <ul><li>1건당 AI 호출 4~6회 + 이미지 2장</li><li>단순 요약(2번)은 빠른 모델로 분리 (11/27 결정)</li><li>기본 모델이 붐비면(503 · 429 · 시간 초과) 대체 모델로 넘어가고 5분간 건너뜀</li><li>호출 1회 최대 60초, 재시도 포함 110초 &lt; 함수 제한 300초</li><li>이미지 실패 시 빈칸으로 남기고 다시 만들기 가능</li></ul></div>
+  </div>
+  <div class="ft"><span><b>HerbHub 출시 기획실 설계도</b> · 팀 AxO</span><span>근거: server/orchestrator.js · server/agents/research · writer · verifier · designer.js · server/llm/gemini.js</span><span>4</span></div>
+</section>
+
+<!-- ============ 5. 수정 에이전트 + 트렌드 ============ -->
+<section class="page">
+  <div class="hd"><h1><span class="no">04</span>수정 에이전트 · <em>트렌드 자동 수집</em></h1><div class="meta">수정은 "미리보기 후 적용" 방식 · 트렌드는 매일 1회 Vercel Cron<br>근거: server/agents/editor.js · redesign.js · server/trends/</div></div>
+
+  <div class="two">
+    <div>
+      <div class="label">A. 기획안 수정 — 미리보기 → 적용 = 새 버전</div>
+      <div class="vflow">
+        <div class="vrow"><div class="k u">기획자</div><div class="v">마이 기획실 챗봇에 평소 말투로 요청. 예: "타깃을 20대 직장인으로 바꿔 줘"</div></div>
+        <div class="vrow"><div class="k a">수정 에이전트</div><div class="v">속뜻을 먼저 정리(understanding)한 뒤 수정 범위를 판단하고 "바꿀 내용" 제안을 만듦. <b>저장하지 않음</b>
+          <div class="scope"><div><b>문구</b>그 부분만 바꿈</div><div><b>방향</b>기획안 · 디자인 전체 다시 쓰기</div><div><b>질문</b>고칠 것 없이 답만</div></div></div></div>
+        <div class="vrow"><div class="k a">방향 재설계</div><div class="v">타깃 · 사용 상황 · 가격 방향이 바뀌면 8개 항목(콘셉트 · 제품 특징 · 제형/원료 이유 · 용량/구성 · 핵심 문구 · 패키징 · 팝업 · 제품 이미지)을 <b>변경 / 유지</b>로 하나씩 판단. 근거는 <b>자료 / 기획 가설 / 확인 필요</b>로 구분 (MEJ 11/30)</div></div>
+        <div class="vrow"><div class="k c">코드</div><div class="v">제안에서 글만 AI 것을 쓰고, 제품 이름 · 용량 · 정가는 코드 값으로 다시 채움. 용량은 사용자 말, 정가는 코드 계산</div></div>
+        <div class="vrow"><div class="k u">기획자</div><div class="v">미리보기에서 무엇을 → 어떻게 바뀌는지 확인 → <b>적용 / 취소</b></div></div>
+        <div class="vrow"><div class="k c">코드 검증</div><div class="v">적용 시 3장의 규칙 대조를 다시 통과해야 저장 (재설계 글 포함 금지 표현 · 지어낸 가격 확인)</div></div>
+        <div class="vrow"><div class="k d">저장</div><div class="v">새 버전 번호로 저장, 지난 버전 보관. 디자인이 바뀌면 이미지 다시 생성. 한도: 기획안 1건당 수정 5회 · 이미지 다시 만들기 6회</div></div>
+      </div>
+      <p class="src">설계서 4절: 요청 즉시 새 버전을 만드는 방식(B)은 원치 않는 수정이 버전으로 남아 제외 · API: /api/plan-edit/preview → /api/plan-edit/apply</p>
+    </div>
+
+    <div>
+      <div class="label">B. 트렌드 서브에이전트 — 매일 1회 자동 수집</div>
+      <div class="vflow">
+        <div class="vrow"><div class="k c">Cron</div><div class="v">Vercel Cron <span class="mono">0 0 * * *</span> (UTC 0시 = 한국 9시) → <span class="mono">/api/trend-collect</span></div></div>
+        <div class="vrow"><div class="k c">읽기</div><div class="v"><b>매일</b>: 국내 뷰티 매체 RSS · 올리브영 뉴스룸 · 화해 급상승 랭킹<br><b>보고서</b>: 내용이 바뀌었을 때만 읽음<br>스킨케어 · 기초 관련 기사만 골라 기사 번호로 고정 id 부여</div></div>
+        <div class="vrow"><div class="k a">AI 정리</div><div class="v">트렌드 요약 + 계절별 인사이트. 계절 인사이트는 <b>그 계절 기사만</b> 근거로 사용</div></div>
+        <div class="vrow"><div class="k c">코드 검증</div><div class="v">없는 기사 id · 빈 설명 · 금지 표현이 든 항목은 버림</div></div>
+        <div class="vrow"><div class="k d">저장</div><div class="v"><span class="mono">beauty_trend_snapshots</span> · <span class="mono">herb_trend_snapshots</span> 최신 1행을 화면이 읽음</div></div>
+      </div>
+      <div class="box" style="margin-top:3mm"><h4>자동 접근이 막혀 뺀 출처</h4><p>Google Trends · @cosme · 올리브영 판매 랭킹 · McKinsey · 대한화장품산업연구원 · 의약품안전나라 · 관세청 → 실제로 읽는 12곳만 "근거 보기"에 표시</p></div>
+      <div class="box" style="margin-top:2.5mm"><h4>주기 변경 이력</h4><p>11/18 피치: 매시간 갱신 → 11/27 회의: "매시간은 너무 많음" → 현재 <b>매일 1회</b></p></div>
+    </div>
+  </div>
+  <div class="ft"><span><b>HerbHub 출시 기획실 설계도</b> · 팀 AxO</span><span>근거: server/agents/editor.js · redesign.js · server/routes/plan-edit.js · server/trends/collect.js · vercel.json</span><span>5</span></div>
+</section>
+
+<!-- ============ 6. 데이터 · 보안 · 비용 ============ -->
+<section class="page">
+  <div class="hd"><h1><span class="no">05</span>데이터 구조 · <em>보안 · 비용 통제</em></h1><div class="meta">Supabase 테이블 14개 + 비공개 이미지 버킷<br>근거: supabase/schema.sql · server/limits.js · .env.example</div></div>
+
+  <div class="erd">
+    <div class="tbl"><div class="th pub">seasons · season_issues <span class="lock">공개 읽기</span></div><div class="tb">계절 · 기후 이슈 · 피부 고민 · 피부 목적 (기상 평년값 근거)</div></div>
+    <div class="tbl"><div class="th pub">herbs · herb_designs <span class="lock">공개 읽기</span></div><div class="tb">원료 후보의 점수 · 근거 · 출처, 원료별 패키지 디자인 · 색</div></div>
+    <div class="tbl"><div class="th pub">trend_tiers · trend_sources <span class="lock">공개 읽기</span></div><div class="tb">트렌드 수집 출처와 등급</div></div>
+    <div class="tbl"><div class="th pub">herb_trend · beauty_trend_snapshots <span class="lock">공개 읽기</span></div><div class="tb">원료별 검색 흐름 · 뷰티 트렌드 수집본 (최신 1행 사용)</div></div>
+    <div class="tbl"><div class="th pub">color_trends <span class="lock">공개 읽기</span></div><div class="tb">계절별 트렌드 색 → 이미지 프롬프트의 #색 코드</div></div>
+    <div class="tbl"><div class="th own">recommendation_history <span class="lock">본인만</span></div><div class="tb">재추천 기록 — 이전 후보 보관 (user_id = auth.uid())</div></div>
+    <div class="tbl"><div class="th own">plans → plan_versions → plan_images <span class="lock">본인만</span></div><div class="tb">기획안 1건 → 버전 n개(내용 · 수정 요청 · 출처) → 이미지 2장(경로 · 예약 상태)</div></div>
+    <div class="tbl"><div class="th sys">entitlements <span class="lock">본인만</span></div><div class="tb">이용권 · 구독 · 테스트 계정(unlimited). 지금은 관리자가 직접 넣음</div></div>
+  </div>
+  <p class="src" style="margin-top:1.5mm">Storage <span class="mono">plan-images</span>: 비공개 버킷, 폴더 첫 칸 = 사용자 id인 파일만 본인이 읽고 올림 · 공개 자료 원본은 <span class="mono">src/data/fallback.js</span> → <span class="mono">npm run seed:sql</span>로 seed.sql 생성</p>
+
+  <div class="sec">
+    <div class="box"><h4>키 관리</h4><ul><li><span class="mono">GEMINI_API_KEY</span>는 서버 환경변수에만</li><li>브라우저는 Supabase <b>anon 키</b>만 사용</li><li>서비스 키 미사용 → 서버도 RLS 적용</li><li><span class="mono">.env.example</span>은 변수 이름만</li></ul></div>
+    <div class="box"><h4>접근 통제 (RLS)</h4><ul><li>공개 자료: 누구나 읽기만, 쓰기 불가</li><li>기획안 · 버전 · 이미지 · 재추천: <span class="mono">user_id = auth.uid()</span></li><li>남의 기획안은 조회 결과 자체가 비어 있음</li></ul></div>
+    <div class="box"><h4>처리 상한 (요금제)</h4><ul><li>무료 체험 평생 1건 · 건당 이용권 1건</li><li>월 구독 20건 / 월</li><li>기획안 1건당 수정 5회 · 이미지 6회</li><li>넘으면 402 응답 <span class="mono">LimitError</span></li></ul></div>
+    <div class="box"><h4>비용 · 장애 대응</h4><ul><li>모델별 무료 한도(하루 20회)를 대체 모델 5개로 분산</li><li>단순 요약은 lite 모델</li><li>이미지 모델은 결제(Billing) 필요 → 한도 0이면 설정 오류로 안내</li><li>이미지 예약 3분 후 만료 → 재시도 가능</li></ul></div>
+  </div>
+  <div class="note-strip"><b>개인정보</b> — 로그인 정보는 Supabase Auth가 관리하고, 서비스 테이블에는 user_id만 저장 · 개인정보 처리방침 페이지 별도 (<span class="mono">privacy.html</span>) · <b>아직 없는 것</b>: 1건당 실제 AI 비용 실측값, 별도 보안 점검 리포트 → 6장 미정 항목</div>
+  <div class="ft"><span><b>HerbHub 출시 기획실 설계도</b> · 팀 AxO</span><span>근거: supabase/schema.sql · server/limits.js · server/store.js · server/llm/gemini.js</span><span>6</span></div>
+</section>
+
+<!-- ============ 7. 개발 AI 워크플로우 + 변경 이력 ============ -->
+<section class="page">
+  <div class="hd"><h1><span class="no">06</span>개발 AI 워크플로우 · <em>설계 변경 이력</em></h1><div class="meta">팀이 Claude Code로 일한 방식과, 처음 설계에서 바뀐 점<br>근거: research 브랜치 CLAUDE.md · .claude/agents · playbook.md · run_log.jsonl</div></div>
+
+  <div class="dev">
+    <div>
+      <div class="label">팀 AI 워크플로우 — 조사 저장소(research) → 앱 저장소(main)</div>
+      <div class="box"><h4>CLAUDE.md — 모든 작업의 공통 규칙</h4><ul><li>모든 조사 문장에 <b>[사실] / [해석] / [아이디어]</b> 태그</li><li>출처 등급 🟢 기관·논문 · 🟡 언론·기업 · 🔴 블로그·AI 답변(핵심 근거 불가), 2곳 교차확인</li><li>출처를 지어내지 않음 · 모르면 [확인필요]</li><li>개인 브랜치(HSJ · MEJ · LJH) → PR → research</li></ul></div>
+      <div class="agents4">
+        <div class="box"><h4>researcher</h4><p>playbook 2 자료 수집 · 3 가정 근거 · 4 시장 규모 입력값</p></div>
+        <div class="box"><h4>competitor-analyzer</h4><p>5 경쟁 비교 · 6 포지셔닝 · 12 우선순위 근거</p></div>
+        <div class="box"><h4>model-simulator</h4><p>3 가정 세우기 · 7 단위경제 ~ 11 민감도 (엑셀 수식)</p></div>
+        <div class="box"><h4>reviewer</h4><p>모든 단계 "타당한지 확인" 점검 · 13 결론 심사 (가 / 부 / 조건부)</p></div>
+      </div>
+      <div class="box" style="margin-top:2.2mm"><h4>playbook.md 13단계 + run_log.jsonl</h4><p>단계마다 "무엇을 구하나 → 필요한 입력 → 타당한지 확인" · 통과하지 못하면 다음 단계로 가지 않음 · 단계 결과를 JSON Lines로 쌓기만 함 (현재 21줄)</p></div>
+      <div class="box" style="margin-top:2.2mm"><h4>앱 개발 (main)</h4><p>설계서 → 구현 계획 → 코드 + 테스트(<span class="mono">tests/</span> 20개 파일, vitest) · 커밋 173개 · 커밋 메시지 <span class="mono">[브랜치명] 한 일</span></p></div>
+    </div>
+
+    <div>
+      <div class="label">처음 설계(11/23 설계서) → 지금 코드</div>
+      <table class="diff">
+        <tr><th>항목</th><th>설계서</th><th>지금 코드</th><th>상태</th></tr>
+        <tr><td>디자인 결과물</td><td>광고 시나리오 3개 + 이미지 3장</td><td>제품 패키징 + 오프라인 팝업, 이미지 2장</td><td class="st-chg">변경</td></tr>
+        <tr><td>이미지 모델</td><td>OpenAI</td><td>Gemini 이미지 (11/24)</td><td class="st-chg">변경</td></tr>
+        <tr><td>트렌드 수집</td><td>범위 밖</td><td>매일 1회 Cron · 12곳</td><td class="st-chg">추가</td></tr>
+        <tr><td>빠른 모델 분기</td><td>없음</td><td>근거 메모는 lite 모델 (11/27)</td><td class="st-chg">추가</td></tr>
+        <tr><td>수정 범위</td><td>미리보기 → 적용</td><td>+ 문구 / 방향 / 질문 · 방향 재설계 (11/30)</td><td class="st-chg">추가</td></tr>
+        <tr><td>월 구독 건수</td><td>피치 5건</td><td>LIMITS.monthly = 20건</td><td class="st-chg">변경</td></tr>
+        <tr><td>검증 루프</td><td>3번으로 1회 재작성</td><td>동일 (MAX_REVISIONS = 1)</td><td class="st-ok">유지</td></tr>
+        <tr><td>숫자는 코드 값만</td><td>원칙</td><td>동일 (작성 · 수정 모두)</td><td class="st-ok">유지</td></tr>
+      </table>
+      <div class="label" style="margin-top:4mm">미정 · 확인 필요</div>
+      <div class="box" style="background:#FFFBEA;border-color:#B68A00"><ul>
+        <li><span class="tag t-tbd">미정</span>팝업 행사 디자인을 이미지로 할지 영상으로 할지</li>
+        <li><span class="tag t-tbd">미정</span>결제 연동 (지금은 이용권을 관리자가 직접 입력)</li>
+        <li><span class="tag t-tbd">미정</span>HTML · PDF 내보내기 요금제 반영, 목표 원가 · MOQ 계산</li>
+        <li><span class="tag t-tbd">확인</span>1건당 AI 비용 실측 → 월 20건 · ₩29,000 재계산</li>
+        <li><span class="tag t-tbd">확인</span>설계서(11/24)를 지금 코드 기준으로 갱신 — 이 설계도가 최신본</li>
+      </ul></div>
+    </div>
+  </div>
+  <div class="ft"><span><b>HerbHub 출시 기획실 설계도</b> · 팀 AxO</span><span>근거: research/CLAUDE.md · .claude/agents/*.md · docs/superpowers/specs · 1127 수정.txt</span><span>7</span></div>
+</section>
+
+</body>
+</html>
