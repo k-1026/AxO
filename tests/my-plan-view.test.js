@@ -98,9 +98,16 @@ describe("수치로 보는 근거: 항목마다 [근거 보기]", () => {
   it("6개 축 모두 설명·점수 기준·출처가 있어요", () => {
     for (const [key] of EVIDENCE_AXES) {
       expect(AXIS_NOTES[key].what).toBeTruthy();
-      expect(AXIS_NOTES[key].rule.length).toBeGreaterThan(0);
+      expect(AXIS_NOTES[key].scale.filter(([pt]) => pt !== null).length).toBeGreaterThan(1);
       expect(AXIS_NOTES[key].source).toBeTruthy();
     }
+  });
+  it("점수 구분표: 점수마다 기준을 보여 주고, 이 원료가 받은 점수 줄을 강조해요", () => {
+    const html = axisWhyHtml({ key: "preempt", score: 3, note: "1개" });
+    expect(html).toContain('<table class="ev-scale">');
+    expect(html).toContain("<td>5점</td><td>0개 (약함)</td>");
+    expect(html).toMatch(/<tr class="on"><td>3점<\/td><td>1~2개 \(보통\) <span class="ev-scale-me">이 원료<\/span>/);
+    expect(axisWhyHtml({ key: "gb", score: null, note: "생산 통계 없음" })).toContain('<tr class="on"><td>보류</td><td>생산 통계 없음 → 평균에서 빼요');
   });
   it("이 원료의 메모와 점수를 함께 보여 주고, 조사 전이면 그렇게 밝혀요", () => {
     expect(axisWhyHtml({ key: "gb", label: "경북 산지 비중", score: 4, note: "경북 48.1% (1위)" })).toContain("경북 48.1% (1위) → 4점");
