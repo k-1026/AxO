@@ -27,7 +27,7 @@ export default async function plan(body, { token, deps }) {
   let result;
   try {
     const data = await deps.loadData(client);
-    result = await runPlanPipeline({ data, season, herb, purpose, products: products ?? undefined, generate: deps.generate, now: now() });
+    result = await runPlanPipeline({ data, season, herb, purpose, products: products ?? undefined, generate: deps.generate, search: deps.search, now: now() });
   } catch (e) {
     if (e instanceof InvalidCandidateError) throw new HttpError(400, "고른 조합의 후보를 찾지 못했어요. 다시 골라 주세요.");
     if (e instanceof InvalidSelectionError) throw new HttpError(400, e.message);

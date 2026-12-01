@@ -46,20 +46,28 @@ export function evidenceRows(h) {
   }).filter(Boolean);
 }
 
-/** 막대그래프 HTML. 자료가 없으면 빈 글 */
-export function evidenceChartHtml(h, { title = "근거 메모 한눈에 보기" } = {}) {
+/* 점수 항목 ↔ 리서치 에이전트 주제: 점수가 비어 있는 칸에 리서치 에이전트가 찾은 자료를 출처와 함께 보여 줘요 */
+export const AXIS_TOPIC = { gb: "원료 산지 통계", origin: "산지 표기", hanbang: "한방 브랜드 제품", preempt: "경쟁 제품", rival: "경쟁 제품 가격" };
+export function researchFactsHtml(facts) {
+  if (!facts?.length) return "";
+  return `<ul class="rs-facts">${facts.map(f => `<li>${esc(f.fact)} ${(f.sources || []).map(s => `<a class="rs-src t${esc(f.tier)}" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.label)} · ${esc(s.name)} ↗</a>`).join(" ")}</li>`).join("")}</ul>`;
+}
+
+/** 막대그래프 HTML. 자료가 없으면 빈 글. research: 이 기획안의 리서치 에이전트 결과 (있으면 빈 칸에 보여 줘요) */
+export function evidenceChartHtml(h, { title = "근거 메모 한눈에 보기", research = null } = {}) {
+  const webFor = key => (research?.findings || []).filter(f => f.topic === AXIS_TOPIC[key]);
   const rows = evidenceRows(h);
   if (!rows.length) return "";
   const scored = rows.filter(r => r.score !== null);
   const avg = scored.length ? scored.reduce((a, r) => a + r.score, 0) / scored.length : null;
-  const bars = rows.map((r, i) => r.score === null ? `
+  const bars = rows.map((r, i) => r.score === null ? (web => `
     <div class="ev-row ev-todo" style="--d:${i * 70}ms">
       <div class="ev-label">${esc(r.label)}</div>
-      <div class="ev-bar"><span class="ev-todo-tag">${MISSING[missingKind(r.note)].tag}</span></div>
+      <div class="ev-bar"><span class="ev-todo-tag">${web.length ? "리서치 자료" : MISSING[missingKind(r.note)].tag}</span></div>
       <div class="ev-score">–</div>
-      <div class="ev-note">${esc(missingKind(r.note) === "nodata" ? `${r.note} (평균에 넣지 않아요)` : "아직 조사하지 않은 항목이에요 (평균에 넣지 않아요)")}</div>
+      <div class="ev-note">${web.length ? `점수표에는 아직 없지만 리서치 에이전트가 찾은 자료예요 (평균에 넣지 않아요)${researchFactsHtml(web)}` : esc(missingKind(r.note) === "nodata" ? `${r.note} (평균에 넣지 않아요)` : "아직 조사하지 않은 항목이에요 (평균에 넣지 않아요)")}</div>
       ${axisWhyHtml(r)}
-    </div>` : `
+    </div>`)(webFor(r.key)) : `
     <div class="ev-row" style="--d:${i * 70}ms">
       <div class="ev-label">${esc(r.label)}</div>
       <div class="ev-bar"><span class="ev-fill lv${Math.round(r.score)}" style="--w:${(r.score / 5) * 100}%"></span></div>

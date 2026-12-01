@@ -5,6 +5,7 @@ import { mountEditChat } from "../chat/chat.js";
 import { hasSupabase, supabase } from "../lib/supabase.js";
 import { esc } from "../utils/text.js";
 import { productVisual, evidenceChartFor } from "../app.js";
+import { researchFactsHtml } from "../core/evidence.js";
 import { LOADING_IMAGES } from "../config/assets.js";
 import { qty, unitOf, BANNED_PHRASES } from "../config/rules.js";
 import { splitCautions, baseIngredientCautions } from "./cautions.js";
@@ -47,6 +48,18 @@ function redesignSection(r) {
     ${rows ? `<div class="my-table"><table><thead><tr><th>항목</th><th>결정</th><th>새 타깃에게 왜</th><th>근거</th></tr></thead><tbody>${rows}</tbody></table></div>` : ""}
     ${nums ? `<h4>지금 수치가 새 타깃에도 맞는지</h4><ul class="rd-nums">${nums}</ul>` : ""}
     <p class="rd-legend">${basisBadge("자료")} 후보 자료에 있는 사실 · ${basisBadge("기획 가설")} 기획 판단 · ${basisBadge("확인 필요")} 조사해야 알 수 있음</p>
+  </section>`;
+}
+
+/* 리서치 에이전트가 기획안을 만들 때 웹에서 찾은 자료 (주제별, 출처 등급·링크) */
+function researchSection(r) {
+  if (!r) return "";
+  const topics = [...new Set((r.findings || []).map(f => f.topic))];
+  const when = r.searchedAt ? ymd(r.searchedAt) : "";
+  return `<section class="my-sec my-research"><h3>리서치 에이전트가 찾은 자료</h3>
+    <p class="rs-meta">기획안을 만들 때 웹에서 찾은 자료예요${when ? ` (${esc(when)})` : ""}. 블로그·카페·SNS는 빼고, 주제마다 가장 공신력 있는 출처만 남겼어요.</p>
+    ${topics.length ? topics.map(t => `<div class="rs-topic"><h4>${esc(t)}</h4>${researchFactsHtml(r.findings.filter(f => f.topic === t))}</div>`).join("") : `<p class="my-none">공신력 있는 출처에서 찾은 자료가 없어요.</p>`}
+    ${(r.missing || []).length ? `<p class="rs-missing">찾지 못한 주제: ${esc(r.missing.join(", "))} · 추측해서 채우지 않았어요</p>` : ""}
   </section>`;
 }
 
@@ -162,7 +175,8 @@ function render(d) {
     ${redesignSection(c.redesign)}
     <section class="my-sec"><h3>콘셉트</h3><p>${esc(p.concept ?? "")}</p><h3>타깃</h3><p>${esc(p.target ?? "")}</p></section>
     <section class="my-sec"><h3>핵심 문구</h3>${list(p.key_claims)}</section>
-    ${(v => v ? `<section class="my-sec my-evidence"><h3>수치로 보는 근거</h3>${v}</section>` : "")(evidenceChartFor(d.plan.herb, d.plan.season))}
+    ${(v => v ? `<section class="my-sec my-evidence"><h3>수치로 보는 근거</h3>${v}</section>` : "")(evidenceChartFor(d.plan.herb, d.plan.season, c.research))}
+    ${researchSection(c.research)}
     ${(v => v ? `<section class="my-sec"><h3>제품 이미지</h3><div class="my-product">${v}</div></section>` : "")(productVisual(d.plan.season, d.plan.herb, d.plan.purpose, p.products))}
     <section class="my-sec"><h3>제품 구성 예시</h3><div class="my-table"><table><thead><tr><th>이름</th><th>용량</th><th>정가</th><th>단위당 가격</th><th>역할</th><th>구분</th></tr></thead><tbody>${rows}</tbody></table></div></section>
     <section class="my-sec"><h3>주의사항</h3>${cautionsHtml(p.cautions, d.plan.herb, (p.products || []).map(x => x.type))}</section>

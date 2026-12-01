@@ -4,6 +4,7 @@ import { PLAN_SCHEMA, buildPlanPrompt, assemblePlan } from "./agents/writer.js";
 import { DESIGN_SCHEMA, buildDesignPrompt, assembleDesigns } from "./agents/designer.js";
 import { checkRules, REVIEW_SCHEMA, buildReviewPrompt, cleanReview } from "./agents/verifier.js";
 import { latestPalette } from "./data.js";
+import { runWebResearch } from "./agents/web-research.js";
 
 export const MAX_REVISIONS = 1;
 
@@ -19,7 +20,7 @@ export async function verifyContent(content, cand, data, generate) {
   return { approved: fix.length === 0 && ai.approved, issues: uniq([...fix, ...ai.issues]), notes };
 }
 
-export async function runPlanPipeline({ data, season, herb, purpose, products, generate, now }) {
+export async function runPlanPipeline({ data, season, herb, purpose, products, generate, search, now }) {
   const t = now ?? Date.now();
   const log = [];
   const step = (agent, ok, note) => log.push({ step: log.length + 1, agent, ok, note });
@@ -28,18 +29,29 @@ export async function runPlanPipeline({ data, season, herb, purpose, products, g
   const l = cand.l;
   step("후보 생성", true, `${l.name} 후보를 골랐어요.`);
 
+  /* 리서치 에이전트: 고른 원료를 실제 웹에서 찾아요 (공신력 있는 출처만). 실패해도 기획안은 계속 만들어요 */
+  let research = null;
+  try {
+    research = await runWebResearch({ cand, season, search, generate, now: t });
+    if (research) step("리서치", true, `웹에서 출처가 확인된 자료 ${research.findings.length}개를 찾았어요.${research.missing.length ? ` 못 찾은 주제: ${research.missing.join(", ")}` : ""}`);
+  } catch (e) {
+    console.warn("[research] 웹 리서치 실패, 저장된 자료로 계속:", e?.message || e);
+    step("리서치", false, "웹 리서치를 하지 못해 저장된 자료로 계속했어요.");
+  }
+
   /* 자료 정리는 단순 요약이라 빠른 모델로 불러요 (fast) */
-  const notes = cleanNotes(await generate(buildResearchPrompt(cand, season, data), RESEARCH_SCHEMA, { fast: true }));
+  const notes = cleanNotes(await generate(buildResearchPrompt(cand, season, data, research), RESEARCH_SCHEMA, { fast: true }));
   step("후보 생성", true, `근거 메모 ${notes.length}개를 정리했어요.`);
 
-  const writePlan = async revise => assemblePlan(await generate(buildPlanPrompt(cand, season, data, notes, revise), PLAN_SCHEMA), cand, notes);
+  const writePlan = async revise => assemblePlan(await generate(buildPlanPrompt(cand, season, data, notes, revise, research), PLAN_SCHEMA), cand, notes);
   let plan = await writePlan();
   step("작성", true, "기획안을 썼어요.");
 
   const content = {
     season, herb, purpose,
     candidate: { name: l.name, lineup: l.lineup, extras: l.extras, selected: l.selected, functional: l.functional, mid: cand.mid, evid: cand.evid },
-    plan, designs: [], scenarios: [], palette: latestPalette(data, season), review: { approved: false, issues: [], rounds: 0 }
+    plan, designs: [], scenarios: [], palette: latestPalette(data, season), review: { approved: false, issues: [], rounds: 0 },
+    ...(research ? { research } : {})
   };
 
   let verdict = await verifyContent({ season, plan }, cand, data, generate);

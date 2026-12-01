@@ -401,7 +401,7 @@ document.addEventListener("click", e => { const b = e.target.closest && e.target
 
 
 /** 기획안 화면(마이 기획실)의 '수치로 보는 근거': 계절 기후 통계 + 원료 근거 점수 그래프 */
-export const evidenceChartFor = (herb, s) => seasonStatsHtml(s) + evidenceChartHtml(HERBS && HERBS.find(h => h.herb === herb), { title: `${herb} 원료 근거 점수` });
+export const evidenceChartFor = (herb, s, research) => seasonStatsHtml(s) + evidenceChartHtml(HERBS && HERBS.find(h => h.herb === herb), { title: `${herb} 원료 근거 점수`, research });
 function seasonStatsHtml(s) {
   const issues = (SEASONS && SEASONS[s] && SEASONS[s].issues) || [];
   if (!issues.length) return "";

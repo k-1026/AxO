@@ -3,7 +3,7 @@
    deps 로 generate·editImage·store·loadData·readSample·now 를 바꿔 끼울 수 있어요(테스트용). */
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { generateJson, editImage, LlmError, DEFAULT_FAST_MODEL } from "./llm/gemini.js";
+import { generateJson, editImage, searchGrounded, LlmError, DEFAULT_FAST_MODEL } from "./llm/gemini.js";
 import { generateJsonGroq } from "./llm/groq.js";
 import { loadServerData } from "./data.js";
 import { LimitError } from "./limits.js";
@@ -51,6 +51,8 @@ export function withDeps(deps = {}, env = {}) {
       }
     },
     editImage: req => editImage(req, { apiKey: env.GEMINI_API_KEY, model: env.GEMINI_IMAGE_MODEL }),
+    /* 리서치 에이전트: Gemini Google 검색. RESEARCH_SEARCH=off 이면 끄고 저장된 자료만 써요 */
+    search: env.RESEARCH_SEARCH === "off" ? undefined : prompt => searchGrounded(prompt, { apiKey: env.GEMINI_API_KEY, model: env.GEMINI_SEARCH_MODEL || env.GEMINI_MODEL }),
     loadData: client => loadServerData(client),
     // Vercel 에서도 includeFiles 가 같은 상대 경로를 유지하니 process.cwd() 기준으로 읽어요.
     readSample: async name => new Uint8Array(await readFile(path.join(process.cwd(), ...SAMPLE_DIR, name))),

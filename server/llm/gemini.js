@@ -109,6 +109,34 @@ export async function generateJson(prompt, schema, { apiKey = process.env.GEMINI
 }
 
 /**
+ * 리서치 에이전트용: Gemini 의 Google 검색(grounding)으로 실제 웹을 검색해서 답을 받아요.
+ * 검색한 페이지 목록(sources)과, 답의 어느 문장이 어느 페이지에 근거하는지(supports)는 Google 이 돌려준 그대로예요.
+ * (AI 가 출처 주소를 지어낼 수 없게, 출처는 이 목록에서만 골라 써요)
+ * @returns {Promise<{ text: string, sources: { title: string, uri: string }[], supports: { start: number, end: number, sources: number[] }[], queries: string[] }>}
+ */
+export async function searchGrounded(prompt, { apiKey = process.env.GEMINI_API_KEY, model = process.env.GEMINI_MODEL } = {}) {
+  if (!apiKey) throw new LlmError("서버에 GEMINI_API_KEY 가 설정되지 않았어요.", 500);
+  const payload = JSON.stringify({
+    contents: [{ role: "user", parts: [{ text: prompt }] }],
+    tools: [{ google_search: {} }],
+    generationConfig: { temperature: 0.2 }
+  });
+  const { data } = await callGemini(payload, apiKey, model, LlmError, { requestTimeoutMs: JSON_REQUEST_TIMEOUT_MS });
+  const cand = data?.candidates?.[0];
+  const text = (cand?.content?.parts || []).map(p => p.text || "").join("");
+  const meta = cand?.groundingMetadata || {};
+  const sources = (meta.groundingChunks || []).map(c => ({ title: String(c?.web?.title || ""), uri: String(c?.web?.uri || "") }));
+  // Google 이 주는 위치는 UTF-8 바이트 기준이라, 글자 위치로 바꿔요
+  const bytes = Buffer.from(text, "utf8");
+  const charAt = b => bytes.subarray(0, Math.max(0, Math.min(b, bytes.length))).toString("utf8").length;
+  const supports = (meta.groundingSupports || []).map(s => ({
+    start: charAt(s?.segment?.startIndex ?? 0), end: charAt(s?.segment?.endIndex ?? 0),
+    sources: (s?.groundingChunkIndices || []).filter(i => Number.isInteger(i) && i >= 0 && i < sources.length)
+  })).filter(s => s.end > s.start && s.sources.length);
+  return { text, sources, supports, queries: meta.webSearchQueries || [] };
+}
+
+/**
  * 에이전트가 주입받아 쓰는 이미지 함수 모양이에요.
  * @typedef {(req: { prompt: string, images: { name: string, bytes: Uint8Array, label?: string }[] }) => Promise<Uint8Array>} EditImage
  */
