@@ -9,7 +9,7 @@ import { RESEARCH_SCHEMA } from "../server/agents/research.js";
 const answer = () => ({ ok: true, status: 200, json: async () => ({ candidates: [{ content: { parts: [{ text: "{\"a\":1}" }] } }] }) });
 const calledModel = f => decodeURIComponent(/models\/([^:]+):/.exec(f.mock.calls[0][0])[1]);
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 describe("빠른 모델 고르기", () => {
   it("fast 를 붙이면 기본값은 DEFAULT_FAST_MODEL", async () => {
@@ -28,6 +28,44 @@ describe("빠른 모델 고르기", () => {
     const f = vi.fn(async () => answer());
     vi.stubGlobal("fetch", f);
     await withDeps({}, { GEMINI_API_KEY: "k" }).generate("p", {});
+    expect(calledModel(f)).toBe(DEFAULT_MODEL);
+  });
+});
+
+const groqAnswer = obj => ({ ok: true, status: 200, json: async () => ({ choices: [{ message: { content: JSON.stringify(obj) } }] }) });
+const isGroq = url => String(url).includes("api.groq.com");
+const schema = { type: "OBJECT", properties: { notes: { type: "ARRAY" } }, required: ["notes"] };
+
+describe("단순 작업은 Groq 먼저 (11/27 회의)", () => {
+  it("GROQ_API_KEY 가 있으면 fast 는 Groq 로 불러요", async () => {
+    const f = vi.fn(async url => (isGroq(url) ? groqAnswer({ notes: ["메모"] }) : answer()));
+    vi.stubGlobal("fetch", f);
+    const out = await withDeps({}, { GEMINI_API_KEY: "k", GROQ_API_KEY: "g" }).generate("p", schema, { fast: true });
+    expect(out).toEqual({ notes: ["메모"] });
+    expect(f).toHaveBeenCalledTimes(1);
+    expect(isGroq(f.mock.calls[0][0])).toBe(true);
+    expect(f.mock.calls[0][1].headers.Authorization).toBe("Bearer g");
+  });
+  it("Groq 가 실패하면 빠른 Gemini 모델로 넘어가요", async () => {
+    const f = vi.fn(async url => (isGroq(url) ? { ok: false, status: 429, json: async () => ({ error: { message: "rate" } }) } : answer()));
+    vi.stubGlobal("fetch", f);
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const out = await withDeps({}, { GEMINI_API_KEY: "k", GROQ_API_KEY: "g" }).generate("p", schema, { fast: true });
+    expect(out).toEqual({ a: 1 });
+    expect(decodeURIComponent(/models\/([^:]+):/.exec(f.mock.calls[1][0])[1])).toBe(DEFAULT_FAST_MODEL);
+  });
+  it("Groq 답에 필수 항목이 없으면 Gemini 로 넘어가요", async () => {
+    const f = vi.fn(async url => (isGroq(url) ? groqAnswer({ other: 1 }) : answer()));
+    vi.stubGlobal("fetch", f);
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect(await withDeps({}, { GEMINI_API_KEY: "k", GROQ_API_KEY: "g" }).generate("p", schema, { fast: true })).toEqual({ a: 1 });
+    expect(f).toHaveBeenCalledTimes(2);
+  });
+  it("fast 가 아니면 GROQ_API_KEY 가 있어도 Gemini 만", async () => {
+    const f = vi.fn(async () => answer());
+    vi.stubGlobal("fetch", f);
+    await withDeps({}, { GEMINI_API_KEY: "k", GROQ_API_KEY: "g" }).generate("p", schema);
+    expect(f).toHaveBeenCalledTimes(1);
     expect(calledModel(f)).toBe(DEFAULT_MODEL);
   });
 });
