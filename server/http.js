@@ -36,13 +36,18 @@ export function withDeps(deps = {}, env = {}) {
     /* opts.fast: 단순 작업은 GROQ_API_KEY 가 있으면 Groq 무료 모델을 먼저 부르고,
        없거나 실패하면 빠른 Gemini 모델(GEMINI_FAST_MODEL, 없으면 DEFAULT_FAST_MODEL)로 불러요 */
     generate: async (prompt, schema, opts) => {
-      const gemini = () => generateJson(prompt, schema, {
+      /* 호출마다 어느 AI로 몇 초 걸렸는지 서버 로그에 남겨요 (속도 측정용) */
+      const timed = async (label, run) => {
+        const t0 = Date.now();
+        try { return await run(); } finally { console.log(`[llm] ${label} ${((Date.now() - t0) / 1000).toFixed(1)}초`); }
+      };
+      const gemini = () => timed(opts?.fast ? "gemini(fast)" : "gemini", () => generateJson(prompt, schema, {
         apiKey: env.GEMINI_API_KEY,
         model: opts?.fast ? (env.GEMINI_FAST_MODEL || DEFAULT_FAST_MODEL) : env.GEMINI_MODEL
-      });
+      }));
       if (!opts?.fast || !env.GROQ_API_KEY) return gemini();
       try {
-        return await generateJsonGroq(prompt, schema, { apiKey: env.GROQ_API_KEY, model: env.GROQ_MODEL });
+        return await timed("groq", () => generateJsonGroq(prompt, schema, { apiKey: env.GROQ_API_KEY, model: env.GROQ_MODEL }));
       } catch (e) {
         console.warn("[groq] 실패 → Gemini로", e?.message);
         return gemini();

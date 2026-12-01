@@ -44,10 +44,10 @@ const base = (over = {}) => ({
 describe("runPlanPipeline", () => {
   it("MAX_REVISIONS는 1이에요", () => expect(MAX_REVISIONS).toBe(1));
 
-  it("정상: 호출 순서와 rounds", async () => {
+  it("정상: 호출 순서와 rounds (디자인은 검증과 동시에 시작)", async () => {
     const f = fake(base());
     const { content, log } = await runPlanPipeline({ data: fallback, ...args, generate: f.generate });
-    expect(f.calls).toEqual(["RESEARCH", "PLAN", "REVIEW", "DESIGN"]);
+    expect(f.calls).toEqual(["RESEARCH", "PLAN", "DESIGN", "REVIEW"]);
     expect(content.review.rounds).toBe(1);
     expect(content.review.approved).toBe(true);
     expect(content.scenarios).toEqual([]);
@@ -63,9 +63,43 @@ describe("runPlanPipeline", () => {
   it("첫 검토 거절 → 다시 쓰고 통과, rounds 2", async () => {
     const f = fake(base({ REVIEW: [{ approved: false, issues: ["문구가 길어요."] }, ok()] }));
     const { content } = await runPlanPipeline({ data: fallback, ...args, generate: f.generate });
-    expect(f.calls).toEqual(["RESEARCH", "PLAN", "REVIEW", "PLAN", "REVIEW", "DESIGN"]);
+    expect(f.calls).toEqual(["RESEARCH", "PLAN", "DESIGN", "REVIEW", "PLAN", "DESIGN", "REVIEW"]);
     expect(content.review.rounds).toBe(2);
     expect(content.review.approved).toBe(true);
+  });
+
+  it("다시 쓰면 버린 디자인 대신 새 기획안의 디자인을 써요", async () => {
+    const second = { designs: [{ title: "새 패키징", description: "새 단상자 구성 설명입니다", image_prompt: "n0" }, { title: "새 팝업", description: "새 부스 연출 설명입니다", image_prompt: "n1" }] };
+    const f = fake(base({ REVIEW: [{ approved: false, issues: ["문구가 길어요."] }, ok()], DESIGN: [rawDsn(), second] }));
+    const { content } = await runPlanPipeline({ data: fallback, ...args, generate: f.generate });
+    expect(content.designs[1].image_prompt).toBe("n1");
+  });
+
+  it("검증보다 디자인이 늦게 끝나도 기다렸다가 넣어요", async () => {
+    let release;
+    const gate = new Promise(r => { release = r; });
+    const f = fake(base());
+    const generate = async (p, schema, o) => {
+      if (schema === DESIGN_SCHEMA) { await gate; return rawDsn(); }
+      const v = await f.generate(p, schema, o);
+      if (schema === REVIEW_SCHEMA) setTimeout(release, 5);
+      return v;
+    };
+    const { content } = await runPlanPipeline({ data: fallback, ...args, generate });
+    expect(content.designs).toHaveLength(2);
+  });
+
+  it("버려진 디자인 호출이 실패해도 기획안은 계속 만들어요", async () => {
+    const f = fake(base({ REVIEW: [{ approved: false, issues: ["문구가 길어요."] }, ok()], DESIGN: [new LlmError("붐빔", 503), rawDsn()] }));
+    const { content } = await runPlanPipeline({ data: fallback, ...args, generate: f.generate });
+    expect(content.designs).toHaveLength(2);
+  });
+
+  it("금지어로 다시 쓸 게 확실하면 첫 디자인은 시작하지 않아요", async () => {
+    const f = fake(base({ PLAN: [rawPlan("염증 완화에 좋아요."), rawPlan()] }));
+    await runPlanPipeline({ data: fallback, ...args, generate: f.generate });
+    expect(f.calls.filter(c => c === "DESIGN")).toHaveLength(1);
+    expect(f.calls.indexOf("DESIGN")).toBeGreaterThan(f.calls.lastIndexOf("PLAN"));
   });
 
   it("두 번 다 거절: PLAN 2번만, review_notes 남기고 계속", async () => {

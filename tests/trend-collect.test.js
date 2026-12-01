@@ -154,6 +154,34 @@ describe("출처 넓히기 (MEJ 2026-11-30)", () => {
   });
 });
 
+describe("순서가 필요 없는 호출은 동시에 (11/27 회의)", () => {
+  it("출처는 동시에 읽고, 기록은 목록 순서대로 남겨요", async () => {
+    let inFlight = 0, most = 0;
+    const fetchText = async u => {
+      inFlight++; most = Math.max(most, inFlight);
+      await new Promise(r => setTimeout(r, u === FEEDS[0].url ? 20 : 1)); // 첫 출처가 가장 늦게 끝나요
+      inFlight--;
+      return { status: 404, text: "" };
+    };
+    const r = await collectTrends({ now: () => NOW, fetchText, generate: vi.fn(), loadLatest: async () => null, save: vi.fn() });
+    expect(most).toBeGreaterThan(1);
+    expect(r.checks.slice(0, FEEDS.length).map(c => c.id)).toEqual(FEEDS.map(f => f.id));
+  });
+  it("보고서 요약 2개를 동시에 불러요", async () => {
+    let inFlight = 0, most = 0;
+    const generate = vi.fn(async () => {
+      inFlight++; most = Math.max(most, inFlight);
+      await new Promise(r => setTimeout(r, 5));
+      inFlight--;
+      return { points: ["유럽에서 장벽 케어가 다뤄졌어요."] };
+    });
+    const fetchText = async u => (REPORTS.some(r => r.url === u) ? { status: 200, text: `<title>${u}</title><p>${"barrier skincare report text. ".repeat(5)}</p>` } : { status: 404, text: "" });
+    const r = await collectTrends({ now: () => NOW, fetchText, generate, loadLatest: async () => null, save: vi.fn() });
+    expect(r.reportsUpdated).toBe(2);
+    expect(most).toBe(2);
+  });
+});
+
 describe("출처 상태는 지금 수집기 기록만 (MEJ 2026-12-01)", () => {
   it("수집 기록마다 v: 2 가 붙어요 (예전 '페이지 열림' 기록과 구분)", async () => {
     const r = await collectTrends({ now: () => NOW, fetchText: async () => ({ status: 404, text: "" }), generate: vi.fn(), loadLatest: async () => null, save: vi.fn() });

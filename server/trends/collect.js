@@ -258,74 +258,91 @@ function readFeed(f, text) {
 export async function collectTrends(deps) {
   const now = deps.now?.() ?? Date.now();
   const checkedAt = new Date(now).toISOString().replace(/\.\d+Z$/, "Z");
+  /* 출처끼리는 서로 상관없어서 동시에 읽어요 (11/27 회의: 순서가 꼭 필요 없는 호출은 병렬로).
+     기록(checks)은 읽은 순서가 아니라 목록 순서대로 남겨요. */
   const checks = [], candidates = [];
-  for (const f of FEEDS) {
+  const readOneFeed = async f => {
     try {
       const { status, text } = await deps.fetchText(f.url);
-      if (status !== 200) { checks.push({ v: 2, id: f.id, source: f.source, url: f.url, checkedAt, status: "unavailable", http: status, note: "이번에는 받지 못함 · 우회하지 않음" }); continue; }
+      if (status !== 200) return { checks: [{ v: 2, id: f.id, source: f.source, url: f.url, checkedAt, status: "unavailable", http: status, note: "이번에는 받지 못함 · 우회하지 않음" }], found: [] };
       const arts = readFeed(f, text);
       // 랭킹은 날짜와 상관없이 오늘 것이라 기간 거르기 대신 그대로 써요
       const good = f.reader === "hwahae" ? arts : arts.filter(a => isSkincareTrend(a, now));
-      checks.push({ v: 2, id: f.id, source: f.source, url: f.url, checkedAt, status: "checked", http: status, count: good.length, note: f.reader === "hwahae" ? `급상승 랭킹 ${good.length ? "받음" : "없음"}` : `글 ${arts.length}건 중 스킨케어 관련 ${good.length}건` });
-      for (const a of good) candidates.push({ ...a, id: f.reader === "hwahae" ? `hwahae-${a.publishedAt || checkedAt.slice(0, 10)}` : articleId(f.id, a.link), source: f.source, kind: f.kind });
+      return {
+        checks: [{ v: 2, id: f.id, source: f.source, url: f.url, checkedAt, status: "checked", http: status, count: good.length, note: f.reader === "hwahae" ? `급상승 랭킹 ${good.length ? "받음" : "없음"}` : `글 ${arts.length}건 중 스킨케어 관련 ${good.length}건` }],
+        found: good.map(a => ({ ...a, id: f.reader === "hwahae" ? `hwahae-${a.publishedAt || checkedAt.slice(0, 10)}` : articleId(f.id, a.link), source: f.source, kind: f.kind }))
+      };
     } catch (e) {
-      checks.push({ v: 2, id: f.id, source: f.source, url: f.url, checkedAt, status: "unavailable", http: 0, note: `연결 실패 (${e?.name || "오류"})` });
+      return { checks: [{ v: 2, id: f.id, source: f.source, url: f.url, checkedAt, status: "unavailable", http: 0, note: `연결 실패 (${e?.name || "오류"})` }], found: [] };
     }
-  }
-  const prev = await deps.loadLatest();
-
-  // 보고서: 바뀌었는지 보고, 바뀐 것만 (한 번에 최대 MAX_REPORT_SUMMARIES개) AI가 요점을 정리해요
-  const reports = { ...(prev?.reports || {}) };
-  let reportsUpdated = 0;
-  for (const r of REPORTS) {
+  };
+  /* 보고서 받기도 동시에 (AI 요약은 아래에서) */
+  const fetchOneReport = async r => {
+    const fail = (http, note) => ({ r, check: { v: 2, id: r.id, source: r.source, url: r.url, checkedAt, status: "unavailable", http, note } });
     try {
-      let text = "", fp, file = null;
       if (r.reader === "pdf") {
-        if (!deps.fetchBytes) continue;
+        if (!deps.fetchBytes) return { r, skip: true };
         const { status, bytes } = await deps.fetchBytes(r.url);
-        if (status !== 200) { checks.push({ v: 2, id: r.id, source: r.source, url: r.url, checkedAt, status: "unavailable", http: status, note: "이번에는 받지 못함" }); continue; }
-        fp = fingerprint(bytes);
-        file = { mimeType: "application/pdf", bytes };
-      } else {
-        const { status, text: html } = await deps.fetchText(r.url);
-        if (status !== 200) { checks.push({ v: 2, id: r.id, source: r.source, url: r.url, checkedAt, status: "unavailable", http: status, note: "이번에는 받지 못함" }); continue; }
-        text = pageText(html).text;
-        fp = fingerprint(text);
+        if (status !== 200) return fail(status, "이번에는 받지 못함");
+        return { r, text: "", fp: fingerprint(bytes), file: { mimeType: "application/pdf", bytes } };
       }
-      const old = reports[r.id];
-      if (old?.fingerprint === fp && old.points?.length) {
-        checks.push({ v: 2, id: r.id, source: r.source, url: r.url, checkedAt, status: "checked", http: 200, note: "바뀐 내용 없음 · 요점 유지" });
-        continue;
-      }
-      if (reportsUpdated >= MAX_REPORT_SUMMARIES) {
-        checks.push({ v: 2, id: r.id, source: r.source, url: r.url, checkedAt, status: "checked", http: 200, note: old ? "바뀜 · 다음 수집 때 요점 정리" : "다음 수집 때 요점 정리" });
-        continue;
-      }
-      const raw = await deps.generate(buildReportPrompt(r.source, text), REPORT_SCHEMA, file ? { files: [file] } : undefined);
-      const points = cleanReportPoints(raw);
-      reports[r.id] = { source: r.source, url: r.url, points, fingerprint: fp, checkedAt, updatedAt: checkedAt };
-      reportsUpdated++;
-      checks.push({ v: 2, id: r.id, source: r.source, url: r.url, checkedAt, status: "checked", http: 200, count: points.length, note: `요점 ${points.length}개 정리` });
+      const { status, text: html } = await deps.fetchText(r.url);
+      if (status !== 200) return fail(status, "이번에는 받지 못함");
+      const text = pageText(html).text;
+      return { r, text, fp: fingerprint(text), file: null };
     } catch (e) {
-      checks.push({ v: 2, id: r.id, source: r.source, url: r.url, checkedAt, status: "unavailable", http: 0, note: `읽기 실패 (${e?.name || "오류"})` });
+      return fail(0, `읽기 실패 (${e?.name || "오류"})`);
     }
-  }
+  };
+  const [feedResults, prev, fetchedReports] = await Promise.all([
+    Promise.all(FEEDS.map(readOneFeed)),
+    deps.loadLatest(),
+    Promise.all(REPORTS.map(fetchOneReport))
+  ]);
+  for (const fr of feedResults) { checks.push(...fr.checks); candidates.push(...fr.found); }
+
+  // 보고서: 바뀌었는지 보고, 바뀐 것만 (목록 앞에서부터 최대 MAX_REPORT_SUMMARIES개) AI가 요점을 동시에 정리해요
+  const reports = { ...(prev?.reports || {}) };
+  let reportsUpdated = 0, summarizing = 0;
+  const reportSlots = fetchedReports.map(({ r, skip, check, text, fp, file }) => {
+    if (skip) return null;
+    if (check) return check;
+    const old = reports[r.id];
+    if (old?.fingerprint === fp && old.points?.length) return { v: 2, id: r.id, source: r.source, url: r.url, checkedAt, status: "checked", http: 200, note: "바뀐 내용 없음 · 요점 유지" };
+    if (summarizing >= MAX_REPORT_SUMMARIES) return { v: 2, id: r.id, source: r.source, url: r.url, checkedAt, status: "checked", http: 200, note: old ? "바뀜 · 다음 수집 때 요점 정리" : "다음 수집 때 요점 정리" };
+    summarizing++;
+    return (async () => {
+      try {
+        const points = cleanReportPoints(await deps.generate(buildReportPrompt(r.source, text), REPORT_SCHEMA, file ? { files: [file] } : undefined));
+        reports[r.id] = { source: r.source, url: r.url, points, fingerprint: fp, checkedAt, updatedAt: checkedAt };
+        reportsUpdated++;
+        return { v: 2, id: r.id, source: r.source, url: r.url, checkedAt, status: "checked", http: 200, count: points.length, note: `요점 ${points.length}개 정리` };
+      } catch (e) {
+        return { v: 2, id: r.id, source: r.source, url: r.url, checkedAt, status: "unavailable", http: 0, note: `읽기 실패 (${e?.name || "오류"})` };
+      }
+    })();
+  });
 
   // 네이버 검색광고 키워드도구 (키가 있을 때만): 계절별 '검색 많은 피부 키워드'
-  let searchKeywords = null;
-  if (deps.searchKeywords) {
+  const naver = (check, data = null) => ({ check: { v: 2, id: "naver-searchad", source: "네이버 검색광고 키워드도구", url: "https://searchad.naver.com/", checkedAt, ...check }, data });
+  const searchP = !deps.searchKeywords ? Promise.resolve(null) : (async () => {
     try {
       const sk = await deps.searchKeywords();
       const n = Object.values(sk?.seasons || {}).reduce((a, l) => a + l.length, 0);
-      if (n) searchKeywords = { checkedAt: sk.checkedAt, source: sk.source, seasons: sk.seasons };
-      checks.push({ v: 2, id: "naver-searchad", source: "네이버 검색광고 키워드도구", url: "https://searchad.naver.com/", checkedAt, status: n ? "checked" : "unavailable", http: n ? 200 : 0, count: n, note: n ? `계절별 키워드 ${n}개` : `받지 못함 (${(sk?.errors || []).join(" / ").slice(0, 120)})` });
+      return naver({ status: n ? "checked" : "unavailable", http: n ? 200 : 0, count: n, note: n ? `계절별 키워드 ${n}개` : `받지 못함 (${(sk?.errors || []).join(" / ").slice(0, 120)})` },
+        n ? { checkedAt: sk.checkedAt, source: sk.source, seasons: sk.seasons } : null);
     } catch (e) {
-      checks.push({ v: 2, id: "naver-searchad", source: "네이버 검색광고 키워드도구", url: "https://searchad.naver.com/", checkedAt, status: "unavailable", http: 0, note: `받지 못함 (${e?.message || "오류"})` });
+      return naver({ status: "unavailable", http: 0, note: `받지 못함 (${e?.message || "오류"})` });
     }
-  }
+  })();
 
+  // 기사 고르기도 보고서 요약·키워드 수집과 동시에 불러요
   const list = candidates.sort((a, b) => (b.publishedAt || "").localeCompare(a.publishedAt || "")).slice(0, MAX_CANDIDATES);
-  const picks = list.length ? cleanPicks(await deps.generate(buildPickPrompt(list), PICK_SCHEMA), list) : [];
+  const picksP = list.length ? Promise.resolve(deps.generate(buildPickPrompt(list), PICK_SCHEMA)).then(raw => cleanPicks(raw, list)) : Promise.resolve([]);
+  const [reportChecks, sk, picks] = await Promise.all([Promise.all(reportSlots), searchP, picksP]);
+  checks.push(...reportChecks.filter(Boolean));
+  if (sk) checks.push(sk.check);
+  const searchKeywords = sk?.data ?? null;
   const anyChecked = checks.some(c => c.status === "checked");
   if (!picks.length && !reportsUpdated && !anyChecked && !searchKeywords) return { saved: false, picked: 0, candidates: list.length, checks, reportsUpdated };
   // 계절 인사이트: 오늘 고른 기사 + 남아 있는 기사 중 그 계절 기사만 근거로 새로 만들어요 (기사가 있는 계절만, AI 1번 더)

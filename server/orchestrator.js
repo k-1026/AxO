@@ -1,4 +1,4 @@
-/* 총괄: 후보 선택 → 자료 정리 → 기획안 → 검증(필요하면 1회 재작성) → 패키징·팝업 디자인 순서로 에이전트를 이어 불러요. */
+/* 총괄: 후보 선택 → 자료 정리 → 기획안 → 검증(필요하면 1회 재작성) + 패키징·팝업 디자인(검증과 동시에) 순서로 에이전트를 불러요. */
 import { pickCandidate, applySelection, RESEARCH_SCHEMA, buildResearchPrompt, cleanNotes } from "./agents/research.js";
 import { PLAN_SCHEMA, buildPlanPrompt, assemblePlan } from "./agents/writer.js";
 import { DESIGN_SCHEMA, buildDesignPrompt, assembleDesigns } from "./agents/designer.js";
@@ -22,7 +22,15 @@ export async function verifyContent(content, cand, data, generate) {
 export async function runPlanPipeline({ data, season, herb, purpose, products, generate, now }) {
   const t = now ?? Date.now();
   const log = [];
-  const step = (agent, ok, note) => log.push({ step: log.length + 1, agent, ok, note });
+  const started = Date.now();
+  let last = started;
+  /* 단계마다 걸린 시간을 서버 로그에 남겨요 (속도 측정용) */
+  const step = (agent, ok, note) => {
+    const at = Date.now();
+    console.log(`[plan] ${agent} ${((at - last) / 1000).toFixed(1)}초 (누적 ${((at - started) / 1000).toFixed(1)}초) ${note}`);
+    last = at;
+    log.push({ step: log.length + 1, agent, ok, note });
+  };
 
   const cand = applySelection(pickCandidate(data, { season, herb, purpose }, t), products);
   const l = cand.l;
@@ -42,13 +50,25 @@ export async function runPlanPipeline({ data, season, herb, purpose, products, g
     plan, designs: [], scenarios: [], palette: latestPalette(data, season), review: { approved: false, issues: [], rounds: 0 }
   };
 
-  let verdict = await verifyContent({ season, plan }, cand, data, generate);
+  /* 디자인은 기획안만 있으면 만들 수 있어서 검증과 동시에 시작해요 (11/27 회의: 순서가 꼭 필요 없는 호출은 병렬로).
+     검증에 걸려 기획안을 다시 쓰면 그 디자인은 버리고 새 기획안으로 다시 시작해요.
+     코드 규칙(금지어 등)에 이미 걸려 다시 쓸 게 확실하면 디자인을 미리 시작하지 않아요. */
+  const startDesign = p => {
+    const pending = Promise.resolve(generate(buildDesignPrompt(p, cand, season, data, content.palette), DESIGN_SCHEMA));
+    pending.catch(() => {}); // 버려지는 디자인의 실패가 처리 안 된 오류로 남지 않게
+    return pending;
+  };
+  const surelyRewrite = (p, r) => r <= MAX_REVISIONS && checkRules({ season, plan: p }, cand, data).fix.length > 0;
+
   let rounds = 1;
+  let design = surelyRewrite(plan, rounds) ? null : startDesign(plan);
+  let verdict = await verifyContent({ season, plan }, cand, data, generate);
   step("검증", verdict.approved, verdict.approved ? "검토를 통과했어요." : `고칠 점 ${verdict.issues.length}개를 찾았어요.`);
   while (!verdict.approved && rounds <= MAX_REVISIONS) {
     plan = await writePlan({ previous: plan, issues: verdict.issues });
     rounds++;
     step("작성", true, "고칠 점을 반영해 기획안을 다시 썼어요.");
+    design = surelyRewrite(plan, rounds) ? null : startDesign(plan);
     verdict = await verifyContent({ season, plan }, cand, data, generate);
     step("검증", verdict.approved, verdict.approved ? "다시 검토해 통과했어요." : `남은 의견 ${verdict.issues.length}개를 기록하고 계속해요.`);
   }
@@ -57,7 +77,7 @@ export async function runPlanPipeline({ data, season, herb, purpose, products, g
   const review_notes = [...verdict.notes];
   if (!verdict.approved) review_notes.unshift(...verdict.issues);
 
-  const dsn = assembleDesigns(await generate(buildDesignPrompt(plan, cand, season, data, content.palette), DESIGN_SCHEMA));
+  const dsn = assembleDesigns(await (design ?? startDesign(plan)));
   content.designs = dsn.designs;
   /* 기획안의 의견 글은 빼고 검사해요 (의견 속 금지어가 다시 잡히지 않게) */
   const after = checkRules({ plan: { ...plan, review_notes: [] }, designs: dsn.designs }, cand, data);
