@@ -3,7 +3,7 @@
 import { callApi, AuthRequired } from "./api.js";
 import { mountEditChat } from "../chat/chat.js";
 import { hasSupabase, supabase } from "../lib/supabase.js";
-import { esc, splitSentences, breakStrength, balanceBreaks } from "../utils/text.js";
+import { esc, splitPoints, breakStrength, balanceBreaks } from "../utils/text.js";
 import { productVisual, evidenceChartFor } from "../app.js";
 import { researchFactsHtml } from "../core/evidence.js";
 import { LOADING_IMAGES } from "../config/assets.js";
@@ -108,7 +108,7 @@ export function layoutLines(scope) {
     el.classList.add("laid");
   }
 }
-const sentenceList = text => { const ss = splitSentences(text); return ss.length > 1 ? `<ul class="my-lines">${ss.map(x => `<li>${phrased(x)}</li>`).join("")}</ul>` : `<p>${phrased(ss[0] || "")}</p>`; };
+const sentenceList = text => { const ps = splitPoints(text); return ps.length ? `<ul class="my-lines">${ps.map(x => `<li>${phrased(x)}</li>`).join("")}</ul>` : ""; };
 
 export function showList() {
   const my = ++seq;

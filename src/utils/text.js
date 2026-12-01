@@ -62,3 +62,18 @@ export function balanceBreaks(widths, space, strengths, max) {
   }
   return best[0].breaks;
 }
+
+/** 콘셉트·타깃 글을 점 목록 항목으로 나눠요: 문장마다, 그리고 쉼표로 이어진 덩어리마다 한 항목. 끝 마침표는 빼요.
+    '토너, 세럼, 크림'처럼 짧은 나열(쉼표 앞이 3낱말 미만)은 나누지 않아요. */
+export function splitPoints(text) {
+  const out = [];
+  for (const sent of splitSentences(text)) {
+    let buf = "";
+    for (const part of sent.split(/,\s*/)) {
+      buf = buf ? `${buf}, ${part}` : part;
+      if (buf.trim().split(/\s+/).length >= 3) { out.push(buf); buf = ""; }
+    }
+    if (buf) out.length ? (out[out.length - 1] += `, ${buf}`) : out.push(buf);
+  }
+  return out.map(x => x.trim().replace(/[.。]+$/, "")).filter(Boolean);
+}
