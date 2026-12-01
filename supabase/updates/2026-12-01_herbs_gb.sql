@@ -19,3 +19,7 @@ commit;
 
 -- 확인: 하수오 3점, 나머지는 note 에 이유가 보이면 성공이에요.
 select name, gb_score, gb_note from public.herbs where name in ('하수오', '인삼', '홍삼', '대추', '녹두', '감국', '구절초', '고삼', '황백', '자근', '금은화', '상백피', '상엽', '하엽');
+
+-- ── 추가 (다른 공식 통계로 채움) ─────────────────────────────
+update public.herbs set gb_score = 5, gb_note = '경북 56.3% (1위, 2위 충북 17.4%) · 산림청 2024 임산물생산조사 (농업전망 단기임산물 자료)' where name = '대추';
+update public.herbs set gb_score = 4, gb_note = '경북이 전국 잠업(뽕나무 재배) 농가의 41.5% (2016) · 뽕나무 생산 통계가 없어 잠업 농가 비중으로 대신 봄' where name in ('상백피', '상엽');
