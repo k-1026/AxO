@@ -41,28 +41,47 @@ export const GUIDES = {
       ]
     }
   },
-  /* 팝업 (HSJ 12/2 참고 이미지 반영): 정면 외벽 + 매장 안 붙박이 칸 선반(왼쪽·오른쪽 2단) + 가운데 거울 판 + 아래 서랍장 + 앞 카운터.
-     제품은 카운터 가운데와 선반 4칸에 여러 번 합성해요. shelves: 선반 판 윗모서리 (밝은 칸 안 → 어두운 선반 판) */
+  /* 팝업 (HSJ 12/2 5차: 정면 고정 · 1층 건물 · 도로 옆 건물 줄 안에 이웃 건물과 붙어 서 있고, 도로 건너편에서 찍은 사진).
+     아래부터 길(비어 있음) → 연석 → 인도 → 건물 줄: 양옆 이웃 건물이 팝업 벽에 바로 붙어 있고, 건물 줄 위로 하늘.
+     6차: 약전골목엔 높은 건물이 없어요 → 이웃 건물도 팝업과 비슷하게 낮게. 하늘을 옅은 하늘색으로 칠해 그 자리에 건물을 그리지 않게 (6차 결과: 하늘 자리를 건물로 채움).
+     7차 (HSJ 12/2): 카운터가 팝업 밖으로 튀어나와 보임 → 매장을 깊게(천장·옆벽이 안쪽 뒷벽으로 들어감), 카운터는 안쪽에 두고 앞에 바닥이 보이게.
+     제품 판매 매장처럼 → 뒷벽에 긴 선반 2단 (상자 진열 + 제품 합성).
+     실내 구성 (HSJ 12/2 백화점 팝업 사진 참고, 글로만): 콘셉트 색 바닥 단, 뒷벽 진열장(진한 색 머리 띠·조명 선반·아래 낮은 카운터),
+     왼쪽 독립 진열 타워(조명 들어간 홈), 오른쪽 쌓은 선물 상자 탑과 둥근 받침대, 가운데 카운터.
+     8차 (HSJ 12/2 7차 결과): 모델이 가운데 카운터를 안 그리고 바닥에 제품이 놓임 → 카운터를 넓고 높게(폭 30%, 앞면 7%), 상자 탑·받침대는 오른쪽으로.
+     이웃 건물이 또 3층으로 나옴 → 이웃 칸을 벽돌·베이지 색으로 칠하고 어두운 차양 띠·지붕 끝 줄을 그려 '팝업과 같은 높이에서 끝나는 낮은 가게'로 보이게.
+     9차 (HSJ 12/2, 8차가 가장 마음에 듦): 매장 안을 더 환하게(옆벽·뒷벽·천장·바닥 칸 밝기 올림), 이웃 지붕은 팝업보다 약간 낮게(팝업 30% / 이웃 32·33%).
+     6번째 값(main·bg·liquid·cap 또는 #색)은 그 칸을 그 색으로 칠하라는 뜻이에요 (건물 색 = 콘셉트 색 계열, 5차부터).
+     제품은 카운터 가운데에만 합성해요 (HSJ 12/2 9차 결과: 선반 제품이 상자 줄 위에 떠 보임 → 선반 합성 끔, 선반은 상자로 채움).
+     spots: 제품을 더 놓을 자리 (지금은 없음). shelves: 뒷벽 선반 판 앞 모서리 (y) · 선반 사이 높이 (h) · 놓을 때 배율 (relScale). 다시 켜려면 spots 에 넣어요. */
   popup: {
-    edge: { y: 0.68, x0: 0.28, x1: 0.72 },
-    shelves: [
-      { y: 0.36, x0: 0.15, x1: 0.42 }, { y: 0.36, x0: 0.58, x1: 0.85 },
-      { y: 0.5, x0: 0.15, x1: 0.42 }, { y: 0.5, x0: 0.58, x1: 0.85 }
-    ],
+    edge: { y: 0.665, x0: 0.318, x1: 0.682 },
+    spots: [],
+    shelves: [{ y: 0.52, x0: 0.294, x1: 0.706, relScale: 0.6, h: 0.07 }, { y: 0.6, x0: 0.294, x1: 0.706, relScale: 0.6, h: 0.07 }],
     shapes: [
-      [0, 0, 1, 1, 186], // 하늘·주변 (참고 정도)
-      [0, 0.9, 1, 1, 150], // 보도
-      [0.06, 0.08, 0.94, 0.9, 172], // 팝업 정면 외벽
-      [0.14, 0.11, 0.86, 0.17, 222], // 빈 간판 띠 (브랜드 자리)
-      [0.12, 0.2, 0.88, 0.88, 196], // 열린 정면 (매장 안)
-      [0.15, 0.24, 0.42, 0.6, 222], [0.58, 0.24, 0.85, 0.6, 222], // 왼쪽·오른쪽 칸 선반 (밝은 칸 안)
-      [0.15, 0.36, 0.42, 0.372, 132], [0.58, 0.36, 0.85, 0.372, 132], // 위 선반 판
-      [0.15, 0.5, 0.42, 0.512, 132], [0.58, 0.5, 0.85, 0.512, 132], // 아래 선반 판
-      [0.15, 0.588, 0.42, 0.6, 132], [0.58, 0.588, 0.85, 0.6, 132], // 칸 선반 바닥 판
-      [0.45, 0.26, 0.55, 0.58, 236], // 가운데 거울 판 (무지)
-      [0.15, 0.6, 0.85, 0.86, 168], // 아래 서랍장
-      [0.28, 0.655, 0.72, 0.68, 238], // 카운터 윗면 (밝음)
-      [0.28, 0.68, 0.72, 0.85, 120] // 카운터 앞면 (어두움)
+      [0, 0, 1, 1, 206, "#C8D9E8"], // 하늘 (옅은 하늘색: 건물 없음)
+      [0, 0.3, 0.1, 0.77, 120, "#8A5A44"], [0.9, 0.3, 1, 0.77, 168, "#C8B89A"], // 양옆 이웃 (양끝에 좁게, 팝업과 같은 1층 높이, 팝업에 바로 붙음 · 15차)
+      [0, 0.3, 0.1, 0.31, 90], [0.9, 0.3, 1, 0.31, 100], // 이웃 지붕 끝 (그 위는 하늘)
+      [0, 0.5, 0.1, 0.53, 70], [0.9, 0.5, 1, 0.53, 70], // 이웃 가게 어두운 차양
+      [0.1, 0.3, 0.9, 0.77, 196, "main"], // 1층 팝업 건물 정면 (콘셉트 몸통 색)
+      [0.1, 0.3, 0.9, 0.32, 150, "cap"], // 지붕 끝 (진한 강조 색, 가늘게)
+      [0.136, 0.329, 0.864, 0.38, 232, "bg"], // 빈 간판 띠 (브랜드 자리)
+      [0.148, 0.4, 0.852, 0.76, 224, "main"], // 열린 정면 안: 옆벽 (안쪽으로 들어감, 환하게)
+      [0.148, 0.4, 0.852, 0.44, 242, "liquid"], // 천장 (조명 판)
+      [0.258, 0.44, 0.742, 0.64, 232, "liquid"], // 깊숙한 뒷벽 (환하게)
+      [0.282, 0.445, 0.718, 0.46, 160, "cap"], // 뒷벽 진열장 머리 띠 (진한 강조 색, 글자 없음)
+      [0.282, 0.46, 0.718, 0.52, 236], [0.282, 0.53, 0.718, 0.6, 236], // 뒷벽 진열장 조명 선반 칸 (밝음)
+      [0.282, 0.52, 0.718, 0.53, 150], [0.282, 0.6, 0.718, 0.61, 150], // 선반 판 (앞 모서리)
+      [0.282, 0.61, 0.718, 0.644, 232, "bg"], // 진열장 아래 낮은 카운터 (아래 모서리는 가운데 카운터 윗면에 가려져 짧게만 보여요)
+      [0.148, 0.644, 0.852, 0.76, 226, "main"], // 콘셉트 색 바닥 단 (환하게) (카운터 앞까지 보임)
+      [0.173, 0.48, 0.282, 0.741, 226, "bg"], [0.191, 0.52, 0.264, 0.62, 244], // 왼쪽 독립 진열 타워 · 조명 홈
+      [0.7, 0.62, 0.761, 0.741, 176, "main"], // 오른쪽 쌓은 선물 상자 탑 (차분한 콘셉트 색)
+      [0.769, 0.661, 0.837, 0.741, 230, "bg"], // 오른쪽 둥근 받침대
+      [0.318, 0.635, 0.682, 0.665, 240, "liquid"], [0.318, 0.665, 0.682, 0.735, 168, "main"], // 가운데 카운터 윗면(밝음) · 앞면 (넓고 높게, 바닥 단 위, 정면보다 뒤)
+      [0.1, 0.76, 0.9, 0.77, 200], // 문턱
+      [0, 0.77, 1, 0.845, 172], // 인도
+      [0, 0.845, 1, 0.86, 188], // 연석
+      [0, 0.86, 1, 1, 112] // 길 (비어 있음)
     ]
   }
 };
@@ -73,21 +92,29 @@ export function guideOf(kind, mode) {
   return g;
 }
 
-/** 전체 크기 회색 그림 (RGBA) */
-export function drawGuide(spec, guide) {
+/* 칸 색: 콘셉트 색(colors[key])의 색감을 쓰고 밝기만 안내 그림 밝기(t)에 맞춰요. 색이 없으면 회색. 합성은 밝기 경계만 써서 색과 상관없어요. */
+function shapeColor(t, key, colors) {
+  const hex = key && (key[0] === "#" ? (colors ? key : null) : colors && colors[key]);
+  if (!hex || !/^#[0-9A-F]{6}$/i.test(hex)) return [t, t, t];
+  const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)), l = 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2] || 1;
+  return c.map(v => Math.max(0, Math.min(255, Math.round(v * t / l))));
+}
+
+/** 전체 크기 안내 그림 (RGBA). colors 를 주면 6번째 값이 있는 칸을 콘셉트 색으로 칠해요 */
+export function drawGuide(spec, guide, colors) {
   const { width: W, height: H } = spec, data = new Uint8Array(W * H * 4);
-  for (const [x0, y0, x1, y1, t] of guide.shapes) {
-    const X0 = Math.round(x0 * W), X1 = Math.round(x1 * W), Y0 = Math.round(y0 * H), Y1 = Math.round(y1 * H);
-    for (let y = Y0; y < Y1; y++) for (let x = X0; x < X1; x++) { const i = (y * W + x) * 4; data[i] = data[i + 1] = data[i + 2] = t; data[i + 3] = 255; }
+  for (const [x0, y0, x1, y1, t, key] of guide.shapes) {
+    const X0 = Math.round(x0 * W), X1 = Math.round(x1 * W), Y0 = Math.round(y0 * H), Y1 = Math.round(y1 * H), [r, g, b] = shapeColor(t, key, colors);
+    for (let y = Y0; y < Y1; y++) for (let x = X0; x < X1; x++) { const i = (y * W + x) * 4; data[i] = r; data[i + 1] = g; data[i + 2] = b; data[i + 3] = 255; }
   }
   return { width: W, height: H, data };
 }
 
 /** 보낼 그림: 긴 변 511px 이하 PNG (입력 칸 1개 ≈ 5.37 Neurons) */
-export function guideImage(spec, guide) {
-  const full = drawGuide(spec, guide), s = CF_LIMITS.maxInputSide / Math.max(spec.width, spec.height);
+export function guideImage(spec, guide, colors) {
+  const full = drawGuide(spec, guide, colors), s = CF_LIMITS.maxInputSide / Math.max(spec.width, spec.height);
   const small = downscaleRgba(full, Math.floor(spec.width * s), Math.floor(spec.height * s));
   return { bytes: encodePng(small), mime: "image/png", name: "layout-guide.png", width: small.width, height: small.height };
 }
 
-export const GUIDE_PROMPT = "The attached image (input_image_0) is a LAYOUT GUIDE made of flat gray blocks — not a photo and not a style reference. Follow its composition exactly: the position and size of the main box or counter, and above all the straight edge where its light top area meets its darker front. Render everything with real materials, colors and textures from the description; do not reproduce the flat gray blocks, outlines or guide look.";
+export const GUIDE_PROMPT = "The attached image (input_image_0) is a LAYOUT GUIDE made of flat blocks — not a photo. Follow its composition exactly: the position and size of the main box or counter, and above all the straight edge where its light top area meets its darker front. Where blocks are tinted, keep that color family for those surfaces; gray blocks carry no color information. Render everything with real materials and textures from the description; do not reproduce the flat blocks, outlines or guide look.";

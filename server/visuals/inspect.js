@@ -35,7 +35,7 @@ export function inspectComposite({ final, background, crops, result, spec }) {
   const occ = where.occlusion;
   add("놓을 자리 = 배경의 진열면(다시 계산)", JSON.stringify(z) === JSON.stringify(result.zone) && JSON.stringify(occ) === JSON.stringify(result.occlusion ?? null),
     where.surface ? `진열면 모서리 y ${where.surface.y} · 기울기 ${where.surface.slope} (x ${where.surface.x0}~${where.surface.x1}, 점 비율 ${where.surface.coverage}, 안내 그림과 겹침 ${where.surface.guideOverlap})` : "진열면 없음 → 정해 둔 자리");
-  if (where.surface && spec.guideEdge) add("모서리 위치 = 안내 그림 근처", where.surface.guideOverlap >= 0.6, `안내 모서리 폭과 겹친 비율 ${where.surface.guideOverlap} (최소 0.6)`);
+  if (where.surface && spec.guideEdge) add("모서리 위치 = 안내 그림 근처", where.surface.guideOverlap >= (spec.guideMin ?? 0.6), `안내 모서리 폭과 겹친 비율 ${where.surface.guideOverlap} (최소 ${spec.guideMin ?? 0.6})`);
   const { placements } = result;
   add("제품 수", placements.length === crops.length && crops.length > 0, `${placements.length}개`);
   const s = placements[0]?.scale;

@@ -6,9 +6,10 @@ import { lineDesign } from "../src/core/palette.js";
 import { realHeight } from "../src/config/rules.js";
 import { samplePrompt, packagingPrompt, popupPrompt } from "../server/visuals/story-prompt.js";
 import { cutoutProducts, CutoutError } from "../server/visuals/cutout.js";
-import { normalizeCrops, specFor, pickPackagingMode } from "../server/visuals/composite.js";
+import { normalizeCrops, specFor, pickPackagingMode, findSurface, compositeProducts, spotSpecs, shelfSpecs, CLEAR, groundLineBelow, GROUND, placementZone } from "../server/visuals/composite.js";
+import { drawGuide, guideOf } from "../server/visuals/layout-guide.js";
 import { storyImages, storyPath, parseStoryPath } from "../server/visuals/story-agent.js";
-import { decodePng, decodeImage } from "../server/visuals/png.js";
+import { decodePng, decodeImage, encodePng } from "../server/visuals/png.js";
 import { CloudflareImageError } from "../server/llm/cloudflare.js";
 import planVisual from "../server/routes/plan-visual.js";
 import planGet from "../server/routes/plan-get.js";
@@ -63,21 +64,138 @@ describe("지시문: 기획안 내용만 · 원료색 · 글자 없음", () => {
     const pk = packagingPrompt({ spec: specFor("packaging", "inside"), plan: CONTENT.plan, colors: COLORS, design: CONTENT.designs[0] });
     const pp = popupPrompt({ spec: specFor("popup"), plan: CONTENT.plan, colors: COLORS, design: CONTENT.designs[1], packaging: CONTENT.designs[0].description });
     for (const t of [pk, pp]) {
-      expect(t).toMatch(/Do not draw any cosmetic products/);
+      expect(t).toMatch(t === pk ? /Do not draw any cosmetic products/ : /NO cosmetic products anywhere in the store/);
       expect(t).toMatch(/signboards/); expect(t).toMatch(/newspapers/); expect(t).toMatch(/price tags/); expect(t).toMatch(/receipts/);
       expect(t).toContain(COLORS.cap);
       expect(t).toMatch(/LAYOUT GUIDE/);
       expect(t).not.toContain(CONTENT.plan.key_claims[0]);
     }
     expect(pk).toContain(CONTENT.designs[0].description);
-    expect(pp).toContain("FRONT ELEVATION");
     expect(pp).toContain(CONTENT.designs[1].description);
     expect(pp).toContain(CONTENT.designs[0].description); // 패키징과 이어지게
-    // 참고 이미지 특징 (글로만): 패키징 선물 세트 연출 · 팝업 칸 선반·오브제·제품 여러 곳
     expect(pk).toMatch(/satin drawstring pouch/); expect(pk).toMatch(/tinted tissue paper/); expect(pk).toMatch(/described, not copied/);
-    expect(pp).toMatch(/cubby shelving/); expect(pp).toMatch(/moon jar/); expect(pp).toMatch(/CENTER of each of the four shelf boards/);
-    expect(pp).toMatch(/BOTH ENDS of the counter/);
-    expect(pp).not.toMatch(/COMPLETELY EMPTY/);
+    expect(pk).toMatch(/deeper-shade ribbon/); expect(pk).not.toMatch(/contrasting/);
+    // 15차 (HSJ 12/2): 지시문 속 숫자 없음 (크기·위치는 안내 그림에만). JSON 데이터·색 코드·입력 이미지 이름만 예외
+    const lines = pp.split("\n");
+    const body = lines.slice(0, -1).join(" ").replace(/#[0-9A-F]{6}/gi, "").replace("input_image_0", "");
+    expect(body).not.toMatch(/\d/);
+    expect(lines.at(-1)).not.toMatch(/"ml"/);
+    // 맨 앞: 팝업이 주인공, 가까이서 찍음, 화면 폭을 거의 다 채움
+    expect(pp.startsWith("A tall portrait photograph. A close-up front view of ONE single-story pop-up shop.")).toBe(true);
+    expect(pp).toMatch(/hero of the image and fills almost the entire width of the frame/); expect(pp).toMatch(/Shot from close range/);
+    // 이웃은 한 단락: 양끝 좁게, 팝업과 같은 1층 높이, 약전골목 느낌의 오래된 현대식 건물, 간판 없음, 지붕선 위는 하늘만
+    expect(pp).toMatch(/only narrow slivers of the neighboring shops peek in at the very left and right edges/);
+    expect(pp).toMatch(/SINGLE-STORY too, exactly the same height as the pop-up/); expect(pp).toMatch(/old, plain, weathered modern-era Korean shop buildings that feel like Daegu's Yakjeon-golmok/);
+    expect(pp).toMatch(/ONLY open sky: no upper floors, no buildings behind/);
+    expect(pp).not.toMatch(/herb sacks|timber post|brown brick|two-story|LOW-RISE street/);
+    // 정면 고정 · 현대식 매장 · 팝업 지붕 기와 금지
+    expect(pp).toMatch(/no three-quarter angle/); expect(pp).toMatch(/MOST IMPORTANT/); expect(pp).toMatch(/twenties and thirties/);
+    expect(pp).toMatch(/no roof tiles of any kind on top of it/); expect(pp).toMatch(/no hanok/);
+    expect(pp).toMatch(/SAME concept color family as this line's product sample, packaging and props/);
+    // 매장 안: 밝은 크림 붙박이 조명 선반, 철제 랙 금지, 제품 없이 상자·봉투·오브제
+    expect(pp).toMatch(/The interior is BRIGHT and airy/); expect(pp).toMatch(/shelves are BUILT-IN, seamless wall units with warm light strips/); expect(pp).toMatch(/no metal racks/);
+    expect(pp).toMatch(/NO cosmetic products anywhere in the store/); expect(pp).toMatch(/styled ONLY with this line's packaging and concept objects/);
+    expect(pp).toMatch(/TOP PRIORITY among the no-text rules: every box, carton and gift box/);
+    expect(pp).not.toMatch(/counter/i); expect(pp).toMatch(/The store is DEEP/);
+    expect(pp).toMatch(/No people anywhere in the image/); expect(pp).toMatch(/hang tags/); expect(pp).toMatch(/blank fascia/);
+    expect(pp).toMatch(/raised floor platform/); expect(pp).toMatch(/No screens, no monitors, no oversized product sculptures/);
+    expect(spotSpecs()).toHaveLength(0); expect(shelfSpecs()).toHaveLength(2);
+  });
+});
+
+describe("팝업 진열대 찾기·빈자리 (HSJ 12/2 4단계 결과)", () => {
+  const spec = specFor("popup");
+  const paint = (img, x0, y0, x1, y1, v) => {
+    for (let y = Math.round(y0 * img.height); y < Math.round(y1 * img.height); y++) for (let x = Math.round(x0 * img.width); x < Math.round(x1 * img.width); x++) {
+      const i = (y * img.width + x) * 4; img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = 255;
+    }
+  };
+  const box = (w, h, c) => { const d = new Uint8Array(w * h * 4); for (let i = 0; i < d.length; i += 4) { d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255; } return { width: w, height: h, data: d }; };
+  // 안내 그림의 카운터 자리 (모서리 E, 가로 X0~X1)에 맞춰 칠해요
+  const { y: E, x0: X0, x1: X1 } = spec.guideEdge, N = shelfSpecs()[0].guideEdge;
+  const groove = (img, y, v = 130) => {
+    for (let r = y; r < y + 3; r++) for (let x = Math.round(X0 * spec.width); x < Math.round(X1 * spec.width); x++) { const i = (r * spec.width + x) * 4; img.data[i] = img.data[i + 1] = img.data[i + 2] = v; }
+  };
+  it("앞 모서리가 가는 홈으로만 보이면 그 아래 판 경계가 아니라 홈 위에 세워요", () => {
+    const img = drawGuide(spec, guideOf("popup"));
+    // 4단계 1차처럼: 뒤 벽·윗면·앞면 위쪽이 모두 비슷하게 밝고 (밝기 차 없음), 앞 모서리는 3px 어두운 홈, 그 아래(74%)에 어두운 판 경계
+    paint(img, X0 - 0.1, E - 0.1, X1 + 0.1, E - 0.01, 240); // 찾는 범위 밖까지 밝은 뒤 벽
+    paint(img, X0, E - 0.01, X1, E + 0.04, 236);
+    const yLip = Math.round((E - 0.01) * spec.height) + 20;
+    groove(img, yLip);
+    const s = findSurface(img, spec);
+    expect(s.lip).toBe(true);
+    expect(Math.abs(s.y - yLip)).toBeLessThanOrEqual(2);
+    expect(findSurface(img, { ...spec, preferTop: false }).y).toBeGreaterThan(yLip + 50); // 예전 방법은 아래 판 경계를 골랐어요
+  });
+  it("눈높이 진열대(위 어두움 → 아래 밝음 윤곽)는 그 선에 세우고, 그 아래 뚜껑 이음새 홈은 고르지 않아요", () => {
+    const img = drawGuide(spec, guideOf("popup"));
+    const top = E - 0.015; // 안내 그림 카운터 윗면 시작
+    paint(img, X0, 0.6, X1, top, 145); // 카운터 뒤 어두운 배경 (안내 그림의 뒷카운터는 밝아서, 아래 선반 판부터 따로 칠해요)
+    paint(img, X0, top, X1, E + 0.09, 236); // 카운터 전체 밝게 (윗면 안 보임): 윤곽 = top
+    groove(img, Math.round(top * spec.height) + 30);
+    const s = findSurface(img, spec);
+    expect(Math.abs(s.y - Math.round(top * spec.height))).toBeLessThanOrEqual(2);
+    expect(s.lip).toBeUndefined();
+  });
+  it("팝업 안내 그림: 팝업 칸은 콘셉트 색, 도로·이웃은 회색, 진열면 높이는 색과 상관없이 같아요", () => {
+    const gray = drawGuide(spec, guideOf("popup")), tinted = drawGuide(spec, guideOf("popup"), COLORS);
+    const px = (img, x, y) => [...img.data.slice((Math.round(y * img.height) * img.width + Math.round(x * img.width)) * 4, (Math.round(y * img.height) * img.width + Math.round(x * img.width)) * 4 + 3)];
+    const [r, g, b] = px(tinted, 0.18, 0.5); // 팝업 정면 벽
+    expect(g).toBeGreaterThan(b); expect(new Set([r, g, b]).size).toBeGreaterThan(1);
+    const road = px(tinted, 0.5, 0.95); expect(new Set(road).size).toBe(1);
+    expect(findSurface(tinted, spec).y).toBe(findSurface(gray, spec).y);
+  });
+  it("카운터 윗면이 보이면 뒤 모서리가 아니라 앞 모서리에 세워요 (안내 그림 그대로)", () => {
+    const s = findSurface(drawGuide(spec, guideOf("popup")), spec);
+    expect(Math.abs(s.y - Math.round(spec.surface * spec.height))).toBeLessThanOrEqual(2);
+  });
+  it("제품 자리에 소품이 있으면 옆 빈 곳으로 옮기고, 빈 곳이 없는 선반은 건너뛰어요", () => {
+    const img = drawGuide(spec, guideOf("popup"));
+    // 카운터 가운데에 줄무늬 소품 (양옆은 비어 있음)
+    const XC = (X0 + X1) / 2;
+    for (let k = 0; k < 6; k++) paint(img, XC - 0.024 + k * 0.008, E - 0.06, XC - 0.02 + k * 0.008, E - 0.005, k % 2 ? 60 : 250); // 카운터 가운데(제품 자리)에 소품
+    const crops = [box(40, 120, [90, 160, 110]), box(60, 60, [90, 160, 110])];
+    const r = compositeProducts(img, crops, spec);
+    expect(r.clear.shift).not.toBe(0);
+    expect(r.clear.score).toBeLessThanOrEqual(CLEAR.max);
+    // 벽감 전체를 줄무늬로 덮으면 그 자리는 busy 로 멈춰요
+    const niche = shelfSpecs()[0];
+    expect(niche.relScale).toBe(0.6);
+    for (let k = 0; k * 0.004 < N.x1 - N.x0; k++) paint(img, N.x0 + k * 0.004, N.y - 0.06, N.x0 + 0.002 + k * 0.004, N.y - 0.005, k % 2 ? 60 : 250); // 선반 전체를 덮음
+    expect(() => compositeProducts(img, crops, niche)).toThrow(/빈 곳을 찾지 못했어요/);
+  });
+  it("카운터가 없어 매장 바닥 앞 모서리가 잡히면 (바로 아래 화면 폭 전체 줄) 제품을 바닥에 놓지 않고 다시 만들기로 멈춰요 (7차 결과)", () => {
+    const crops = [box(40, 120, [90, 160, 110]), box(60, 60, [90, 160, 110])];
+    const ok = drawGuide(spec, guideOf("popup"));
+    expect(groundLineBelow(ok, findSurface(ok, spec))).toBeNull(); // 안내 그림: 문턱은 카운터보다 한참 아래 (10%)
+    expect(() => compositeProducts(ok, crops, spec)).not.toThrow();
+    // 7차처럼: 가운데 카운터 없이 빈 매장 → 바닥 앞 모서리 바로 아래(1.5%)에 화면 폭 전체 인도 줄. 위쪽에서 다시 찾아도 카운터가 없어요
+    const bad = drawGuide(spec, guideOf("popup"));
+    paint(bad, 0.21, 0.44, 0.79, E, 200); // 빈 매장 안 (선반·카운터 없음)
+    paint(bad, 0.21, E, 0.79, E + 0.015, 236); // 바닥 앞쪽
+    paint(bad, 0, E + 0.015, 1, E + 0.04, 90); // 인도·연석 줄
+    const g = groundLineBelow(bad, findSurface(bad, spec));
+    expect(g.coverage).toBeGreaterThanOrEqual(GROUND.cover);
+    expect(() => compositeProducts(bad, crops, spec)).toThrow(expect.objectContaining({ code: "no_counter" }));
+    // 줄이 팝업 폭에만 있으면(문턱·카운터 아래 판) 카운터로 봐요
+    const inner = drawGuide(spec, guideOf("popup"));
+    paint(inner, 0.21, E + 0.03, 0.79, E + 0.05, 90);
+    expect(groundLineBelow(inner, findSurface(inner, spec))).toBeNull();
+    // 뒷벽 선반은 이 확인을 하지 않아요 (선반 아래엔 원래 카운터·바닥이 가까이 있어요)
+    expect(shelfSpecs().every(sp => !sp.counterCheck)).toBe(true);
+  });
+  it("모델이 매장 전체를 위로 올려 그려 카운터가 찾는 범위 위에 있으면, 바닥 모서리 대신 위쪽에서 카운터를 다시 찾아 세워요 (8차 결과)", () => {
+    const crops = [box(40, 120, [90, 160, 110]), box(60, 60, [90, 160, 110])];
+    const g = drawGuide(spec, guideOf("popup")), up = Math.round(0.07 * spec.height), W = spec.width;
+    // 그림 전체를 7% 위로 (8차: 카운터 1277 → 1143), 아래 빈 줄은 길
+    g.data.copyWithin(0, up * W * 4); paint(g, 0, 1 - 0.07, 1, 1, 112);
+    const r = compositeProducts(g, crops, spec);
+    expect(Math.abs(r.surface.y - (Math.round(E * spec.height) - up))).toBeLessThanOrEqual(2);
+    expect(r.warnings.join(" ")).toMatch(/위쪽에서 다시 찾았어요/);
+    // 검수도 같은 자리를 다시 계산해요
+    const v = placementZone(g, spec);
+    expect(v.surface.y).toBe(r.surface.y); expect(v.research.from).toBeGreaterThan(v.research.to);
   });
 });
 
@@ -92,6 +210,17 @@ describe("제품 오려 내기", () => {
       const mid = ((p.crop.height >> 1) * p.crop.width + (p.crop.width >> 1)) * 4;
       expect([...p.crop.data.slice(mid, mid + 4)]).toEqual([...c, 255]);
     });
+  });
+  it("제품 바닥의 무채색 그림자는 지우고, 색 있는 제품 픽셀은 그대로", () => {
+    const img = sampleImage();
+    const [x0, , x1, y1] = SAMPLE_RECTS[0];
+    // 첫 제품 바닥 2줄을 옅은 회색 그림자로 (바깥과 이어짐)
+    for (let y = y1 - 2; y < y1; y++) for (let x = x0; x < x1; x++) { const i = (y * img.width + x) * 4; img.data[i] = img.data[i + 1] = img.data[i + 2] = 200; }
+    const p = cutoutProducts(img, 3).parts[0], c = p.crop;
+    const at = (x, y) => c.data[(y * c.width + x) * 4 + 3];
+    const by = p.box[1] - Math.max(0, p.box[1] - 2); // 잘라 낸 그림 안 제품 시작 줄
+    expect(at(c.width >> 1, by + p.box[3] - 1)).toBe(0); // 회색 그림자 줄 → 투명
+    expect(at(c.width >> 1, by + (p.box[3] >> 1))).toBe(255); // 제품 가운데 → 그대로
   });
   it("개수가 다르면 쓰지 않아요 (CutoutError count)", () => {
     expect(() => cutoutProducts(sampleImage(), 2)).toThrow(CutoutError);
@@ -167,8 +296,8 @@ describe("/api/plan-visual 전체 흐름", { timeout: 60000 }, () => {
     expect([req.width, req.height]).toEqual([1440, 1920]);
     const pop = t.store.jobs.find(j => j.idx === 2);
     expect(pop.state).toBe("done");
-    // 선반 4칸에도 제품을 놓았어요 (카운터 + 선반 = 제품 묶음 5곳)
-    expect(pop.checks.shelves.filter(x => x.placed && x.checks)).toHaveLength(4);
+    // 14차 (HSJ 12/2): 팝업은 제품을 합성하지 않고 받은 배경 그대로
+    expect(pop.checks.products_composited).toBe(false);
     expect([r1.url, r2.url].every(u => u.includes(`-story-${pack.checks.sample}-`))).toBe(true);
     expect(t.deps.generateImage).toHaveBeenCalledTimes(3);
     expect(t.deps.editImage).not.toHaveBeenCalled();
@@ -189,6 +318,22 @@ describe("/api/plan-visual 전체 흐름", { timeout: 60000 }, () => {
     const g2 = await planGet({ plan_id: "p1" }, { token: "t", env: ENV, deps: t.deps });
     // 같은 가짜 샘플이라 오려 낸 제품 해시가 같아 표시도 같아요 → 그대로 보여요. 다른 샘플이면 숨겨지는 건 storyImages 테스트에서 확인.
     expect(g2.image_urls[0]).toMatch(/-a1\.png$/);
+  });
+
+  it("팝업은 제품을 합성하지 않고 받은 배경을 그대로 제공 (14차, HSJ 12/2)", async () => {
+    const plain = encodePng({ width: 1440, height: 1920, data: new Uint8ClampedArray(1440 * 1920 * 4).fill(230) });
+    const gen = vi.fn(async ({ width }) => width === 1024 ? { bytes: samplePng() } : width === 1920 ? { bytes: guideBackground("packaging", pickPackagingMode("p1:0")) } : { bytes: plain });
+    const t = setup({ generate: gen });
+    await t.call({ idx: 0 }); await t.call({ idx: 1 });
+    const r2 = await t.call({ idx: 2 });
+    const pop = t.store.jobs.find(j => j.idx === 2);
+    expect(pop.state).toBe("done");
+    expect(pop.checks.products_composited).toBe(false);
+    expect(r2.warnings).toEqual([]);
+    const out = decodeImage(t.store.files.get(pop.output_path));
+    expect([out.width, out.height]).toEqual([1440, 1920]);
+    expect(out.data.every(v => v === 230)).toBe(true); // 받은 배경 그대로, 제품 픽셀 없음
+    expect(gen).toHaveBeenCalledTimes(3);
   });
 
   it("제품 수가 맞지 않는 샘플은 '쓸 수 없는 이미지' (422), 자동 재시도 없음 → 다시 만들기는 새 시도", async () => {

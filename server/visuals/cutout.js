@@ -8,7 +8,7 @@
    - 제품 픽셀은 원본 그대로 복사해요 (색·모양 보정 없음). 가장자리만 배경과의 색 거리로 투명도를 부드럽게 줘요.
    - 완전 흰색 부품·완전 투명 병은 배경과 구분이 어려워서, 지시문에서 피하게 해요 (HSJ 12/2 결정). */
 
-export const CUT = { t1: 14, t2: 34, minRun: 0.08, minArea: 0.002, minWidth: 0.02, valley: 0.06, tail: 0.5 };
+export const CUT = { t1: 14, t2: 34, minRun: 0.08, minArea: 0.002, minWidth: 0.02, valley: 0.06, tail: 0.5, foot: 0.12, chroma: 10, shadeMin: 110 };
 
 export class CutoutError extends Error {
   constructor(message, code, info = {}) { super(message); this.name = "CutoutError"; this.code = code; this.info = info; }
@@ -89,15 +89,27 @@ export function cutoutProducts(img, expected) {
     throw new CutoutError("제품이 이미지 테두리에 닿아 잘렸을 수 있어요. 쓰지 않아요.", "edge", { bg: hex(bg) });
   }
 
-  // 5) 제품별 RGBA (원본 픽셀 그대로, 가장자리만 투명도)
+  // 5) 제품별 RGBA (원본 픽셀 그대로, 배경과 가까운 가장자리만 투명도)
+  //    반투명 유리 바닥의 흰 테두리·바닥 반사(4단계 결과): 바깥에서 이어지는 '배경과 가까운 색(거리 < t2)' 칸을 따라 들어가며 모두 투명도를 줘요.
+  //    제품 안쪽 픽셀(배경과 먼 색, 또는 바깥과 이어지지 않은 칸)은 그대로 255예요.
   const out = parts.map(p => {
     const x0 = Math.max(0, p.x0 - 2), y0 = Math.max(0, p.y0 - 2), x1 = Math.min(w - 1, p.x1 + 2), y1 = Math.min(h - 1, p.y1 + 2);
     const cw = x1 - x0 + 1, ch = y1 - y0 + 1, data = new Uint8Array(cw * ch * 4);
-    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-      const s = y * w + x, si = s * 4, o = ((y - y0) * cw + (x - x0)) * 4;
-      if (!inPart(s, p)) continue; // 완전 투명 (0,0,0,0)
-      const edge = (x > 0 && !inPart(s - 1, p)) || (x < w - 1 && !inPart(s + 1, p)) || (s >= w && !inPart(s - w, p)) || (s < N - w && !inPart(s + w, p));
-      const a = edge ? Math.round(255 * Math.min(1, Math.max(0, (dist(d, si, bg) - CUT.t1) / (CUT.t2 - CUT.t1)))) : 255;
+    const inside = new Uint8Array(cw * ch), soft = new Uint8Array(cw * ch), sq = [];
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (inPart(y * w + x, p)) inside[(y - y0) * cw + (x - x0)] = 1;
+    // 바닥 띠(제품 높이 아래 12%)의 무채색 칸 = 바닥 그림자 (용기는 흰색·무색이 아니게 만들어요) → 바깥과 이어지면 지워요
+    const footY = p.y1 - Math.round((p.y1 - p.y0) * CUT.foot);
+    const shade = k => { const y = y0 + ((k / cw) | 0), i = (y * w + x0 + (k % cw)) * 4, mx = Math.max(d[i], d[i + 1], d[i + 2]), mn = Math.min(d[i], d[i + 1], d[i + 2]);
+      return y >= footY && mx - mn < CUT.chroma && mn >= CUT.shadeMin; };
+    const near = k => shade(k) || dist(d, ((y0 + ((k / cw) | 0)) * w + x0 + (k % cw)) * 4, bg) < CUT.t2;
+    const nb = k => { const x = k % cw, r = []; if (x > 0) r.push(k - 1); if (x < cw - 1) r.push(k + 1); if (k >= cw) r.push(k - cw); if (k < cw * (ch - 1)) r.push(k + cw); return r; };
+    for (let k = 0; k < inside.length; k++) if (inside[k] && near(k) && (k % cw === 0 || k % cw === cw - 1 || k < cw || k >= cw * (ch - 1) || nb(k).some(j => !inside[j]))) { soft[k] = 1; sq.push(k); }
+    while (sq.length) { const k = sq.pop(); for (const j of nb(k)) if (inside[j] && !soft[j] && near(j)) { soft[j] = 1; sq.push(j); } }
+    for (let k = 0; k < inside.length; k++) {
+      if (!inside[k]) continue; // 완전 투명 (0,0,0,0)
+      const si = ((y0 + ((k / cw) | 0)) * w + x0 + (k % cw)) * 4, o = k * 4;
+      const edge = soft[k] || nb(k).some(j => !inside[j]);
+      const a = soft[k] && shade(k) ? 0 : edge ? Math.round(255 * Math.min(1, Math.max(0, (dist(d, si, bg) - CUT.t1) / (CUT.t2 - CUT.t1)))) : 255;
       if (!a) continue;
       data[o] = d[si]; data[o + 1] = d[si + 1]; data[o + 2] = d[si + 2]; data[o + 3] = a;
     }

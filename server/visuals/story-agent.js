@@ -1,7 +1,8 @@
 /* 스토리 비주얼 에이전트: 기획안 1건 → 이미지 3장 (0 제품 샘플 · 1 제품 패키징 · 2 브랜드 팝업). 설계: docs/superpowers/specs/2026-12-02-story-visual-agent-design.md
    서버가 단계·검수·종료 조건을 직접 정해요 (별도 LLM 없음).
    - 0번: Cloudflare 로 제품 샘플(흰 단색 배경) 1장 → 코드로 제품을 오려 냄 → 오려 낸 제품을 콘셉트 색 배경에 다시 놓아 저장 (Q4).
-   - 1·2번: 0번에서 오려 낸 제품 PNG를 그대로(해시 확인) 쓰고, Cloudflare 로 배경만 만든 뒤 코드로 합성·검수.
+   - 1번: 0번에서 오려 낸 제품 PNG를 그대로(해시 확인) 쓰고, Cloudflare 로 배경만 만든 뒤 코드로 합성·검수.
+   - 2번 팝업: 제품 합성 없이 배경(패키징·봉투·오브제로 꾸민 매장) 그대로 (HSJ 12/2 14차).
    - 크기: 제품끼리는 용량별 실제 높이(realHeight), 제품↔상자·카운터는 composite.js 비율.
    - 실패하면 그 자리에서 멈추고 기록해요. 자동 재시도·다른 모델로 바꾸기·유료 전환·확대 보정 없음.
    - 받은 이미지는 저장해 두고, 합성만 실패하면 다음 요청은 다시 생성하지 않고 저장한 이미지로 다시 처리해요. */
@@ -11,7 +12,7 @@ import { realHeight } from "../../src/config/rules.js";
 import { lineDesign } from "../../src/core/palette.js";
 import { samplePrompt, packagingPrompt, popupPrompt, validColors, SAMPLE_SIZE } from "./story-prompt.js";
 import { cutoutProducts, CutoutError } from "./cutout.js";
-import { KIND_SPEC, specFor, pickPackagingMode, compositeProducts, normalizeCrops, shelfSpecs, findSurface, layoutProducts, visibleBounds, applyShadows, over, CompositeError } from "./composite.js";
+import { KIND_SPEC, specFor, pickPackagingMode, compositeProducts, normalizeCrops, layoutProducts, visibleBounds, applyShadows, over, CompositeError } from "./composite.js";
 import { inspectComposite, InspectionError } from "./inspect.js";
 import { guideOf, guideImage } from "./layout-guide.js";
 import { estimateNeurons, appDailyCap, decideJob, nextAttempt, STOP_MESSAGE } from "./jobs.js";
@@ -138,7 +139,7 @@ export async function runStoryImage({ client, user, planId, version, idx, regene
   } else {
     const designs = Array.isArray(content.designs) ? content.designs : [];
     const packDesign = designs.find(d => d?.kind === "제품 패키징"), popDesign = designs.find(d => d?.kind === "오프라인 팝업 디자인");
-    const refs = idx === 0 ? [] : [guideImage(spec, guideOf(idx === 1 ? "packaging" : "popup", mode))];
+    const refs = idx === 0 ? [] : [guideImage(spec, guideOf(idx === 1 ? "packaging" : "popup", mode), idx === 2 ? colors : undefined)]; // 팝업 안내 그림은 콘셉트 색으로 칠해요 (HSJ 12/2)
     const prompt = idx === 0 ? samplePrompt({ plan: content.plan, colors })
       : idx === 1 ? packagingPrompt({ spec, plan: content.plan, colors, design: packDesign })
       : popupPrompt({ spec, plan: content.plan, colors, design: popDesign, packaging: packDesign?.description });
@@ -207,6 +208,12 @@ export async function runStoryImage({ client, user, planId, version, idx, regene
     catch (e) { if (e instanceof CompositeError) await failComposite(e); throw e; }
     png = encodePng(scene.image);
     checks = { cutouts, sample_bg: cut.bg, tag, placements: scene.placements };
+  } else if (idx === 2) {
+    /* 팝업 (HSJ 12/2 14차): 제품을 합성하지 않아요. 매장 안은 패키징 상자·봉투·콘셉트 오브제로 꾸민 배경 그대로 제공해요.
+       제품 샘플(오려 낸 제품 해시)은 같은 스토리 표시용으로만 이어 써요. */
+    tag = src.tag;
+    png = encodePng(img);
+    checks = { mode: "background", sample: tag, cutouts: src.cutouts.map(c => c.sha256), products_composited: false };
   } else {
     tag = src.tag;
     const crops = normalizeCrops(src.crops, heightsOf(products).slice(0, src.crops.length));
@@ -221,28 +228,8 @@ export async function runStoryImage({ client, user, planId, version, idx, regene
       throw e;
     }
     warnings.push(...(result.warnings || []));
-    let final = result.image;
-    const shelves = [];
-    if (idx === 2) {
-      /* 팝업: 선반 칸에도 같은 제품을 카운터와 같은 배율로 놓아요 (HSJ 12/2 참고 이미지). 칸마다 앞 결과를 배경으로 다시 합성·검수해요.
-         선반 모서리를 못 찾거나 칸에 맞지 않으면 그 칸만 건너뛰어요 (카운터는 꼭 있어야 해요). */
-      const small = crops.map(c => downscaleRgba(c, Math.max(1, Math.round(c.width * result.scale)), Math.max(1, Math.round(c.height * result.scale))));
-      shelfSpecs().forEach((sh, k) => {
-        if (!findSurface(final, sh)) { shelves.push({ shelf: k + 1, placed: false, why: "선반 모서리 없음" }); return; }
-        try {
-          const r = compositeProducts(final, small, sh);
-          const rep = inspectComposite({ final: r.image, background: final, crops: small, result: r, spec: sh });
-          if (r.scale < 1) warnings.push(`${k + 1}번 선반이 좁아 제품을 조금 더 작게 놓았어요.`);
-          final = r.image;
-          shelves.push({ shelf: k + 1, placed: true, checks: rep.checks.filter(c => !c.ok).length === 0 });
-        } catch (e) {
-          if (!(e instanceof CompositeError || e instanceof InspectionError)) throw e;
-          shelves.push({ shelf: k + 1, placed: false, why: e.message });
-        }
-      });
-    }
-    png = encodePng(final);
-    checks = { checks: report.checks, mode: spec.mode, sample: tag, cutouts: src.cutouts.map(c => c.sha256), ...(idx === 2 ? { shelves } : {}) };
+    png = encodePng(result.image);
+    checks = { checks: report.checks, mode: spec.mode, sample: tag, cutouts: src.cutouts.map(c => c.sha256) };
   }
   const path = storyPath(user.id, planId, version.version_no, idx, tag, attempt);
   await store.saveStoryImage(client, version.id, idx, path, png);
