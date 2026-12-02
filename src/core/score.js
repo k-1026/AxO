@@ -73,8 +73,9 @@ export function scoreLine(l, { season, seasons, demand = null } = {}) {
     : /향 강.*(방향|향기|꽃)/.test(st) ? ok(2, st) : /향 강.*(비린|탄|악취|불쾌)/.test(st) ? ok(1, st)
     : /향 강/.test(st) ? check(`${st} · 냄새 종류(꽃·약재·불쾌)를 공정서 원문에서 직접 확인해야 함`) : check(st || "공정서에 항목 없음 · 시향 필요");
 
-  const review = d && d.review != null ? ok(d.review, d.reviewWhy || "네이버 데이터랩") : check("아직 확인 안 함 · 기획안을 만들 때 네이버 데이터랩으로 채워요");
-  const dist = d && d.dist != null ? ok(d.dist, d.distWhy || "네이버 데이터랩") : check("아직 확인 안 함 · 기획안을 만들 때 네이버 데이터랩으로 채워요");
+  const noDemand = (d && d.missingWhy) || "아직 확인 안 함 · 기획안을 만들 때 네이버 데이터랩으로 채워요";
+  const review = d && d.review != null ? ok(d.review, d.reviewWhy || "네이버 데이터랩") : check(noDemand);
+  const dist = d && d.dist != null ? ok(d.dist, d.distWhy || "네이버 데이터랩") : check(noDemand);
 
   const by = { climate, review, dist, market, gb, price, func, scent };
   const items = CRITERIA.map(c => ({ ...c, ...by[c.key] }));

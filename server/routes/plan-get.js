@@ -26,7 +26,8 @@ export function publicContent(c) {
     designs: Array.isArray(c?.designs) ? c.designs.map(d => pick(d, ["kind", "title", "description"])) : [],
     /* 리서치 에이전트가 찾은 자료 (출처 링크 포함) */
     ...(c?.research && Array.isArray(c.research.findings) ? { research: { findings: c.research.findings.map(f => pick(f, ["topic", "fact", "tier", "sources"])), missing: c.research.missing || [], searchedAt: c.research.searchedAt } } : {}),
-    /* 수요 자료 (네이버 데이터랩) */
+    /* 수요 자료 (네이버 데이터랩). 못 받았으면 그 이유 */
+    ...(typeof c?.demandNote === "string" && c.demandNote ? { demandNote: c.demandNote } : {}),
     ...(c?.demand?.interest ? { demand: { interest: pick(c.demand.interest, ["score", "why"]), season: c.demand.season ? pick(c.demand.season, ["score", "why"]) : null, confirmed: !!c.demand.confirmed, checkedAt: c.demand.checkedAt } } : {}),
     /* 챗봇 방향 수정의 출시 방향·변경 이유 (MEJ 2026-11-30) */
     ...(c?.redesign && typeof c.redesign === "object" ? { redesign: pick(c.redesign, ["direction", "customer", "items", "numbers"]) } : {})

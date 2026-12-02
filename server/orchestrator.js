@@ -55,15 +55,19 @@ export async function runPlanPipeline({ data, season, herb, purpose, products, g
   }
 
   /* 수요: 네이버 데이터랩으로 이 원료를 화장품으로 찾는지, 이 계절에 이 고민을 더 찾는지 (키가 없으면 건너뜀). 실패해도 기획안은 계속 */
-  let demandData = null;
-  if (demand) {
+  let demandData = null, demandNote = "";
+  if (!demand) {
+    demandNote = "서버에서 네이버 키를 찾지 못했어요 (Vercel 환경 변수 Naver_client_ID · Naver_client_secrete 확인 후 Redeploy)";
+    step("수요", false, demandNote);
+  } else {
     try {
       demandData = await demand({ herb, purpose, season, now: t });
       step("수요", true, `네이버 데이터랩: 원료 관심도 ${demandData.interest.score}점${demandData.season ? ` · 계절 관심도 ${demandData.season.score}점` : ""}`);
     } catch (e) {
       const why = String(e?.message || e || "").slice(0, 120);
       console.warn("[demand] 네이버 데이터랩 실패:", why);
-      step("수요", false, `네이버 데이터랩을 받지 못했어요.${why ? ` (원인: ${why})` : ""}`);
+      demandNote = `네이버 데이터랩 조회 실패${why ? ` (원인: ${why})` : ""}${/40[13]/.test(why) ? " · 개발자센터 애플리케이션에서 '데이터랩(검색어트렌드)' API 선택·키 확인 필요" : ""}`;
+      step("수요", false, demandNote);
     }
   }
 
@@ -80,7 +84,7 @@ export async function runPlanPipeline({ data, season, herb, purpose, products, g
     candidate: { name: l.name, lineup: l.lineup, extras: l.extras, selected: l.selected, functional: l.functional, mid: cand.mid, evid: cand.evid },
     plan, designs: [], scenarios: [], palette: latestPalette(data, season), review: { approved: false, issues: [], rounds: 0 },
     ...(research ? { research } : {}),
-    ...(demandData ? { demand: demandData } : {})
+    ...(demandData ? { demand: demandData } : { demandNote })
   };
 
   /* 디자인은 기획안만 있으면 만들 수 있어서 검증과 동시에 시작해요 (11/27 회의: 순서가 꼭 필요 없는 호출은 병렬로).
