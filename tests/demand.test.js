@@ -1,6 +1,6 @@
 /* 수요 자료: 네이버 데이터랩 (MEJ 2026-12-02) */
 import { describe, it, expect, vi } from "vitest";
-import { naverKeys, fetchDemand, interestScore, seasonScore, lastYear, DATALAB_URL } from "../server/demand/naver-datalab.js";
+import { naverKeys, fetchDemand, interestScore, seasonScore, lastYear, DATALAB_URL, DATALAB_HUB_URL } from "../server/demand/naver-datalab.js";
 import { runPlanPipeline } from "../server/orchestrator.js";
 import { publicContent } from "../server/routes/plan-get.js";
 import * as fallback from "../src/data/fallback.js";
@@ -40,11 +40,21 @@ describe("fetchDemand", () => {
     });
     const d = await fetchDemand({ herb: "산약", purpose: "보습", season: "겨울", keys: { id: "i", secret: "s" }, fetchImpl: f, now: Date.parse("2026-12-02") });
     expect(f).toHaveBeenCalledTimes(2);
-    expect(f.mock.calls[0][0]).toBe(DATALAB_URL);
-    expect(f.mock.calls[0][1].headers["X-Naver-Client-Id"]).toBe("i");
+    expect(f.mock.calls[0][0]).toBe(DATALAB_HUB_URL);
+    expect(f.mock.calls[0][1].headers["X-NCP-APIGW-API-KEY-ID"]).toBe("i");
+    expect(f.mock.calls[0][1].headers["X-NCP-APIGW-API-KEY"]).toBe("s");
     expect(JSON.parse(f.mock.calls[0][1].body).keywordGroups[0].keywords).toContain("참마화장품");
     expect(d.interest.score).toBe(4); // 10/40 = 25%
     expect(d.confirmed).toBe(true);
+  });
+  it("API HUB 인증이 안 되면 예전 개발자센터 주소로 다시 불러요", async () => {
+    const f = vi.fn(async (u, o) => u === DATALAB_HUB_URL
+      ? { ok: false, status: 401, json: async () => ({}) }
+      : { ok: true, status: 200, json: async () => ({ results: JSON.parse(o.body).keywordGroups.map(g => ({ title: g.groupName, data: months([10, 10, 10]) })) }) });
+    const d = await fetchDemand({ herb: "산약", purpose: "보습", season: "겨울", keys: { id: "i", secret: "s" }, fetchImpl: f, now: Date.parse("2026-12-02") });
+    expect(f.mock.calls[1][0]).toBe(DATALAB_URL);
+    expect(f.mock.calls[1][1].headers["X-Naver-Client-Id"]).toBe("i");
+    expect(d.interest.score).toBeGreaterThan(0);
   });
   it("데이터랩 오류는 원인과 함께 던져요", async () => {
     const f = async () => ({ ok: false, status: 401, json: async () => ({ errorMessage: "Authentication failed" }) });

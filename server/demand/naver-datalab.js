@@ -6,6 +6,8 @@
    2) 계절 관심도: 목적 키워드(예: 보습크림·수분크림)의 최근 12개월 중 이 계절 평균 ÷ 12개월 평균 */
 
 export const DATALAB_URL = "https://openapi.naver.com/v1/datalab/search";
+/* 2026년부터 새 키는 네이버 클라우드 'NAVER API HUB'에서 발급돼요. 주소·헤더 이름이 달라서 이쪽을 먼저 부르고, 인증이 안 되면 예전 개발자센터 주소로 다시 불러요 */
+export const DATALAB_HUB_URL = "https://naverapihub.apigw.ntruss.com/search-trend/v1/search";
 
 /** Vercel 에 넣은 이름이 조금 달라도 읽어요 (Naver_client_ID · Naver_client_secrete 포함) */
 export function naverKeys(env = {}) {
@@ -39,15 +41,28 @@ export function lastYear(now) {
   return { startDate: ymd(start), endDate: ymd(end) };
 }
 
+const ENDPOINTS = [
+  { name: "API HUB", url: DATALAB_HUB_URL, headers: k => ({ "X-NCP-APIGW-API-KEY-ID": k.id, "X-NCP-APIGW-API-KEY": k.secret }) },
+  { name: "개발자센터", url: DATALAB_URL, headers: k => ({ "X-Naver-Client-Id": k.id, "X-Naver-Client-Secret": k.secret }) }
+];
 async function datalab(body, keys, fetchImpl) {
-  const res = await fetchImpl(DATALAB_URL, {
-    method: "POST",
-    headers: { "X-Naver-Client-Id": keys.id, "X-Naver-Client-Secret": keys.secret, "Content-Type": "application/json" },
-    body: JSON.stringify(body), signal: AbortSignal.timeout(15000)
-  });
-  const json = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(`네이버 데이터랩 ${res.status}${json?.errorMessage ? ` · ${json.errorMessage}` : ""}`);
-  return json;
+  const errors = [];
+  for (const ep of ENDPOINTS) {
+    let res, json;
+    try {
+      res = await fetchImpl(ep.url, {
+        method: "POST",
+        headers: { ...ep.headers(keys), "Content-Type": "application/json" },
+        body: JSON.stringify(body), signal: AbortSignal.timeout(15000)
+      });
+      json = await res.json().catch(() => ({}));
+    } catch (e) { errors.push(`${ep.name} 연결 실패 (${e?.message || e})`); continue; }
+    if (res.ok) return json;
+    const msg = `${ep.name} ${res.status}${json?.errorMessage || json?.error?.message ? ` · ${json.errorMessage || json.error.message}` : ""}`;
+    errors.push(msg);
+    if (![401, 403, 404].includes(res.status)) break; // 키 문제가 아닌 오류(한도 초과 등)는 다른 주소로 넘어가지 않아요
+  }
+  throw new Error(`네이버 데이터랩 ${errors.join(" / ")}`);
 }
 
 /** 원료 관심도: 어성초(어성초면 쑥)와 비교한 화장품 검색 관심도 → 1~5점 */
