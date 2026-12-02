@@ -2,7 +2,8 @@
    8개 세부 기준을 모두 1~5점 다섯 단계로 매겨요. 기준표: 재설계안 '원료 점수 기준 한눈에'.
    원칙: 자료가 있어야 점수가 있다. 자료가 없으면 '확인 필요', 질문이 성립하지 않으면 '해당 없음' → 둘 다 총점에서 그 비중을 빼요.
    DOM 없이 계산만 해서 화면(출시 기획실 순서·마이 기획실 점수)과 서버가 같이 써요. */
-import { MARKET, PRICE, NO_RIVAL } from "../config/market-evidence.js";
+import { PRICE } from "../config/market-evidence.js";
+import { MARKET, MARKET_DATE } from "../config/market-ingredient.js";
 import { COMPETITORS } from "../config/competitors.js";
 import { esc } from "../utils/text.js";
 
@@ -17,9 +18,9 @@ export const CRITERIA = [
     levels: ["평소의 1.2배 이상", "1.1~1.2배", "0.95~1.1배 (평소와 비슷)", "0.85~0.95배", "0.85배 미만"], source: "네이버 데이터랩 검색어 트렌드 (목적 키워드, 최근 12개월)" },
   { key: "dist", group: "시장 필요도", label: "이 원료를 화장품으로 찾는 사람이 있나", weight: 10,
     levels: ["어성초의 50% 이상", "20~50%", "5~20%", "1~5%", "1% 미만 (거의 안 찾음)"], source: "네이버 데이터랩 검색어 트렌드 ('원료 화장품·크림·토너·세럼', 어성초와 비교)" },
-  { key: "market", group: "경쟁 우위", label: "이 원료를 내세운 제품이 판매 상위권을 얼마나 차지했나", weight: 30,
-    levels: ["원료명 제품 0개 + 수요 확인됨", "원료명 제품 0개(수요 확인 전) 또는 상위권 밖에만 있음", "상위권 1~2개, 또는 한방 브랜드 제품이 상위권 밖", "상위권 3~4개, 또는 한방 브랜드 제품이 상위권 안", "5개 이상, 또는 리뷰가 아주 많은 대표 제품"],
-    source: "팀 올리브영 판매순 조사(10개, 11.04) · 화해 검색(38개, 12.01)" },
+  { key: "market", group: "경쟁 우위", label: "이 원료가 들어간 제품이 시장에 얼마나 많나", weight: 30,
+    levels: ["50개 미만 + 수요 확인됨", "50~299개 (50개 미만이어도 수요 확인 전이면 여기)", "300~999개", "1,000~4,999개", "5,000개 이상"],
+    source: "화해 검색 · 원료의 공식 성분 이름(예: 참당귀뿌리추출물)이 전성분에 들어간 제품 수 (바디·헤어 제품 포함, 12.02)" },
   { key: "gb", group: "대구·경북 산지", label: "경북에서 얼마나 생산되나", weight: 15,
     levels: ["경북 50% 이상", "30~50%", "10~30%", "5~10%", "5% 미만"],
     source: "농식품부 특용작물 생산실적·인삼 통계자료집·산림청 임산물생산조사 (2024)" },
@@ -51,7 +52,9 @@ export function scoreLine(l, { season, seasons, demand = null } = {}) {
     : check("계절 기후 표 확인 필요");
 
   const m = MARKET[herb];
-  let market = m ? ok(m.score, `${m.note} (${m.src === "team" ? "팀 올리브영 조사" : "화해 검색"} ${m.date})`) : check("아직 확인 안 함 · 화해·올리브영에서 원료명 제품을 직접 확인해야 함");
+  let market = !m ? check("아직 확인 안 함 · 화해에서 이 원료의 성분 이름으로 직접 확인해야 함")
+    : m.status === "check" ? check(`아직 확인 안 함 · ${m.note}`)
+    : ok(m.score, `${m.note} (화해 검색 ${MARKET_DATE})`);
   const demandOk = !!(d && d.confirmed);
   if (market.score === 5 && !demandOk) market = { ...market, score: 4, why: market.why + " → 수요 확인 전이라 4점까지만" };
 
@@ -60,9 +63,8 @@ export function scoreLine(l, { season, seasons, demand = null } = {}) {
     : l.gb && /통계 없음/.test(String(l.gb[1])) && !/^확인 필요/.test(String(l.gb[1])) ? none(l.gb[1]) : check((l.gb && l.gb[1]) || "아직 확인 안 함");
 
   const p = PRICE[herb];
-  const price = NO_RIVAL.includes(herb) ? na("경쟁 제품이 없어 비교할 수 없음 (팀 올리브영 조사)")
-    : p ? ok(band(p[0] / p[1], [[1.5, 5], [1.1, 4], [0.9, 3], [0.67, 2]]), `경쟁 ${p[2]} ml당 ${p[0]}원 ÷ 우리 ${p[1]}원 = ${(p[0] / p[1]).toFixed(2)}배`)
-    : check("아직 확인 안 함 · 경쟁 제품 정가와 용량을 직접 확인해야 함");
+  const price = p ? ok(band(p[0] / p[1], [[1.5, 5], [1.1, 4], [0.9, 3], [0.67, 2]]), `경쟁 ${p[2]} ml당 ${p[0]}원 ÷ 우리 ${p[1]}원 = ${(p[0] / p[1]).toFixed(2)}배`)
+    : check("아직 확인 안 함 · 올리브영에서 같은 종류(토너·세럼·크림) 경쟁 제품의 정가와 용량을 직접 확인해야 함");
 
   const func = l.purpose === "미백(톤)"
     ? (herb === "감초" ? ok(3, "미백 기능성 보고형 · 유용성감초추출물이 고시 원료 (식약처 고시 원문 확인 필요)") : ok(2, "미백 기능성 보고형 · 고시 성분을 따로 넣어야 함"))

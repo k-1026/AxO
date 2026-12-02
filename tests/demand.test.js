@@ -82,7 +82,8 @@ describe("기획안에 연결", () => {
     const l = buildCandidates(fallback, "겨울").find(x => x.herb === "당귀" && x.purpose === "영양");
     const sc = scoreLine(l, { season: "겨울", seasons: fallback.SEASONS, demand: { 당귀: { dist: 4, distWhy: "관심도", review: 5, reviewWhy: "계절", confirmed: true } } });
     const it = k => sc.items.find(i => i.key === k);
-    expect([it("dist").score, it("review").score, it("market").score]).toEqual([4, 5, 5]);
+    expect([it("dist").score, it("review").score]).toEqual([4, 5]);
+    expect(it("market").why).not.toMatch(/4점까지만/);
     expect(sc.needDemand).toBe(false);
   });
 });
