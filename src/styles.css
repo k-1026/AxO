@@ -14,7 +14,7 @@ body[data-season="봄"] { --accent: #B4405F; --accent-soft: #F8E3E6; --hero1: #F
 body[data-season="여름"] { --accent: #2E7672; --accent-soft: #E1F0EC; --hero1: #E9F1EA; }
 body[data-season="가을"] { --accent: #A65A1E; --accent-soft: #F6E5D2; --hero1: #F6E9D8; }
 body[data-season="겨울"] { --accent: #3D5C8A; --accent-soft: #E3E9F2; --hero1: #EAEDF0; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #FBF6EC; } }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #FFFFFF; } }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 15px; line-height: 1.6; }
 h1, h2, h3, p { margin: 0; }
@@ -328,3 +328,57 @@ dl.kw dt { color: var(--muted); font-weight: 700; } dl.kw dd { margin: 0; displa
 @media (max-width: 600px) { .trend-plan.trend-plan-out { margin-left: 38px; max-width: calc(100% - 38px); } }
 /* 자료 상태 표시(예: 기후 자료 기반 가설)는 [근거 보기] 안에서만 */
 .trend-details .trend-status { display: inline-block; margin: 6px 0 2px; }
+
+/* ════════ 스크롤 움직임 · 애플식 정리 (MEJ 2026-12-02, docs/design/HerbHub-디자인-움직임-가이드.md) ════════ */
+/* ① 떠오르며 나타나기: 투명 + 30px 아래 → 제자리, 0.6초, 같은 줄은 0.08초씩 차례로 */
+.motion .rv { opacity: 0; transform: translateY(30px); transition: opacity .6s cubic-bezier(0, 0, .5, 1), transform .6s cubic-bezier(0, 0, .5, 1); transition-delay: calc(var(--i, 0) * 80ms); }
+.motion .rv.is-in { opacity: 1; transform: none; }
+/* ② 작아지는 제목: 왼쪽 위(출시 기획실) · 가운데 위(첫 화면)를 기준으로 줄어요 */
+#title { transform-origin: left top; will-change: transform, opacity; }
+.home-oval { transform-origin: center top; will-change: transform, opacity; }
+/* ③ 제품 이미지 천천히 따라오기 */
+.motion .my-product .visual > .tile { transform: translateY(var(--py, 0)); transition: transform .1s linear; }
+/* ④ 점수 막대는 점수표가 보일 때 차올라요 */
+.motion .ev-chart:not(.is-in) .ev-fill { animation-play-state: paused; }
+/* ⑤ 정리: 넓은 여백 · 큰 제목 · 바탕 번갈아 · 선 대신 바탕색 */
+.hero { border-bottom: 0; }
+.hero h1 { font-size: clamp(2rem, 4.2vw, 3rem); font-weight: 800; letter-spacing: -.02em; }
+.hero-info { background: var(--surface); }
+.view-launch .main { padding-top: 56px; padding-bottom: 96px; }
+.home-hero { padding-top: 72px; padding-bottom: 48px; }
+.home-copy { font-size: 1.1rem; }
+.home-steps { gap: 18px; margin-bottom: 120px; }
+.home-steps li { border: 0; border-radius: 24px; background: var(--surface); padding: 26px 26px; }
+#results .card { border-radius: 22px; }
+.my-sec { margin-top: 40px; }
+.btn-line, .btn-solid { transition: background-color .24s cubic-bezier(.4, 0, .6, 1), color .24s cubic-bezier(.4, 0, .6, 1), border-color .24s cubic-bezier(.4, 0, .6, 1); }
+/* 인쇄(PDF)·동작 줄이기: 움직임 없이 모두 보이게 */
+@media print { .motion .rv { opacity: 1 !important; transform: none !important; } #title, .home-oval { transform: none !important; opacity: 1 !important; } }
+@media (prefers-reduced-motion: reduce) { .motion .rv { opacity: 1; transform: none; transition: none; } }
+
+/* ════════ 세련된 바탕 (MEJ 2026-12-02): 여백·선 없는 카드·부드러운 움직임은 가져오되, 색은 HerbHub 것(아이보리·크림·계절색) ════════ */
+:root {
+  --bg: #FFFDF8; --surface: #FFFFFF; --alt: #F8F1E6; --ink: #33221E; --muted: #7D6A62; --line: #EFE5D6;
+}
+html, body { font-size: 16px; -webkit-font-smoothing: antialiased; }
+/* 메뉴줄: 반투명 아이보리 + 흐림, 굵은 색 선 대신 옅은 선 */
+.topbar { background: rgba(255, 253, 248, .8); backdrop-filter: saturate(160%) blur(18px); -webkit-backdrop-filter: saturate(160%) blur(18px); border-bottom: 1px solid var(--line); }
+.menu button { font-size: 1rem; }
+/* 출시 기획실: 계절 띠는 계절색이 아주 옅게 번지는 바탕, 후보 카드는 크림 띠 위 흰 카드 */
+.hero { background: radial-gradient(120% 140% at 50% 0%, var(--hero1) 0%, var(--bg) 70%); }
+.hero-info { background: var(--bg); }
+.view-launch .main { background: var(--alt); max-width: none; padding-left: max(24px, calc((100vw - 1232px) / 2)); padding-right: max(24px, calc((100vw - 1232px) / 2)); }
+.season { background: #fff; border-color: transparent; box-shadow: 0 1px 3px rgba(80, 40, 20, .08); transition: background .3s, color .3s, box-shadow .3s; }
+.season:hover { box-shadow: 0 4px 14px rgba(80, 40, 20, .10); }
+.card { border: 0; border-radius: 22px; background: #fff; box-shadow: 0 1px 2px rgba(80, 40, 20, .05); transition: transform .3s cubic-bezier(0, 0, .5, 1), box-shadow .3s cubic-bezier(0, 0, .5, 1); }
+.card:hover { transform: translateY(-3px); box-shadow: 0 12px 30px rgba(80, 40, 20, .09); }
+.trend-bubble { border-color: transparent; background: var(--alt); }
+.trend-plan { background: var(--accent-soft); }
+/* 첫 화면: 아이보리 바탕 + 계절색이 아주 옅게 번진 위쪽, 단계 카드는 크림 */
+.view-home { background: radial-gradient(90% 60% at 50% 0%, var(--accent-soft) 0%, var(--bg) 65%); }
+.home-steps li { background: var(--alt); }
+/* 요금제·마이 기획실: 카드는 크림 바탕, 선 없음 */
+.plan { background: var(--alt); }
+.ev-chart { border: 0; background: var(--alt); border-radius: 22px; padding: 22px 24px; }
+.ev-why-list { background: #fff; border-color: transparent; }
+.btn-line { border-color: var(--line); background: #fff; }
