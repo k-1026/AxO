@@ -1,14 +1,14 @@
 # 출시 기획 에이전트 Implementation Plan
 
-> **2026-11-24 변경:** 이미지 생성도 OpenAI 대신 **Gemini 이미지 모델**로 바꿨어요(글·이미지 모두 `GEMINI_API_KEY` 하나). `server/llm/openai.js`는 지웠고 `editImage`는 `server/llm/gemini.js`에 있어요. Gemini 이미지 모델은 무료 플랜 한도가 0이라, Google AI Studio에서 결제(Billing)를 켜야 이미지가 만들어져요.
+> **2026-12-02 변경 (HSJ):** 이미지 생성 기능(Gemini 이미지 모델 `editImage`, 용기 샘플 사진 참고, `/api/plan-image`, 이미지 다시 만들기 횟수)과 제품 샘플 색 입히기는 모두 지웠어요. 기획안 1건마다 **제품 샘플 → 제품 패키징 → 브랜드 팝업** 이미지 3장을 하나의 이야기로 만드는 새 디자인 에이전트(Cloudflare Workers AI)를 따로 만들 예정이에요. 이 문서에서 이미지 생성 부분은 지운 기능이라 정리했고, 나머지는 기획 에이전트 기록으로 남겨 둬요. 저장된 예전 이미지를 읽는 `plan_images` 표·`plan-images` 저장소는 그대로 있어요.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** 후보 하나로 기획안 + 광고·마케팅 시나리오 3개(대표 이미지 포함)를 만들어 버전으로 저장하고, 마이 기획실에서 챗봇 미리보기 → 적용으로 새 버전을 만든다.
+**Goal:** 후보 하나로 기획안 + 광고·마케팅 시나리오(지금은 디자인 설명)를 만들어 버전으로 저장하고, 마이 기획실에서 챗봇 미리보기 → 적용으로 새 버전을 만든다.
 
 **Architecture:** 지금 Vite+JS 사이트에 서버 모듈(`server/agents/*`, `server/orchestrator.js`)과 Vercel 함수(`api/*`)를 더한다. 에이전트마다 코드 확인과 AI 일을 나누고, 총괄이 차례로 부른다. AI 호출은 `server/llm/`에만 두고 테스트에서는 가짜 함수로 바꿔 끼운다.
 
-**Tech Stack:** Vite 5, 순수 JavaScript(ESM), Vercel 서버 함수(Node), Supabase(Postgres·Auth·Storage, `@supabase/supabase-js` v2), Gemini REST(글·이미지), Vitest(테스트).
+**Tech Stack:** Vite 5, 순수 JavaScript(ESM), Vercel 서버 함수(Node), Supabase(Postgres·Auth·Storage, `@supabase/supabase-js` v2), Gemini REST(글), Vitest(테스트).
 
 **Spec:** `docs/superpowers/specs/2026-11-23-launch-agents-design.md`
 
@@ -20,14 +20,12 @@
 - 점수·가격·용량·라인 구성 숫자는 코드 값만 쓴다. AI 결과에는 코드가 숫자를 붙인다.
 - API 키(`GEMINI_API_KEY`)는 서버에서만 읽는다. `VITE_` 접두어 금지.
 - 서비스 키 쓰지 않음. 서버는 사용자 토큰으로 Supabase를 불러 RLS가 그대로 적용되게 한다.
-- 모델 ID는 `server/llm/gemini.js`에만. 환경변수 `GEMINI_MODEL`, `GEMINI_IMAGE_MODEL`로 바꿀 수 있다.
-- 요금제 횟수는 `server/limits.js`에만: 무료 평생 1건, 건당 이용권 1장당 1건, 월 구독 달마다 20건, 기획안 1건당 수정 5회, 이미지 다시 만들기 1건당 6회.
-- 용기 샘플: `public/IMAGE/LOGO/cheonghyang-logo-02/application-examples/{toner,serum,cream,lotion-pump,mist}.png`. 이미지에는 로고·글자를 넣지 않는다.
+- 모델 ID는 `server/llm/gemini.js`에만. 환경변수 `GEMINI_MODEL`로 바꿀 수 있다.
+- 요금제 횟수는 `server/limits.js`에만: 무료 평생 1건, 건당 이용권 1장당 1건, 월 구독 달마다 20건, 기획안 1건당 수정 5회.
 - `vercel.json` `maxDuration` 300. Gemini 한 번 호출 제한 60초.
 
 ## Review Focus
 
-- 이미지 3장이 동시에 끝날 때 서로의 결과를 덮어쓰지 않아야 한다 → 이미지 경로를 버전 JSON이 아니라 행 단위 표 `plan_images`에 저장한다(설계 9절에서 바꾼 점). Task 7 테스트로 고정.
 - [기획안 만들기]를 두 번 누르거나 두 탭에서 동시에 눌러도 횟수가 한도를 넘지 않아야 한다 → 버튼 잠금 + 서버의 횟수 확인. Task 8 테스트.
 - AI가 형식이 틀린 JSON을 주거나 시간이 넘으면 아무것도 저장하지 않고 502/504로 끝나야 한다. Task 6·8 테스트.
 - 로그인 토큰이 만료된 상태로 누르면 401과 로그인 창이 떠야 한다. Task 8 테스트, Task 9 화면 확인.
@@ -82,28 +80,23 @@
 - [ ] **Step 4:** `npm test` PASS, `npm run dev` 화면 그대로.
 - [ ] **Step 5:** 커밋 `[HSJ] 서버용 데이터 읽기(server/data.js) 추가`
 
-### Task 3: AI 호출 (Gemini JSON, Gemini 이미지)
+### Task 3: AI 호출 (Gemini JSON)
 
-> **2026-11-24 변경:** 이미지 생성도 OpenAI 대신 **Gemini 이미지 모델**로 바꿨어요(글·이미지 모두 `GEMINI_API_KEY` 하나). `server/llm/openai.js`는 지웠고 `editImage`는 `server/llm/gemini.js`에 있어요. Gemini 이미지 모델은 무료 플랜 한도가 0이라, Google AI Studio에서 결제(Billing)를 켜야 이미지가 만들어져요.
-
-아래는 처음 구현할 때(OpenAI 이미지)의 계획이에요. 지금 코드는 위 변경을 따라요.
+> (이미지 호출 부분은 2026-12-02에 지웠어요. 맨 위 변경 메모 참고)
 
 **Files:**
-- Create: `server/llm/openai.js`, `tests/llm.test.js`
+- Create: `tests/llm.test.js`
 - Modify: `server/gemini.js` → `server/llm/gemini.js`로 옮기고 import 경로 수정(`api/chat.js`, `vite.config.js`)
 
 **Interfaces:**
 - Produces:
-  - `class LlmError extends Error { status }` (gemini.js에서 export, openai.js도 사용)
+  - `class LlmError extends Error { status }` (gemini.js에서 export)
   - `generateJson(prompt, schema, {apiKey, model}?) => Promise<object>` — `generationConfig: {responseMimeType: "application/json", responseSchema, temperature: 0.4, thinkingConfig: {thinkingLevel: "low"}}`, 503이면 기존처럼 한 번 재시도 후 FALLBACK 모델, 한 번 호출 60초. 실패 시 `LlmError`(연결 502, 시간초과 504, 해석 실패 502).
   - 타입 이름: `GenerateJson = (prompt, schema) => Promise<object>` (JSDoc).
-  - `editImage({prompt, images: {name, bytes: Uint8Array}[], size?: "1024x1024"}, {apiKey, model}?) => Promise<Uint8Array>` — `POST https://api.openai.com/v1/images/edits`, multipart `image[]` 반복, `model`, `prompt`, `size`, `n=1`. 응답 `data[0].b64_json` 디코드. `response_format`은 보내지 않는다. 120초 제한.
-  - 타입 이름: `EditImage`.
-  - 기본 이미지 모델 ID: 구현할 때 https://developers.openai.com/api/docs/guides/image-generation 에서 편집을 지원하는 현재 gpt-image 모델을 확인해 상수 `DEFAULT_IMAGE_MODEL`로 적는다.
 
-- [ ] **Step 1: 실패하는 테스트** (`globalThis.fetch`를 vi.fn으로 바꿈): Gemini 응답 `candidates[0].content.parts[0].text = '{"a":1}'` → `{a:1}`; 텍스트가 JSON이 아니면 `LlmError`; 키 없으면 `LlmError`. OpenAI: `b64_json` → 바이트 길이 일치; 요청 body가 `FormData`이고 `image[]` 두 개; HTTP 400 → `LlmError`(메시지에 상태 포함).
+- [ ] **Step 1: 실패하는 테스트** (`globalThis.fetch`를 vi.fn으로 바꿈): Gemini 응답 `candidates[0].content.parts[0].text = '{"a":1}'` → `{a:1}`; 텍스트가 JSON이 아니면 `LlmError`; 키 없으면 `LlmError`.
 - [ ] **Step 2:** FAIL 확인 → **Step 3:** 구현 → **Step 4:** PASS, 채팅이 개발 서버에서 여전히 답하는지 확인.
-- [ ] **Step 5:** `.env.example`에 `OPENAI_API_KEY`, `OPENAI_IMAGE_MODEL`(선택) 설명 추가. 커밋 `[HSJ] Gemini JSON 응답·OpenAI 이미지 편집 호출 추가`
+- [ ] **Step 5:** 커밋 `[HSJ] Gemini JSON 응답 호출 추가`
 
 ### Task 4: 검증 에이전트 (코드 규칙 + AI 검토)
 
@@ -152,8 +145,7 @@
   - writer: `PLAN_SCHEMA {concept_name, concept, target, key_claims: STRINGS, product_roles: [{name, role}], cautions: STRINGS}`, `buildPlanPrompt(cand, season, data, notes, revise?: {previous, issues})`, `assemblePlan(raw, cand, notes) => Plan`.
     - `Plan = {concept_name, concept, target, key_claims[3], products: [{type, name, ml|null, price|null, role, status: "1차"|"준비 중"}], notes, cautions, review_notes: []}` — products의 type·name·ml·price는 **cand.lineup(+extra)에서 코드가 채우고**, role만 AI 값(이름이 맞는 것). extra는 `status: "준비 중"`, ml·price null.
     - 형식이 틀리면 `PlanFormatError`.
-  - designer: `SCENARIO_SCHEMA {scenarios: [{title, concept, target, channel, cuts: [{scene, copy}], image_prompt}]}`, `buildScenarioPrompt(plan, cand, season, data, palette)`, `assembleScenarios(raw) => {scenarios: Scenario[], notes: string[]}` — 정확히 3개(넘치면 자르고 모자라면 `PlanFormatError`), cuts 3~4개, 각 copy·scene에 `stripBanned` 적용하고 뺀 게 있으면 notes에 남김.
-  - designer: `buildImagePrompt(scenario, cand, data, palette) => string` — 장면 + "용기에 로고·글자·브랜드명 없음" + 원료 색(`DESIGN[herb].main/cap/liquid`) + palette 색(없으면 생략) 포함.
+  - designer: `SCENARIO_SCHEMA {scenarios: [{title, concept, target, channel, cuts: [{scene, copy}]}]}`, `buildScenarioPrompt(plan, cand, season, data, palette)`, `assembleScenarios(raw) => {scenarios: Scenario[], notes: string[]}` — 정확히 3개(넘치면 자르고 모자라면 `PlanFormatError`), cuts 3~4개, 각 copy·scene에 `stripBanned` 적용하고 뺀 게 있으면 notes에 남김.
   - designer: `sampleFilesFor(cand) => string[]` — lineup type → `SAMPLE` 파일명(중복 제거, extra 제외).
 
 - [ ] **Step 1: 실패하는 테스트:** `pickCandidate` 없는 조합 → `InvalidCandidateError`; `assemblePlan`이 AI가 준 가격을 무시하고 lineup 값을 쓴다; 민감·장벽 후보의 products 마지막이 `{name:"클렌저", status:"준비 중", price:null}`; `assembleScenarios` 4개 → 3개, 2개 → throw; copy "염증 완화 미스트" → 그 문장이 빠지고 notes 1건; `buildImagePrompt`에 `#` 색 코드와 "로고" 금지 문구가 들어 있다; palette null이면 "트렌드" 색 줄이 없다; `sampleFilesFor`(토너·젤 크림·미스트 후보) → `["toner.png","cream.png","mist.png"]`.
@@ -193,41 +185,40 @@
 
 **Interfaces:**
 - 스키마 (모두 `if not exists`, RLS on):
-  - `plans(id uuid pk default gen_random_uuid(), user_id uuid not null default auth.uid() references auth.users on delete cascade, season text, herb text, purpose text, title text, image_regens int not null default 0, created_at, updated_at)` — 본인 select/insert/update/delete.
+  - `plans(id uuid pk default gen_random_uuid(), user_id uuid not null default auth.uid() references auth.users on delete cascade, season text, herb text, purpose text, title text, created_at, updated_at)` — 본인 select/insert/update/delete.
   - `plan_versions(id uuid pk, plan_id uuid references plans on delete cascade, version_no int, content jsonb, source text check in ('generate','edit'), edit_request text, created_at, unique(plan_id, version_no))` — 정책: 부모 plan의 user_id = auth.uid() 일 때 select/insert.
-  - `plan_images(version_id uuid references plan_versions on delete cascade, idx int check 0..2, path text, created_at, primary key(version_id, idx))` — 같은 방식, upsert 허용.
+  - `plan_images(version_id uuid references plan_versions on delete cascade, idx int check 0..2, path text, created_at, primary key(version_id, idx))` — 같은 방식, upsert 허용. (예전 이미지 경로 보관, 새 디자인 에이전트가 다시 쓸 예정)
   - `entitlements(id uuid pk, user_id uuid, kind text check in ('single','monthly'), remaining int null, period_start date null, period_end date null, created_at)` — 본인 select만.
   - `color_trends(id uuid pk, season text, name text, colors text[], source text, url text, as_of date)` — anon·authenticated select.
   - Storage 버킷 `plan-images`(private) + `storage.objects` 정책: `bucket_id='plan-images' and (storage.foldername(name))[1] = auth.uid()::text` 인 select/insert/update.
 - Produces:
-  - `store.js`: `userClient(token)`, `getUser(client) => {id} | null`, `createPlan(client, {season, herb, purpose, title, content, log}) => {plan_id, version_no: 1}` (plans insert → versions insert), `getVersion(client, planId, versionNo?) => {id, version_no, content, images: {idx, path}[]} | null` (없으면 최신), `insertVersion(client, planId, baseNo, {content, source, edit_request, copyImagesFrom?}) => {version_no}` (baseNo가 최신이 아니거나 unique 위반 → `ConflictError`), `saveImage(client, userId, planId, versionId, idx, bytes) => path` (업로드 + plan_images upsert), `signedUrls(client, paths) => Record<path,url>`, `listPlans(client)`, `bumpImageRegens(client, planId) => number`.
-  - `limits.js`: `LIMITS = {free: 1, single: 1, monthly: 20, editsPerPlan: 5, imageRegensPerPlan: 6}`, `canCreate(usage, entitlements, now) => {ok, reason?}` (usage = `{totalPlans, plansThisMonth}`), `canEdit(editCount)`, `canRegenImage(count)`, `class LimitError extends Error { status = 402 }`.
+  - `store.js`: `userClient(token)`, `getUser(client) => {id} | null`, `createPlan(client, {season, herb, purpose, title, content, log}) => {plan_id, version_no: 1}` (plans insert → versions insert), `getVersion(client, planId, versionNo?) => {id, version_no, content, images: {idx, path}[]} | null` (없으면 최신), `insertVersion(client, planId, baseNo, {content, source, edit_request, copyImagesFrom?}) => {version_no}` (baseNo가 최신이 아니거나 unique 위반 → `ConflictError`), `signedUrls(client, paths) => Record<path,url>`, `listPlans(client)`.
+  - `limits.js`: `LIMITS = {free: 1, single: 1, monthly: 20, editsPerPlan: 5}`, `canCreate(usage, entitlements, now) => {ok, reason?}` (usage = `{totalPlans, plansThisMonth}`), `canEdit(editCount)`, `class LimitError extends Error { status = 402 }`.
   - `store.js`도 `usage(client, now)`와 `editCount(client, planId)` 제공.
 
-- [ ] **Step 1: 실패하는 테스트** `limits.test.js`: 이용권 없음·0건 → ok; 이용권 없음·1건 → 아님; single remaining 1 → ok(무료 1건 사용 뒤에도); monthly 기간 안·이번 달 19건 → ok, 20건 → 아님; 기간 밖 monthly → 무료 규칙; `canEdit(5)` 아님, `canRegenImage(6)` 아님.
+- [ ] **Step 1: 실패하는 테스트** `limits.test.js`: 이용권 없음·0건 → ok; 이용권 없음·1건 → 아님; single remaining 1 → ok(무료 1건 사용 뒤에도); monthly 기간 안·이번 달 19건 → ok, 20건 → 아님; 기간 밖 monthly → 무료 규칙; `canEdit(5)` 아님.
   - 이용권 차감 규칙: single은 `remaining - (totalPlans - 1)`이 0보다 크면 ok (무료 1건 먼저 소진). 단순하게 "사용 가능 총량 = 1 + sum(single.remaining)" 으로 계산.
-- [ ] **Step 2: 실패하는 테스트** `store.test.js` (가짜 supabase client): `insertVersion`이 unique 위반 에러 코드 `23505`면 `ConflictError`; `saveImage` 두 번(idx 0, 1) 동시 호출 → plan_images upsert 2회, 서로 다른 idx.
+- [ ] **Step 2: 실패하는 테스트** `store.test.js` (가짜 supabase client): `insertVersion`이 unique 위반 에러 코드 `23505`면 `ConflictError`.
 - [ ] **Step 3:** FAIL → **Step 4:** 구현 → **Step 5:** PASS. `supabase/schema.sql`은 Supabase SQL Editor에서 실행해 오류가 없는지 확인(사용자에게 실행 요청, 결과를 받아 기록).
 - [ ] **Step 6:** 커밋 `[HSJ] 기획안 저장 스키마·저장소·요금제 횟수 제한 추가`
 
-### Task 8: API `/api/plan`, `/api/plan-image` + 개발 서버 연결
+### Task 8: API `/api/plan` + 개발 서버 연결
 
 **Files:**
-- Create: `server/http.js`, `server/routes/plan.js`, `server/routes/plan-image.js`, `api/plan.js`, `api/plan-image.js`, `tests/routes.test.js`
+- Create: `server/http.js`, `server/routes/plan.js`, `api/plan.js`, `tests/routes.test.js`
 - Modify: `vite.config.js` (route 표로 일반화), `vercel.json`
 
 **Interfaces:**
 - Consumes: Task 2·3·5·6·7.
 - Produces:
-  - `http.js`: `class HttpError(status, message)`, `bearer(req) => token|null`, `toVercel(route)`, `toVite(route)` — route는 `async (body, ctx) => object`, `ctx = {token, env, deps}`. `deps`로 `generate`, `editImage`, `store`, `loadData`, `readSample`, `now`를 바꿔 끼울 수 있다(테스트용).
+  - `http.js`: `class HttpError(status, message)`, `bearer(req) => token|null`, `toVercel(route)`, `toVite(route)` — route는 `async (body, ctx) => object`, `ctx = {token, env, deps}`. `deps`로 `generate`, `store`, `loadData`, `now`를 바꿔 끼울 수 있다(테스트용).
   - `routes/plan.js`: body `{season, herb, purpose}` → 토큰 없음/잘못 401 → `canCreate` 아니면 402 → `runPlanPipeline` → `createPlan` → `{plan_id, version_no}`. `InvalidCandidateError` 400, `LlmError` 그 status, `PlanFormatError` 502.
-  - `routes/plan-image.js`: body `{plan_id, version_no, idx, regenerate?: boolean}` → 401/404 → regenerate면 `canRegenImage` 확인 후 `bumpImageRegens` → `buildImagePrompt` + `sampleFilesFor`를 `readSample(name) => Uint8Array`로 읽어 `editImage` → `saveImage` → `{idx, url}`(서명 URL).
-  - `vercel.json`: 함수 `api/*.js` `maxDuration: 300`, `api/plan-image.js`에 `includeFiles: "public/IMAGE/LOGO/cheonghyang-logo-02/application-examples/*.png"`.
+  - `vercel.json`: 함수 `api/*.js` `maxDuration: 300`.
 
-- [ ] **Step 1: 실패하는 테스트** (가짜 deps): 토큰 없음 → 401; 무료 1건 사용한 사용자 → 402, `generate`가 한 번도 안 불림; 정상 → `createPlan` 1번 호출, 응답에 plan_id; `generate`가 LlmError(504) → 504, `createPlan` 안 불림; 같은 사용자 동시 2건(usage가 0인 상태에서 두 요청) → 두 번째 `createPlan` 직전에 usage를 다시 세어 402 (createPlan 직전 재확인으로 막는다); plan-image 정상 → `editImage`의 images 이름이 후보 샘플 파일, `saveImage` idx 일치; 남의 plan → 404.
+- [ ] **Step 1: 실패하는 테스트** (가짜 deps): 토큰 없음 → 401; 무료 1건 사용한 사용자 → 402, `generate`가 한 번도 안 불림; 정상 → `createPlan` 1번 호출, 응답에 plan_id; `generate`가 LlmError(504) → 504, `createPlan` 안 불림; 같은 사용자 동시 2건(usage가 0인 상태에서 두 요청) → 두 번째 `createPlan` 직전에 usage를 다시 세어 402 (createPlan 직전 재확인으로 막는다); 남의 plan → 404.
 - [ ] **Step 2:** FAIL → **Step 3:** 구현 → **Step 4:** PASS
-- [ ] **Step 5:** `npm run dev` + 실제 키로 `/api/plan` 한 번 호출(curl, 로그인 토큰은 브라우저 세션에서) → Supabase에 plans·plan_versions 행 확인, `/api/plan-image` 한 장 → Storage에 파일 확인.
-- [ ] **Step 6:** 커밋 `[HSJ] 기획안 생성·이미지 생성 API 추가`
+- [ ] **Step 5:** `npm run dev` + 실제 키로 `/api/plan` 한 번 호출(curl, 로그인 토큰은 브라우저 세션에서) → Supabase에 plans·plan_versions 행 확인.
+- [ ] **Step 6:** 커밋 `[HSJ] 기획안 생성 API 추가`
 
 ### Task 9: 화면 1부 — [기획안 만들기], 대기 화면, 요금제 문구
 
@@ -238,7 +229,7 @@
 **Interfaces:**
 - Produces:
   - `api.js`: `callApi(path, body) => Promise<object>` — 세션 토큰을 `Authorization`에 넣고, 401이면 `openAuthDialog()` 후 `AuthRequired` throw, 402면 요금제 안내 문구 throw.
-  - `create.js`: `initCreate({getCurrentLine})` — 버튼 클릭 → 잠금 → 대기 화면("기획안을 만들고 있어요. 1~3분 걸려요") → `/api/plan` → 이미지 3장 `Promise.allSettled`로 `/api/plan-image` → 마이 기획실로 이동해 `openPlan(plan_id)`(Task 10, 그 전에는 결과 JSON을 대기 화면에 임시 표시).
+  - `create.js`: `initCreate({getCurrentLine})` — 버튼 클릭 → 잠금 → 대기 화면("기획안을 만들고 있어요. 1~3분 걸려요") → `/api/plan` → 마이 기획실로 이동해 `openPlan(plan_id)`(Task 10, 그 전에는 결과 JSON을 대기 화면에 임시 표시).
 
 - [ ] **Step 1:** 구현.
 - [ ] **Step 2:** 브라우저 확인(개발 서버): 로그아웃 상태 클릭 → 로그인 창; 로그인 후 클릭 → 대기 화면 → 완료; 버튼 두 번 눌러도 요청 1번(네트워크 탭); 요금제 화면 문구 20건; 모바일 폭(375px) 대기 화면 깨짐 없음.
@@ -254,10 +245,10 @@
 
 **Interfaces:**
 - Produces:
-  - `routes/plan-get.js`: body `{plan_id?, version_no?}` → plan_id 없으면 `{plans: listPlans}` (최신 버전 번호·수정일 포함), 있으면 `{version, versions: number[], image_urls: string[3]}`.
-  - `my.js`: `initMy()`, `openPlan(planId, versionNo?)` — 목록(계절·원료·최신 버전·수정일) → 보기(버전 선택, 기획안: 콘셉트·타깃·핵심 문구·제품표(코드 값)·근거·주의사항·검토 의견, 시나리오 3개: 채널·컷·카피·이미지(실패 칸은 [다시 만들기] → `/api/plan-image` regenerate)).
+  - `routes/plan-get.js`: body `{plan_id?, version_no?}` → plan_id 없으면 `{plans: listPlans}` (최신 버전 번호·수정일 포함), 있으면 `{version, versions: number[], image_urls: string[3]}` (예전에 저장된 이미지).
+  - `my.js`: `initMy()`, `openPlan(planId, versionNo?)` — 목록(계절·원료·최신 버전·수정일) → 보기(버전 선택, 기획안: 콘셉트·타깃·핵심 문구·제품표(코드 값)·근거·주의사항·검토 의견, 디자인 설명, 저장된 예전 이미지(없으면 '이미지 준비 중')).
 - [ ] **Step 1:** 라우트 테스트(`tests/routes.test.js`에 추가): 남의 plan → 404, 목록은 본인 것만(가짜 store가 받은 client 확인).
-- [ ] **Step 2:** FAIL → 구현 → PASS. **Step 3:** 브라우저: 생성 후 자동 이동, 버전 선택, 이미지 표시, 실패 칸 다시 만들기.
+- [ ] **Step 2:** FAIL → 구현 → PASS. **Step 3:** 브라우저: 생성 후 자동 이동, 버전 선택.
 - [ ] **Step 4:** 커밋 `[HSJ] 마이 기획실 목록·기획안 보기 추가`
 
 ### Task 11: 수정 에이전트 + `/api/plan-edit/preview`, `/apply`
@@ -268,11 +259,11 @@
 **Interfaces:**
 - Consumes: Task 6 `verifyContent`, Task 7 store·limits, Task 5 `assemblePlan`·`assembleScenarios`.
 - Produces:
-  - `EDIT_SCHEMA {reply: STRING, proposal: {summary: STRING, changes: [{part, before, after}], plan?: PLAN_SCHEMA 내용, scenarios?: SCENARIO_SCHEMA 내용, regenerate_images: [INTEGER]} | null}`
-  - `buildEditPrompt(content, messages, cand, data)`, `cleanProposal(raw, content, cand) => Proposal | null` — plan/scenarios가 오면 Task 5 assemble로 숫자를 코드 값으로 다시 채운다. 이미지 다시 만들기는 사용자가 이미지 변경을 말했을 때만(프롬프트 규칙) + idx 0~2만 남김.
+  - `EDIT_SCHEMA {reply: STRING, proposal: {summary: STRING, changes: [{part, before, after}], plan?: PLAN_SCHEMA 내용, scenarios?: SCENARIO_SCHEMA 내용} | null}`
+  - `buildEditPrompt(content, messages, cand, data)`, `cleanProposal(raw, content, cand) => Proposal | null` — plan/scenarios가 오면 Task 5 assemble로 숫자를 코드 값으로 다시 채운다.
   - preview: `{plan_id, base_version_no, messages}` → `{reply, proposal}` (저장 안 함, 횟수 안 셈).
-  - apply: `{plan_id, base_version_no, proposal}` → `canEdit` 아니면 402 → 새 content 조립 → `verifyContent` 실패 → 422 `{issues}` (저장 안 함) → `insertVersion(source:"edit", edit_request: proposal.summary, copyImagesFrom: regenerate에 없는 idx)` → `{version_no, regenerate_images}` (화면이 그 idx만 `/api/plan-image` 호출). base가 최신 아님 → 409.
-- [ ] **Step 1: 실패하는 테스트:** apply 금지어 들어간 proposal → 422, `insertVersion` 안 불림; 정상 → 새 버전, 이미지 복사 idx = regenerate에 없는 것; 수정 5회 쓴 기획안 → 402; base_version_no 오래됨 → 409; cleanProposal이 AI가 바꾼 가격을 코드 값으로 되돌림.
+  - apply: `{plan_id, base_version_no, proposal}` → `canEdit` 아니면 402 → 새 content 조립 → `verifyContent` 실패 → 422 `{issues}` (저장 안 함) → `insertVersion(source:"edit", edit_request: proposal.summary, copyImagesFrom: 이전 버전 이미지)` → `{version_no}`. base가 최신 아님 → 409.
+- [ ] **Step 1: 실패하는 테스트:** apply 금지어 들어간 proposal → 422, `insertVersion` 안 불림; 정상 → 새 버전; 수정 5회 쓴 기획안 → 402; base_version_no 오래됨 → 409; cleanProposal이 AI가 바꾼 가격을 코드 값으로 되돌림.
 - [ ] **Step 2:** FAIL → 구현 → PASS
 - [ ] **Step 3:** 커밋 `[HSJ] 수정 에이전트·미리보기/적용 API 추가`
 
@@ -284,9 +275,9 @@
 
 **Interfaces:**
 - Consumes: Task 10 `openPlan`, Task 11 API.
-- Produces: `mountEditChat(container, {planId, getVersionNo, onApplied(versionNo, regenerate)})`.
+- Produces: `mountEditChat(container, {planId, getVersionNo, onApplied(versionNo)})`.
 - [ ] **Step 1:** 구현. 미리보기 카드: summary + changes 목록(무엇을 → 어떻게) + [적용]·[취소]. 422면 이유를 챗봇 말풍선으로 보여 주고 "고친 안을 다시 제안할까요?" 입력을 채워 둔다. 409면 "다른 곳에서 먼저 수정됐어요. 최신 버전을 불러올게요" 후 다시 열기.
-- [ ] **Step 2:** 브라우저 확인: 헤더에 AI Chat 없음; 수정 요청 → 미리보기 → 적용 → v2 표시; 이미지 변경 요청 시에만 이미지 새로 생성; 금지어 유도 요청("염증 완화 넣어 줘") → 적용 거절 메시지.
+- [ ] **Step 2:** 브라우저 확인: 헤더에 AI Chat 없음; 수정 요청 → 미리보기 → 적용 → v2 표시; 금지어 유도 요청("염증 완화 넣어 줘") → 적용 거절 메시지.
 - [ ] **Step 3:** 커밋 `[HSJ] AI 챗봇을 마이 기획실 수정용으로 이동, 헤더 챗봇 삭제`
 
 ### Task 13: 마무리

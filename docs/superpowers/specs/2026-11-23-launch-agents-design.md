@@ -1,6 +1,6 @@
 # 출시 기획 에이전트 설계
 
-> **2026-11-24 변경:** 이미지 생성도 OpenAI 대신 **Gemini 이미지 모델**로 바꿨어요(글·이미지 모두 `GEMINI_API_KEY` 하나). `server/llm/openai.js`는 지웠고 `editImage`는 `server/llm/gemini.js`에 있어요. Gemini 이미지 모델은 무료 플랜 한도가 0이라, Google AI Studio에서 결제(Billing)를 켜야 이미지가 만들어져요.
+> **2026-12-02 변경 (HSJ):** 이미지 생성 기능(Gemini 이미지 모델 `editImage`, 용기 샘플 사진 참고, `/api/plan-image`, 이미지 다시 만들기 횟수)과 제품 샘플 색 입히기는 모두 지웠어요. 기획안 1건마다 **제품 샘플 → 제품 패키징 → 브랜드 팝업** 이미지 3장을 하나의 이야기로 만드는 새 디자인 에이전트(Cloudflare Workers AI)를 따로 만들 예정이에요. 이 문서에서 이미지 생성 부분은 지운 기능이라 정리했고, 나머지는 기획 에이전트 기록으로 남겨 둬요. 저장된 예전 이미지를 읽는 `plan_images` 표·`plan-images` 저장소는 그대로 있어요.
 
 - 작성: 2026-11-23 · 브랜치 `HSJ-agents` (main `b1eaa83`에서 분기)
 - 참고: https://github.com/maclovedany/Herbal-Cosmetics-Planner (에이전트 구조만 참고, 코드 형식은 우리 사이트를 따름)
@@ -14,7 +14,7 @@
 ## 2. 목표 · 하지 않을 것 · 실패로 보는 것
 
 **목표**
-- 후보 하나 → 기획안 + 광고 시나리오 3개(시나리오마다 대표 이미지 1장)를 한 번에 만든다.
+- 후보 하나 → 기획안 + 광고 시나리오(지금은 제품 패키징·팝업 디자인 설명)를 한 번에 만든다.
 - 모든 결과는 검증 에이전트를 통과해야 저장된다(돌려보내면 한 번 고쳐 쓴다).
 - 결과를 버전으로 저장하고, 마이 기획실에서 챗봇 → 미리보기 → 적용으로 새 버전을 만든다.
 
@@ -33,7 +33,7 @@
 
 - 화면은 지금처럼 Vite + 순수 JavaScript. 프레임워크를 바꾸지 않는다.
 - 배포는 Vercel 서버 함수(`api/*.js`). 개발 서버에서도 같은 코드가 돌도록 `vite.config.js` 미들웨어에 연결한다(지금 `/api/chat` 방식과 같음).
-- 글 생성과 이미지 생성 모두 Gemini(`GEMINI_API_KEY`). 이미지는 Gemini 이미지 모델이라 결제(Billing) 설정이 필요하다. (2026-11-24 OpenAI에서 변경)
+- 글 생성은 Gemini(`GEMINI_API_KEY`). 이미지 생성은 새 디자인 에이전트에서 정한다 (2026-12-02).
 - 로그인은 이미 있는 Supabase Auth(카카오·이메일). 기획안 만들기·저장·수정은 로그인한 사람만.
 - 화면 문구와 코드 주석은 지금 코드처럼 한국어 존댓말.
 
@@ -57,10 +57,9 @@
 | 3 | 작성 | AI | 기획안 작성 |
 | 4 | 검증 | 코드 | 규칙 대조 (아래 6절) |
 | 5 | 검증 | AI | 표현·근거 검토. 문제가 있으면 3번으로 **한 번** 돌려보낸다. 고친 뒤에도 남은 의견은 기획안에 "검토 의견"으로 함께 저장한다 |
-| 6 | 디자인·광고 | AI | 시나리오 3개 작성 + 시나리오별 이미지 지시문 |
+| 6 | 디자인·광고 | AI | 시나리오 작성 (지금은 제품 패키징·팝업 디자인 설명) |
 | 7 | 디자인·광고 | 코드 | 시나리오 문구도 4번 규칙으로 대조. 걸리면 그 문구를 빼고 의견에 남긴다 |
-| 8 | 총괄 | 코드 | 버전 v1 저장 (이미지 칸은 비워 둔다) |
-| 9 | 디자인·광고 | Gemini 이미지 | 이미지 3장을 따로 요청해 만들고 저장소에 올려 v1에 채운다 (8절). 실패한 장은 빈칸으로 남는다 |
+| 8 | 총괄 | 코드 | 버전 v1 저장 |
 
 AI 응답은 모두 정해진 JSON 형식(Gemini `responseSchema`)으로 받고, 코드가 형식을 다시 확인한다.
 
@@ -79,18 +78,11 @@ AI 검토 항목: 의약품 오인 표현, 원료 자료에 없는 효능·수�
 
 **기획안** `plan`: 콘셉트명, 콘셉트(2~3문장), 타깃, 핵심 문구 3개, 제품별 역할(제품 목록은 코드 값), 근거 메모, 주의사항, 검토 의견.
 
-**광고·마케팅 시나리오 제안서** `scenarios[3]`: 제목, 콘셉트, 타깃, 채널(예: 인스타 릴스, 올리브영 상세, 매장 POP), 장면 구성 3~4컷(컷마다 장면 설명 + 카피), 대표 이미지 1장(`image_path`), 이미지 지시문.
+**광고·마케팅 시나리오 제안서** `scenarios[3]`: 제목, 콘셉트, 타깃, 채널(예: 인스타 릴스, 올리브영 상세, 매장 POP), 장면 구성 3~4컷(컷마다 장면 설명 + 카피).
 
 ## 8. 이미지 생성
 
-- Gemini 이미지 모델(`generateContent`, `responseModalities: ["IMAGE"]`, 정사각형 `aspectRatio: "1:1"`)에 **그 라인의 용기 샘플 PNG**를 참고 이미지(`inlineData`)로 넣고 지시문으로 광고 장면을 만든다. 샘플 위치: `public/IMAGE/LOGO/cheonghyang-logo-02/application-examples/` (toner·serum·cream·lotion-pump·mist).
-- 모델은 환경변수 `GEMINI_IMAGE_MODEL`로 바꿀 수 있고, 기본값(`gemini-3.1-flash-image`)은 `server/llm/gemini.js`의 `DEFAULT_IMAGE_MODEL` 한 곳에만 적는다.
-- 무료 플랜은 이미지 모델 한도가 0이다. 이때는 '잠시 후 다시'가 아니라 설정 문제(500, "서버 설정에 문제가 있어요")로 알리고, 자세한 이유는 서버 로그에 남긴다.
-- 이미지는 글 생성과 **따로** 만든다. 기획안(v1)을 먼저 저장한 뒤 화면이 `POST /api/plan-image`를 시나리오마다 1번씩, 3번 동시에 부른다. 요청 하나가 짧아져 시간 제한에 덜 걸리고, 이미지가 실패해도 기획안은 남는다. 실패한 장은 문안만 보이고 [다시 만들기] 버튼을 둔다.
-- 참고 이미지 파일은 서버 함수가 읽을 수 있어야 한다. Vercel에서는 `vercel.json`의 `includeFiles`로 함수에 포함한다.
-- **로고 없이 용기만** 쓴다. 샘플의 '청향' 로고·글자를 지운 무지 용기로 그리라고 지시문에 넣는다(브랜드명은 샘플용 이름이고 외부 고객에게 나가기 때문). 글자가 남을 수 있어 검증 대상은 아니고 [다시 만들기]로 대응한다.
-- **색**: 원료별 패키지 색(`herb_designs`의 main·cap·liquid)과 그 계절의 **최신 트렌드 컬러 팔레트**를 지시문에 함께 넣는다.
-- 트렌드 컬러 팔레트는 지금 데이터에 없다. 새 표 `color_trends`(계절, 색 hex 목록, 이름, 출처, 기준일)를 만들고, 디자인·광고 에이전트는 그 계절의 최신 1행을 쓴다. 행이 없으면 원료 색만 쓰고 결과에 "트렌드 팔레트 자료 없음"을 남긴다. 처음 넣을 팔레트는 출처를 확인해 따로 조사한다 [확인필요]. 나중에 트렌드 분석 에이전트가 이 표를 채운다.
+지웠어요 (2026-12-02). 새 디자인 에이전트가 기획안 콘셉트·타깃과 원료색으로 제품 샘플·패키징·팝업 이미지 3장을 만들 예정이에요.
 
 ## 9. 저장 (Supabase)
 
@@ -99,10 +91,10 @@ AI 검토 항목: 의약품 오인 표현, 원료 자료에 없는 효능·수�
 - `plans`: id, user_id(기본값 `auth.uid()`), season, herb, purpose, title, created_at, updated_at
 - `plan_versions`: id, plan_id, version_no, content(jsonb: plan + scenarios + candidate 값), source(`generate` / `edit`), edit_request(수정 요청 글), created_at. `(plan_id, version_no)` 유일.
 - RLS: 두 테이블 모두 본인 행만 읽기·쓰기. 지금 `recommendation_history` 정책과 같은 방식.
-- 저장소 버킷 `plan-images`(비공개): 경로 `{user_id}/{plan_id}/{version_no}-{n}.png`, 본인 폴더만 읽기·쓰기. 화면은 서명 URL로 보여 준다.
+- 저장소 버킷 `plan-images`(비공개): 경로 `{user_id}/{plan_id}/{version_no}-{n}.png`, 본인 폴더만 읽기·쓰기. 화면은 서명 URL로 보여 준다. (예전에 만든 이미지 보관용, 새 디자인 에이전트가 다시 쓸 예정)
 - 서버 API는 브라우저가 보낸 로그인 토큰(`Authorization: Bearer`)으로 Supabase 클라이언트를 만들어 쓴다. 그래서 RLS가 그대로 적용된다. 서비스 키는 쓰지 않는다.
 - 새 버전 번호는 "최신 번호 + 1"로 쓰고, 동시에 두 번 저장해 유일 제약에 걸리면 409로 알린다.
-- `color_trends`: 8절. 모두 읽기, 쓰기는 관리자(SQL)만.
+- `color_trends`: 계절 트렌드 색. 모두 읽기, 쓰기는 관리자(SQL)만.
 
 ## 9-1. 사용 제한 (요금제)
 
@@ -116,17 +108,16 @@ AI 검토 항목: 의약품 오인 표현, 원료 자료에 없는 효능·수�
 
 - 표 `entitlements`(user_id, kind: `single`/`monthly`, 남은 건수 또는 기간 시작·끝, created_at). 본인 것만 읽기, 쓰기는 관리자만.
 - 사용량은 `plans`(생성 건수)와 `plan_versions`(source=`edit` 수)에서 센다. 따로 세는 표를 두지 않는다.
-- 횟수를 넘으면 `/api/plan`·`/apply`가 402와 "요금제 안내" 문구를 돌려준다. 미리보기(`/preview`)와 이미지 [다시 만들기]는 횟수에 넣지 않되, 이미지 다시 만들기는 기획안 1건당 6회로 막아 비용 폭주를 막는다.
+- 횟수를 넘으면 `/api/plan`·`/apply`가 402와 "요금제 안내" 문구를 돌려준다. 미리보기(`/preview`)는 횟수에 넣지 않는다.
 - 요금제 화면 문구는 "월 구독 (20건 …)"으로 바꾼다. 가격(₩29,000, 초과 건당 ₩4,900)은 그대로 두고 나중에 다시 계산한다 [확인필요].
 
 ## 10. API
 
 | API | 하는 일 |
 |---|---|
-| `POST /api/plan` | `{season, herb, purpose}` → 1~7단계 → v1 저장(이미지 없이) → `{plan_id, version}` |
-| `POST /api/plan-image` | `{plan_id, version_no, scenario_index}` → 8단계 이미지 1장 생성·업로드 → 그 버전의 `image_path` 채우기 |
+| `POST /api/plan` | `{season, herb, purpose}` → 1~7단계 → v1 저장 → `{plan_id, version}` |
 | `POST /api/plan-edit/preview` | `{plan_id, base_version_no, messages}` → 챗봇 답 + 바꿀 내용 미리보기 `{reply, proposal?}`. 저장하지 않는다 |
-| `POST /api/plan-edit/apply` | `{plan_id, base_version_no, proposal}` → 검증(4·5·7단계) → 필요하면 이미지 다시 생성 → 새 버전 저장. `base_version_no`가 최신이 아니면 409 |
+| `POST /api/plan-edit/apply` | `{plan_id, base_version_no, proposal}` → 검증(4·5·7단계) → 새 버전 저장. `base_version_no`가 최신이 아니면 409 |
 
 로그인하지 않았으면 401, 남의 기획안이면 404.
 
@@ -136,14 +127,14 @@ AI 검토 항목: 의약품 오인 표현, 원료 자료에 없는 효능·수�
 **검토 때 정한 세부 규칙**
 - 숫자 검사: 코드는 원·ml·% 숫자가 후보 값과 다를 때만 거른다. 원료 자료에 있는 통계(예: 경북 48.1%)는 인용을 허용한다. 나머지는 AI 검토에 맡긴다.
 - `/apply`에서 검증에 걸리면 몰래 고쳐 저장하지 않는다. 422와 고칠 점을 돌려주고, 챗봇이 이유를 보여 준 뒤 고친 미리보기를 다시 제안한다. 미리보기로 본 내용만 저장된다.
-- 1차 구성의 `extra`(클렌저)는 제품 목록에 "준비 중"(용량·정가 없음)으로 넣고, 가격 검사와 이미지에서 뺀다.
+- 1차 구성의 `extra`(클렌저)는 제품 목록에 "준비 중"(용량·정가 없음)으로 넣고, 가격 검사에서 뺀다.
 - `src/config/rules.js`의 `import.meta.env.BASE_URL`은 화면 전용 파일로 옮겨, 서버에서도 rules.js를 불러올 수 있게 한다.
 
 ## 11. 화면
 
 - **출시 기획실 상세 창**: [기획안 만들기] 버튼. 로그인 전이면 로그인 창을 연다. 누르면 대기 화면("기획안을 만들고 있어요. 1~3분 걸려요")을 보여 주고, 끝나면 마이 기획실의 그 기획안으로 이동한다.
-- **마이 기획실**: 내 기획안 목록(계절·원료·최신 버전·수정일) → 기획안 보기(버전 선택, 기획안 + 시나리오 3개와 이미지) → 오른쪽 챗봇.
-- **챗봇(수정용)**: 지금 `src/chat/chat.js`를 마이 기획실 안으로 옮긴다. 챗봇은 보고 있는 버전을 바탕으로 답하고, 수정이 필요하면 미리보기 카드("무엇을 → 어떻게")와 [적용] 버튼을 보여 준다. 이미지는 사용자가 이미지 변경을 요청했을 때만 다시 만들고, 나머지는 이전 버전 이미지를 그대로 쓴다.
+- **마이 기획실**: 내 기획안 목록(계절·원료·최신 버전·수정일) → 기획안 보기(버전 선택, 기획안 + 디자인 설명) → 오른쪽 챗봇.
+- **챗봇(수정용)**: 지금 `src/chat/chat.js`를 마이 기획실 안으로 옮긴다. 챗봇은 보고 있는 버전을 바탕으로 답하고, 수정이 필요하면 미리보기 카드("무엇을 → 어떻게")와 [적용] 버튼을 보여 준다.
 - 헤더 우측의 AI Chat 버튼과 `/api/chat`의 독립 채팅은 없앤다.
 
 ## 12. 파일 구성
@@ -151,17 +142,17 @@ AI 검토 항목: 의약품 오인 표현, 원료 자료에 없는 효능·수�
 ```
 src/core/candidates.js     후보·점수 계산 (app.js에서 옮김. 화면·서버 공용, 순수 함수)
 src/config/rules.js        광고 금지어 목록 추가
-server/llm/gemini.js       generateJson(JSON 응답) + editImage(이미지). 모델 ID는 여기에만
+server/llm/gemini.js       generateJson(JSON 응답)·검색. 모델 ID는 여기에만
 server/agents/prompt.js    프롬프트 공용 설명 블록
 server/agents/research.js  후보 생성 (코드 + AI)
 server/agents/writer.js    작성
 server/agents/verifier.js  검증 (코드 규칙 + AI 검토)
-server/agents/designer.js  디자인·광고 (시나리오 + 이미지 지시문)
+server/agents/designer.js  디자인 설명 (제품 패키징·팝업)
 server/agents/editor.js    수정 요청 → 미리보기
 server/orchestrator.js     총괄: 순서, 재작성 1회, 저장
-server/store.js            Supabase(사용자 토큰) 읽기·쓰기, 이미지 업로드
+server/store.js            Supabase(사용자 토큰) 읽기·쓰기
 server/limits.js           요금제 횟수 값과 확인
-api/plan.js, api/plan-image.js, api/plan-edit/preview.js, api/plan-edit/apply.js
+api/plan.js, api/plan-get.js, api/plan-edit/preview.js, api/plan-edit/apply.js
 src/plan/                  대기 화면, 마이 기획실, 수정 챗봇
 tests/                     검증 규칙, 에이전트 순서·재작성, 후보 계산 (가짜 AI 응답, vitest)
 ```
