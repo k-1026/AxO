@@ -219,3 +219,63 @@ export async function entitlements(client) {
     "이용권 조회"
   ).data ?? [];
 }
+
+/* ── 스토리 비주얼 에이전트 (제품 샘플 → 패키징 → 팝업, Cloudflare) 작업 기록·파일 ──────────────
+   supabase/migrations/2026-12-02_story_image_jobs.sql 의 표·함수를 써요 (적용 전에는 CLOUDFLARE_IMAGE_ENABLED 를 켜지 않아요).
+   모두 사용자 로그인 토큰(client)으로 불러서 RLS·소유권 검사가 그대로 적용돼요. 서비스 키는 쓰지 않아요. */
+
+/** 그 버전·이미지 번호의 작업 기록 (시도 번호 큰 순) */
+export async function imageJobs(client, versionId, idx) {
+  return check(
+    await client.from("image_jobs").select("*").eq("version_id", versionId).eq("idx", idx).order("attempt", { ascending: false }),
+    "이미지 작업 조회"
+  ).data ?? [];
+}
+
+/** 화면의 제품 샘플 이미지를 만든 작업 기록 (오려 낸 제품 목록이 checks.cutouts 에 있어요). 버전을 복사해도 경로가 같아서 찾을 수 있어요. */
+export async function sampleJob(client, planId, outputPath) {
+  const rows = check(
+    await client.from("image_jobs").select("*").eq("plan_id", planId).eq("idx", 0).eq("state", "done").eq("output_path", outputPath).limit(1),
+    "제품 샘플 작업 조회"
+  ).data ?? [];
+  return rows[0] ?? null;
+}
+
+/** 예산 확인 + 예약 (DB 함수가 잠금 안에서 한 번에). → {status, job?, used?, cap?} */
+export async function reserveImageJob(client, { versionId, idx, attempt, estimated, cap, manifest }) {
+  const data = check(await client.rpc("reserve_image_job", {
+    p_version_id: versionId, p_idx: idx, p_attempt: attempt, p_estimated: estimated, p_cap: cap, p_manifest: manifest
+  }), "이미지 예산 예약").data;
+  return data ?? { status: "not_found" };
+}
+
+/** 상태 바꾸기 (지금 상태가 from 일 때만). 바뀐 줄 또는 null */
+export async function setImageJobState(client, jobId, from, to, { background_path = null, output_path = null, error_code = null, checks = null } = {}) {
+  const data = check(await client.rpc("set_image_job_state", {
+    p_job_id: jobId, p_from: from, p_to: to, p_background_path: background_path, p_output_path: output_path, p_error_code: error_code, p_checks: checks
+  }), "이미지 작업 상태 저장").data;
+  return data && data.id ? data : null;
+}
+
+const MAX_READ_BYTES = 12 * 1024 * 1024;
+/** plan-images 버킷의 내 파일 읽기 (받은 이미지·오려 낸 제품) */
+export async function readFile(client, path) {
+  const blob = check(await client.storage.from(BUCKET).download(path), "파일 읽기").data;
+  if (!blob) throw new NotFoundError("파일을 찾지 못했어요.");
+  if (blob.size > MAX_READ_BYTES) throw new StoreError("파일 읽기: 파일이 너무 커요.");
+  return new Uint8Array(await blob.arrayBuffer());
+}
+
+/** plan-images 버킷에 파일 올리기 (기본: 덮어쓰지 않아요) */
+export async function uploadFile(client, path, bytes, contentType, { upsert = false } = {}) {
+  check(await client.storage.from(BUCKET).upload(path, bytes, { contentType, upsert }), "파일 올리기");
+  return path;
+}
+
+/** 스토리 이미지 저장 + 그 버전의 이미지 행 연결 (같은 번호는 새 경로로 바꿔요) */
+export async function saveStoryImage(client, versionId, idx, path, bytes) {
+  if (!Number.isInteger(idx) || idx < 0 || idx > 2) throw new StoreError(`이미지 번호가 올바르지 않아요: ${idx}`);
+  check(await client.storage.from(BUCKET).upload(path, bytes, { contentType: "image/png", upsert: true }), "이미지 업로드");
+  check(await client.from("plan_images").upsert({ version_id: versionId, idx, path }, { onConflict: "version_id,idx" }), "이미지 경로 저장");
+  return path;
+}

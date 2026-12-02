@@ -7,6 +7,9 @@
     "api/plan-get.js": {
       "maxDuration": 60
     },
+    "api/plan-visual.js": {
+      "maxDuration": 300
+    },
     "api/plan-edit/*.js": {
       "maxDuration": 300
     },

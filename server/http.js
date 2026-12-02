@@ -3,6 +3,7 @@
    deps 로 generate·store·loadData·now 를 바꿔 끼울 수 있어요(테스트용). */
 import { generateJson, searchGrounded, LlmError, DEFAULT_FAST_MODEL } from "./llm/gemini.js";
 import { generateJsonGroq } from "./llm/groq.js";
+import { generateImage } from "./llm/cloudflare.js";
 import { loadServerData } from "./data.js";
 import { fetchDemand, naverKeys } from "./demand/naver-datalab.js";
 import { LimitError } from "./limits.js";
@@ -55,6 +56,9 @@ export function withDeps(deps = {}, env = {}) {
     /* 수요: 네이버 데이터랩 (Vercel 의 Naver Client ID·Secret). 키가 없으면 수요 칸은 비워 둬요 */
     demand: naverKeys(env) ? args => fetchDemand({ ...args, keys: naverKeys(env) }) : undefined,
     loadData: client => loadServerData(client),
+    /* 스토리 비주얼 에이전트: 이미지는 Cloudflare 한 곳만 써요 (Gemini·다른 유료 모델로 바꾸지 않아요).
+       실제 호출 여부는 story-agent.js 가 CLOUDFLARE_IMAGE_ENABLED 로 먼저 막아요. 키는 서버 환경변수에서만 읽어요. */
+    generateImage: req => generateImage(req, { accountId: env.CLOUDFLARE_ACCOUNT_ID, apiToken: env.CLOUDFLARE_API_TOKEN }),
     now: () => Date.now(),
     ...deps
   };

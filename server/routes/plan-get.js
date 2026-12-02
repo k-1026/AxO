@@ -2,6 +2,7 @@
    plan_id 가 없으면 내 기획안 목록 {plans}, 있으면 {plan, version, versions, latest_version_no, image_urls}를 돌려줘요.
    내부 점수·이미지 프롬프트·작업 기록은 화면에 필요 없어서 여기서 빼고 보내요. */
 import { HttpError } from "../http.js";
+import { storyImages, storyOn } from "../visuals/story-agent.js";
 
 const isText = v => typeof v === "string" && v.trim() !== "";
 
@@ -34,7 +35,7 @@ export function publicContent(c) {
   };
 }
 
-export default async function planGet(body, { token, deps }) {
+export default async function planGet(body, { token, deps, env = {} }) {
   if (!token) throw new HttpError(401, "로그인이 필요해요.");
   const { store } = deps;
   const client = store.userClient(token);
@@ -54,17 +55,20 @@ export default async function planGet(body, { token, deps }) {
   ]);
   if (!version) throw new HttpError(404, "기획안 버전을 찾지 못했어요.");
 
-  const urls = await store.signedUrls(client, version.images.map(i => i.path));
-  const image_urls = [0, 1, 2].map(idx => {
-    const img = version.images.find(i => i.idx === idx);
-    return (img && urls[img.path]) || null;
-  });
+  /* 스토리 이미지(0 제품 샘플 · 1 패키징 · 2 팝업)가 있으면 그 형식으로, 같은 제품 샘플로 만든 것만 보여요. 없으면 예전 형식 그대로 */
+  const story = storyImages(version.images);
+  const paths = story ? [0, 1, 2].map(i => story[i] ?? null) : [0, 1, 2].map(idx => version.images.find(i => i.idx === idx)?.path ?? null);
+  const urls = await store.signedUrls(client, paths.filter(Boolean));
+  const image_urls = paths.map(p => (p && urls[p]) || null);
   const { images, ...v } = version;
   return {
     plan: { id: plan.id, season: plan.season, herb: plan.herb, purpose: plan.purpose },
     version: { ...v, content: publicContent(v.content) },
     versions,
     latest_version_no: versions[0] ?? version.version_no,
-    image_urls
+    image_urls,
+    image_layout: story ? "story" : "legacy",
+    /* 이미지 만들기 버튼을 보여 줄지 (관리자 설정이 켜져 있을 때만, 기본 꺼짐) */
+    visual_on: storyOn(env)
   };
 }

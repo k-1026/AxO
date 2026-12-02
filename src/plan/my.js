@@ -1,4 +1,4 @@
-/* 마이 기획실: 내 기획안 목록 → 기획안 보기(버전 선택, 제품 패키징·오프라인 팝업 디자인 이미지 2장과 간단한 설명, 이미지 다시 만들기, 오른쪽 수정 챗봇).
+/* 마이 기획실: 내 기획안 목록 → 기획안 보기(버전 선택, 제품 샘플·패키징·팝업 이미지 3장(스토리 비주얼, 버튼으로만 생성)과 디자인 설명, 오른쪽 수정 챗봇).
    예전 기획안(광고 시나리오 1개 + 이미지 3장, 시나리오 3개 + 이미지 각 1장)도 그대로 보여 줘요. */
 import { callApi, AuthRequired } from "./api.js";
 import { mountEditChat } from "../chat/chat.js";
@@ -137,11 +137,37 @@ const kindsOf = m => (m === "design" ? DESIGN_KINDS : m === "one" ? SHOT_KINDS :
 
 const imgLabel = i => kindsOf(mode)[i] || `이미지 ${i + 1}`;
 
-/* 이미지 생성 기능은 새 디자인 에이전트로 바꾸는 중이라 지금은 만들지 않아요 (HSJ 2026-12-02).
-   예전에 저장된 이미지는 그대로 보여 주고, 없으면 '이미지 준비 중'으로 둬요. */
+/* 예전 형식 이미지: 저장된 이미지는 그대로 보여 주고, 없으면 '이미지 준비 중'으로 둬요. */
 function slotHtml(i, url) {
   if (url) return `<img src="${esc(url)}" alt="${esc(imgLabel(i))} 이미지" loading="lazy">`;
   return `<div class="my-empty"><p>이미지 준비 중이에요.</p></div>`;
+}
+
+/* 스토리 비주얼 이미지 (HSJ 2026-12-02): 0 제품 샘플 · 1 제품 패키징 · 2 브랜드 팝업.
+   버튼을 눌렀을 때만 만들어요 (자동 생성 없음). 관리자 설정이 꺼져 있으면(visual_on=false) 버튼 없이 저장된 이미지만 보여요.
+   패키징·팝업은 제품 샘플의 제품을 그대로 쓰니까 제품 샘플이 있어야 만들 수 있어요. */
+const STORY_KINDS = ["제품 샘플", "제품 패키징", "브랜드 팝업"];
+let vis = { on: false, story: false, latest: false, urls: [] };
+function storySlot(i) {
+  const url = vis.urls[i], can = vis.on && vis.latest;
+  if (url) return `<img src="${esc(url)}" alt="${esc(STORY_KINDS[i])} 이미지" loading="lazy">${can ? `<button class="my-regen" type="button" data-visual="${i}" data-regen="1">다시 만들기</button>` : ""}`;
+  if (!can) return `<div class="my-empty"><p>이미지 준비 중이에요.</p></div>`;
+  if (i > 0 && !vis.urls[0]) return `<div class="my-empty"><p>제품 샘플 이미지를 먼저 만들어 주세요.</p></div>`;
+  return `<div class="my-empty"><p>${esc(STORY_KINDS[i])} 이미지가 아직 없어요.</p><button class="btn-line" type="button" data-visual="${i}">이미지 만들기</button></div>`;
+}
+async function makeVisual(btn, idx, regenerate) {
+  if (regenerate && idx === 0 && (vis.urls[1] || vis.urls[2]) && !window.confirm("제품 샘플을 다시 만들면 지금 패키징·팝업 이미지는 숨겨지고, 새 제품 샘플로 다시 만들어야 해요. 다시 만들까요?")) return;
+  const planId = root().dataset.plan, versionNo = Number(root().dataset.version);
+  const slot = btn.closest("[data-slot]");
+  root().querySelectorAll("[data-visual]").forEach(b => { b.disabled = true; });
+  slot.innerHTML = `<div class="my-empty"><span class="my-spin" aria-hidden="true"></span><p>이미지를 만드는 중이에요 (30초~1분)…</p></div>`;
+  try {
+    await callApi("/api/plan-visual", { plan_id: planId, version_no: versionNo, idx, regenerate });
+    if (root().dataset.plan === planId) await openPlan(planId, versionNo);
+  } catch (e) {
+    const why = e instanceof AuthRequired ? "로그인이 만료됐어요. 다시 로그인해 주세요." : (e.message || "이미지를 만들지 못했어요. 잠시 후 다시 시도해 주세요.");
+    if (root().dataset.plan === planId) await openPlan(planId, versionNo, [why]);
+  }
 }
 
 const scenarioBody = s => `<div class="my-scn-body">
@@ -160,8 +186,8 @@ function legacyScenarioHtml(s, i, url) {
 function designSection(designs, urls) {
   return DESIGN_KINDS.map((k, i) => {
     const d = designs[i] || {};
-    return `<section class="my-sec"><h3>${esc(k)}</h3><figure class="my-design">
-      <div class="my-img" data-slot>${slotHtml(i, urls[i])}</div>
+    return `<section class="my-sec"><h3>${esc(vis.story ? STORY_KINDS[i + 1] : k)}</h3><figure class="my-design">
+      <div class="my-img${vis.story ? " my-story" : ""}" data-slot>${vis.story ? storySlot(i + 1) : slotHtml(i, urls[i])}</div>
       <figcaption>${d.title && d.title !== k ? `<b>${esc(d.title)}</b>` : ""}<p>${esc(d.description ?? "")}</p></figcaption>
     </figure></section>`;
   }).join("");
@@ -179,6 +205,9 @@ function render(d) {
   const c = d.version.content, p = c.plan ?? {}, isLatest = d.version.version_no === d.latest_version_no;
   const scenarios = c.scenarios || [];
   mode = modeOf(c);
+  /* 스토리 이미지 형식: 저장된 스토리 이미지가 있거나, 이미지 만들기가 켜져 있으면 (그때는 예전 형식 이미지는 보이지 않아요) */
+  const story = d.image_layout === "story" || !!d.visual_on;
+  vis = { on: !!d.visual_on, story, latest: isLatest, urls: d.image_layout === "story" ? (d.image_urls || []) : [] };
   const rows = (p.products || []).map(x => `<tr><td>${esc(x.name)}</td><td>${x.ml ? esc(qty(x.type, x.ml)) : "-"}</td><td>${money(x.price)}</td><td>${perUnit(x.type, x.price, x.ml)}</td><td>${esc(x.role ?? "")}</td><td>${esc(x.status ?? "")}</td></tr>`).join("");
   root().innerHTML = `<div class="my-layout"><div class="my-main">
     <button class="btn-line my-back" type="button" data-my-list>← 목록</button>
@@ -206,7 +235,8 @@ function render(d) {
     ${researchSection(c.research)}
     <section class="my-sec"><h3>제품 구성 예시</h3><div class="my-table"><table><thead><tr><th>이름</th><th>용량</th><th>정가</th><th>단위당 가격</th><th>역할</th><th>구분</th></tr></thead><tbody>${rows}</tbody></table></div></section>
     <section class="my-sec"><h3>주의사항</h3>${cautionsHtml(p.cautions, d.plan.herb, (p.products || []).map(x => x.type))}</section>
-    ${(v => v ? `<section class="my-sec"><h3>제품 이미지</h3><div class="my-product">${v}</div></section>` : "")(productVisual(d.plan.season, d.plan.herb, d.plan.purpose, p.products))}
+    ${story ? `<section class="my-sec"><h3>제품 이미지</h3><div class="my-product"><div class="my-img my-story" data-slot>${storySlot(0)}</div></div></section>`
+      : (v => v ? `<section class="my-sec"><h3>제품 이미지</h3><div class="my-product">${v}</div></section>` : "")(productVisual(d.plan.season, d.plan.herb, d.plan.purpose, p.products))}
     ${mode === "design" ? designSection(c.designs, d.image_urls || []) : scenarioSection(scenarios, d.image_urls || [])}
     </div><aside class="my-side" aria-label="기획안 수정"></aside></div>`;
   /* 글꼴을 다 불러온 뒤, 그리고 창 크기가 바뀔 때마다 줄을 다시 나눠요 */
@@ -321,7 +351,8 @@ export function initMy() {
   root()?.addEventListener("click", e => {
     const t = e.target.closest("button");
     if (!t) return;
-    if (t.dataset.plan) openPlan(t.dataset.plan);
+    if (t.dataset.visual != null) makeVisual(t, Number(t.dataset.visual), t.dataset.regen === "1");
+    else if (t.dataset.plan) openPlan(t.dataset.plan);
     else if ("myList" in t.dataset) showList();
     else if ("goLatest" in t.dataset) openPlan(root().dataset.plan);
     else if ("mySave" in t.dataset) toggleSaveMenu(t);

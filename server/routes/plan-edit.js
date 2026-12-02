@@ -5,6 +5,7 @@ import { HttpError } from "../http.js";
 import { pickCandidate, applySelection, keepSavedProducts, withProducts, withVolumes, InvalidCandidateError, InvalidSelectionError } from "../agents/research.js";
 import { assemblePlan, PlanFormatError } from "../agents/writer.js";
 import { assembleDesigns, DESIGN_KINDS, imagesToRefresh } from "../agents/designer.js";
+import { storyImages } from "../visuals/story-agent.js";
 import { EDIT_SCHEMA, SCOPE, buildEditPrompt, cleanProposal, narrowForDirection, maxImageIdx } from "../agents/editor.js";
 import { cleanRedesign } from "../agents/redesign.js";
 import { verifyContent } from "../orchestrator.js";
@@ -158,6 +159,9 @@ async function apply(body, ctx) {
   const last = maxImageIdx({ designs });
   regen = regen.filter(i => i <= last);
   const keep = converted ? [] : Array.from({ length: last + 1 }, (_, i) => i).filter(i => !regen.includes(i));
+  /* 스토리 이미지(0 제품 샘플 · 1 패키징 · 2 팝업)는 세 장이 이어져서, 제품·타깃·디자인이 바뀌면 새 버전은 셋 다 비우고
+     (사용자가 다시 만들어요), 바뀌지 않으면 셋 다 그대로 옮겨요 (HSJ 2026-12-02 설계). */
+  if (storyImages(base.images ?? [])) keep.splice(0, keep.length, ...(regen.length || converted ? [] : [0, 1, 2]));
 
   // 이전 의견 글에는 금지 표현이 인용돼 있을 수 있어서 비우고, 이번 검증 결과를 새로 써요.
   plan = { ...plan, review_notes: [] };
