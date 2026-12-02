@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { LIMITS, canCreate, canEdit, canRegenImage, isUnlimited, LimitError } from "../server/limits.js";
+import { LIMITS, canCreate, canEdit, isUnlimited, LimitError } from "../server/limits.js";
 
 const NOW = Date.parse("2026-11-23T12:00:00+09:00");
 const use = (totalPlans, plansThisMonth = totalPlans) => ({ totalPlans, plansThisMonth });
@@ -60,18 +60,12 @@ describe("canCreate", () => {
   });
 });
 
-describe("canEdit · canRegenImage", () => {
+describe("canEdit", () => {
   it("수정은 횟수 제한이 없어요", () => {
     expect(canEdit(4).ok).toBe(true);
     expect(canEdit(500).ok).toBe(true);
   });
 
-  it("이미지 다시 만들기는 기획안 1건당 6회까지예요", () => {
-    expect(canRegenImage(5).ok).toBe(true);
-    const r = canRegenImage(6);
-    expect(r.ok).toBe(false);
-    expect(r.reason).toMatch(/6회/);
-  });
 });
 
 describe("LimitError", () => {
@@ -85,15 +79,13 @@ describe("LimitError", () => {
 
 describe("테스트 계정 (unlimited 이용권)", () => {
   const unlimited = [{ kind: "unlimited", remaining: null, period_start: null, period_end: null }];
-  it("만들기·수정·이미지 다시 만들기 횟수를 세지 않아요", () => {
+  it("만들기·수정 횟수를 세지 않아요", () => {
     expect(isUnlimited(unlimited)).toBe(true);
     expect(canCreate(use(999, 999), unlimited, NOW)).toEqual({ ok: true });
     expect(canEdit(999, unlimited)).toEqual({ ok: true });
-    expect(canRegenImage(999, unlimited)).toEqual({ ok: true });
   });
   it("다른 이용권만 있으면 지금처럼 막아요", () => {
     expect(isUnlimited([single(1)])).toBe(false);
     expect(isUnlimited(undefined)).toBe(false);
-    expect(canRegenImage(6, []).ok).toBe(false);
   });
 });

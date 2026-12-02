@@ -1,4 +1,4 @@
-/* 상세 창의 [기획안 만들기]: 기획안 1건 만들고 → 마이 기획실로 가요. 이미지는 마이 기획실에서 기획안이 열린 뒤 만들어요. */
+/* 상세 창의 [기획안 만들기]: 기획안 1건 만들고 → 마이 기획실로 가요. (이미지는 새 디자인 에이전트로 바꾸는 중이라 만들지 않아요) */
 import { callApi, getToken, AuthRequired } from "./api.js";
 import { openPlan } from "./my.js";
 import { pickError } from "../app.js";
@@ -25,9 +25,9 @@ export function initCreate({ getCurrentLine }) {
       wait.showModal(); sub("기획안 글을 쓰는 중이에요…");
       const { plan_id } = await callApi("/api/plan", line);
       wait.close(); detail.close();
-      // 저장된 기획안을 마이 기획실에서 열고, 빈 이미지 칸을 바로 채우기 시작해요.
+      // 저장된 기획안을 마이 기획실에서 열어요.
       document.querySelector('.menu [data-view="my"]')?.click();
-      openPlan(plan_id, undefined, [], { fillImages: true });
+      openPlan(plan_id, undefined, []);
     } catch (e) {
       if (wait.open) wait.close();
       if (!(e instanceof AuthRequired)) alert(e.message || "기획안을 만들지 못했어요. 잠시 후 다시 시도해 주세요.");

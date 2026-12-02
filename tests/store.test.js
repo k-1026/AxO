@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   ConflictError, NotFoundError, getUser, createPlan, getVersion, insertVersion,
-  saveImage, signedUrls, usage, editCount, bumpImageRegens, monthStartKst, getPlan, claimImage, releaseClaim, isImagePath, listVersionNos
+  signedUrls, usage, editCount, monthStartKst, getPlan, isImagePath, listVersionNos
 } from "../server/store.js";
 
 const has = (ops, m) => ops.some(o => o[0] === m);
@@ -136,31 +136,6 @@ describe("getVersion", () => {
   });
 });
 
-describe("saveImage", () => {
-  it("idx 0·1을 동시에 저장하면 서로 다른 경로로 올리고 plan_images를 2번 upsert해요", async () => {
-    const c = fakeClient((table) => {
-      if (table === "plan_versions") return ok({ version_no: 3 });
-      return ok(null);
-    });
-    const bytes = new Uint8Array([1, 2, 3]);
-    const paths = await Promise.all([
-      saveImage(c, "u1", "p1", "v3", 0, bytes),
-      saveImage(c, "u1", "p1", "v3", 1, bytes)
-    ]);
-    expect(paths).toEqual(["u1/p1/3-0.png", "u1/p1/3-1.png"]);
-    expect(c.uploads.map(u => u.bucket)).toEqual(["plan-images", "plan-images"]);
-    expect(c.uploads.every(u => u.opts.upsert === true && u.opts.contentType === "image/png")).toBe(true);
-    const ups = c.calls.filter(x => x.table === "plan_images" && has(x.ops, "upsert"));
-    expect(ups).toHaveLength(2);
-    expect(ups.map(x => arg(x.ops, "upsert")[0].idx).sort()).toEqual([0, 1]);
-    expect(arg(ups[0].ops, "upsert")[1]).toEqual({ onConflict: "version_id,idx" });
-  });
-
-  it("idx가 0~2가 아니면 막아요", async () => {
-    await expect(saveImage(fakeClient(() => ok(null)), "u1", "p1", "v1", 3, new Uint8Array())).rejects.toThrow();
-  });
-});
-
 describe("signedUrls", () => {
   it("경로 → 서명 URL 맵을 돌려줘요", async () => {
     const r = await signedUrls(fakeClient(() => ok(null)), ["a.png", "b.png"]);
@@ -170,7 +145,7 @@ describe("signedUrls", () => {
   });
 });
 
-describe("usage · editCount · bumpImageRegens", () => {
+describe("usage · editCount", () => {
   it("이번 달 시작은 한국 시간 기준이에요", () => {
     // 한국 12월 1일 01:00 = UTC 11월 30일 16:00 → 12월 시작(UTC 11-30 15:00)
     expect(monthStartKst(Date.parse("2026-11-30T16:00:00Z"))).toBe("2026-11-30T15:00:00.000Z");
@@ -192,16 +167,7 @@ describe("usage · editCount · bumpImageRegens", () => {
     expect(eqs).toEqual([["plan_id", "p1"], ["source", "edit"]]);
   });
 
-  it("bumpImageRegens는 RPC로 한 번에 1 늘리고 새 값을 돌려줘요", async () => {
-    const c = fakeClient(() => ok(null), { rpc: () => ok(3) });
-    expect(await bumpImageRegens(c, "p1")).toBe(3);
-    expect(c.rpcs).toEqual([["bump_image_regens", { p_plan_id: "p1" }]]);
-  });
 
-  it("bumpImageRegens가 null이면(없거나 남의 기획안) NotFoundError", async () => {
-    const c = fakeClient(() => ok(null), { rpc: () => ok(null) });
-    await expect(bumpImageRegens(c, "p1")).rejects.toBeInstanceOf(NotFoundError);
-  });
 });
 
 describe("getPlan", () => {
@@ -215,39 +181,10 @@ describe("getPlan", () => {
   });
 });
 
-describe("claimImage · releaseClaim", () => {
+describe("저장된 이미지 경로", () => {
   const NOW = Date.parse("2026-11-23T12:00:00Z");
   const dup = { data: null, error: { code: "23505", message: "dup" } };
 
-  it("비어 있으면 insert로 예약 경로를 얻어요", async () => {
-    const c = fakeClient(() => ok(null));
-    const p = await claimImage(c, "u1", "v1", 1, NOW);
-    expect(p).toBe("u1/pending:2026-11-23T12:00:00.000Z");
-    expect(arg(c.calls[0].ops, "insert")[0]).toEqual({ version_id: "v1", idx: 1, path: p });
-    expect(isImagePath(p)).toBe(false);
-  });
-  it("누가 만드는 중이거나 이미 이미지가 있으면 null", async () => {
-    const fresh = fakeClient((t, ops) => (has(ops, "insert") ? dup : ok([{ path: "u1/pending:2026-11-23T11:59:00.000Z" }])));
-    expect(await claimImage(fresh, "u1", "v1", 1, NOW)).toBeNull();
-    const done = fakeClient((t, ops) => (has(ops, "insert") ? dup : ok([{ path: "u1/p1/1-1.png" }])));
-    expect(await claimImage(done, "u1", "v1", 1, NOW)).toBeNull();
-    expect(done.calls.some(x => has(x.ops, "update"))).toBe(false);
-  });
-  it("실패 표시나 3분 지난 예약은 다시 차지해요 (경로가 그대로일 때만)", async () => {
-    for (const old of ["u1/failed:2026-11-23T11:59:59.000Z", "u1/pending:2026-11-23T11:50:00.000Z"]) {
-      const c = fakeClient((t, ops) => (has(ops, "insert") ? dup : has(ops, "update") ? ok([{ path: "x" }]) : ok([{ path: old }])));
-      expect(await claimImage(c, "u1", "v1", 1, NOW)).toBe("u1/pending:2026-11-23T12:00:00.000Z");
-      const upd = c.calls.find(x => has(x.ops, "update")).ops;
-      expect(upd.filter(o => o[0] === "eq").map(o => o.slice(1))).toContainEqual(["path", old]);
-    }
-    const lost = fakeClient((t, ops) => (has(ops, "insert") ? dup : has(ops, "update") ? ok([]) : ok([{ path: "u1/failed:2026-11-23T11:59:59.000Z" }])));
-    expect(await claimImage(lost, "u1", "v1", 1, NOW)).toBeNull();
-  });
-  it("releaseClaim은 그 예약에 실패 표시를 해요", async () => {
-    const c = fakeClient(() => ok(null));
-    await releaseClaim(c, "u1", "v1", 1, "u1/pending:t", NOW);
-    expect(arg(c.calls[0].ops, "update")[0].path).toMatch(/^u1\/failed:/);
-  });
   it("getVersion은 예약·실패 경로를 이미지로 치지 않아요", async () => {
     const c = fakeClient((t, ops) => (t === "plan_versions" ? ok([{ id: "v1", version_no: 1 }])
       : ok([{ idx: 0, path: "u1/p/1-0.png" }, { idx: 1, path: "u1/pending:t" }, { idx: 2, path: "u1/failed:t" }])));

@@ -1,19 +1,13 @@
 /* API 공통: 오류 → HTTP 상태 바꾸기, 토큰 꺼내기, Vercel·개발 서버 어댑터.
    route 는 `async (body, ctx) => object` 이고 ctx = {token, env, deps} 예요.
-   deps 로 generate·editImage·store·loadData·readSample·now 를 바꿔 끼울 수 있어요(테스트용). */
-import { readFile } from "node:fs/promises";
-import path from "node:path";
-import { generateJson, editImage, searchGrounded, LlmError, DEFAULT_FAST_MODEL } from "./llm/gemini.js";
+   deps 로 generate·store·loadData·now 를 바꿔 끼울 수 있어요(테스트용). */
+import { generateJson, searchGrounded, LlmError, DEFAULT_FAST_MODEL } from "./llm/gemini.js";
 import { generateJsonGroq } from "./llm/groq.js";
 import { loadServerData } from "./data.js";
 import { fetchDemand, naverKeys } from "./demand/naver-datalab.js";
 import { LimitError } from "./limits.js";
 import { ConflictError, NotFoundError } from "./store.js";
 import * as realStore from "./store.js";
-
-const SAMPLE_DIR = ["public", "IMAGE", "LOGO", "cheonghyang-logo-02", "application-examples"];
-/* 다른 브랜드 연출 참고 사진 (공개 폴더가 아니라 서버에만 둬요) */
-const REFERENCE_DIR = ["server", "assets", "references"];
 
 export class HttpError extends Error {
   /* extra 는 응답 본문에 함께 보낼 값이에요 (예: 422 의 고칠 점 목록) */
@@ -56,15 +50,11 @@ export function withDeps(deps = {}, env = {}) {
         return gemini();
       }
     },
-    editImage: req => editImage(req, { apiKey: env.GEMINI_API_KEY, model: env.GEMINI_IMAGE_MODEL }),
     /* 리서치 에이전트: Gemini Google 검색. RESEARCH_SEARCH=off 이면 끄고 저장된 자료만 써요 */
     search: env.RESEARCH_SEARCH === "off" ? undefined : prompt => searchGrounded(prompt, { apiKey: env.GEMINI_API_KEY, model: env.GEMINI_SEARCH_MODEL || env.GEMINI_MODEL }),
     /* 수요: 네이버 데이터랩 (Vercel 의 Naver Client ID·Secret). 키가 없으면 수요 칸은 비워 둬요 */
     demand: naverKeys(env) ? args => fetchDemand({ ...args, keys: naverKeys(env) }) : undefined,
     loadData: client => loadServerData(client),
-    // Vercel 에서도 includeFiles 가 같은 상대 경로를 유지하니 process.cwd() 기준으로 읽어요.
-    readSample: async name => new Uint8Array(await readFile(path.join(process.cwd(), ...SAMPLE_DIR, name))),
-    readReference: async file => new Uint8Array(await readFile(path.join(process.cwd(), ...REFERENCE_DIR, ...file.split("/")))),
     now: () => Date.now(),
     ...deps
   };

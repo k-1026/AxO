@@ -161,71 +161,13 @@ export async function insertVersion(client, planId, baseNo, { content, source, e
   return { id: ver.id, version_no: ver.version_no };
 }
 
-/* 이미지 자리 예약: 만드는 동안 plan_images.path 를 "{user_id}/pending:{시각}" 으로 둬요. 실패하면 "{user_id}/failed:{시각}" 이에요.
-   두 값 모두 "이미지 없음"으로 보고, 파일이 올라가면 saveImage 가 진짜 경로로 바꿔요. */
-export const CLAIM_TTL_MS = 3 * 60 * 1000;
+/* 예전 이미지 생성 기능이 남긴 자리 표시(경로가 "{user_id}/pending:{시각}" 또는 "{user_id}/failed:{시각}")는 "이미지 없음"으로 봐요.
+   (이미지 생성은 새 디자인 에이전트로 바꾸며 지웠어요, 2026-12-02. 저장된 이미지는 계속 보여 줘요) */
 const markerOf = path => String(path ?? "").split("/")[1] ?? "";
 export const isImagePath = path => {
   const m = markerOf(path);
   return Boolean(m) && !m.startsWith("pending:") && !m.startsWith("failed:");
 };
-
-/**
- * 그 버전·번호의 이미지 자리를 먼저 차지해요(비어 있을 때만 insert). 차지하면 예약 경로를, 이미 누가 만드는 중이면 null을 돌려줘요.
- * 실패 표시가 있거나 3분이 지난 예약은 다시 차지할 수 있어요(경로가 그대로일 때만 바꿔서 둘이 동시에 가져가지 못해요).
- */
-export async function claimImage(client, userId, versionId, idx, now) {
-  const t = new Date(now ?? Date.now()).toISOString();
-  const path = `${userId}/pending:${t}`;
-  const ins = await client.from("plan_images").insert({ version_id: versionId, idx, path });
-  if (!ins?.error) return path;
-  if (ins.error.code !== "23505") check(ins, "이미지 자리 잡기");
-
-  const cur = check(
-    await client.from("plan_images").select("path").eq("version_id", versionId).eq("idx", idx).limit(1),
-    "이미지 조회"
-  ).data?.[0];
-  if (!cur) return null;
-  const m = markerOf(cur.path);
-  const stale = m.startsWith("failed:") ||
-    (m.startsWith("pending:") && new Date(now ?? Date.now()).getTime() - Date.parse(m.slice(8)) > CLAIM_TTL_MS);
-  if (!stale) return null;
-  const won = check(
-    await client.from("plan_images").update({ path }).eq("version_id", versionId).eq("idx", idx).eq("path", cur.path).select("path"),
-    "이미지 자리 잡기"
-  ).data;
-  return won?.length ? path : null;
-}
-
-/** 만들기에 실패했을 때 예약에 실패 표시를 해서, 바로 다시 시도할 수 있게 해요 */
-export async function releaseClaim(client, userId, versionId, idx, claimPath, now) {
-  const failed = `${userId}/failed:${new Date(now ?? Date.now()).toISOString()}`;
-  check(
-    await client.from("plan_images").update({ path: failed }).eq("version_id", versionId).eq("idx", idx).eq("path", claimPath),
-    "이미지 자리 풀기"
-  );
-}
-
-/** 이미지를 {user_id}/{plan_id}/{version_no}-{idx}.png 로 올리고 plan_images에 upsert해요. 경로를 돌려줘요. */
-export async function saveImage(client, userId, planId, versionId, idx, bytes) {
-  if (!Number.isInteger(idx) || idx < 0 || idx > 2) throw new StoreError(`이미지 번호가 올바르지 않아요: ${idx}`);
-  const ver = check(
-    await client.from("plan_versions").select("version_no").eq("id", versionId).eq("plan_id", planId).single(),
-    "버전 조회"
-  ).data;
-  if (!ver) throw new NotFoundError();
-
-  const path = `${userId}/${planId}/${ver.version_no}-${idx}.png`;
-  check(
-    await client.storage.from(BUCKET).upload(path, bytes, { contentType: "image/png", upsert: true }),
-    "이미지 업로드"
-  );
-  check(
-    await client.from("plan_images").upsert({ version_id: versionId, idx, path }, { onConflict: "version_id,idx" }),
-    "이미지 경로 저장"
-  );
-  return path;
-}
 
 /** 경로 → 서명 URL (1시간) */
 export async function signedUrls(client, paths) {
@@ -249,16 +191,6 @@ export async function listPlans(client) {
     ...p,
     latest_version: (plan_versions ?? []).reduce((m, v) => Math.max(m, v.version_no ?? 0), 0) || null
   }));
-}
-
-/**
- * 이미지 다시 만들기 횟수를 1 늘리고 새 값을 돌려줘요. (서버가 canRegenImage로 먼저 확인해요)
- * 사용자는 image_regens 칸을 직접 고칠 수 없어서(schema.sql의 칸별 권한) DB 함수로 한 번에 늘려요.
- */
-export async function bumpImageRegens(client, planId) {
-  const n = check(await client.rpc("bump_image_regens", { p_plan_id: planId }), "이미지 횟수 저장").data;
-  if (n === null || n === undefined) throw new NotFoundError();
-  return Number(n);
 }
 
 /** 내 사용량: 전체 기획안 수, 이번 달(한국 시간) 기획안 수 */

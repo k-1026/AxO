@@ -68,9 +68,3 @@ export function canEdit(editCount, entitlements) {
   if (isUnlimited(entitlements) || (Number(editCount) || 0) < LIMITS.editsPerPlan) return { ok: true };
   return { ok: false, reason: `기획안 1건당 수정은 ${LIMITS.editsPerPlan}회까지예요. 요금제 안내를 확인해 주세요.` };
 }
-
-/** 기획안 1건당 이미지 다시 만들기 횟수 확인 (테스트 계정은 무제한) */
-export function canRegenImage(count, entitlements) {
-  if (isUnlimited(entitlements) || (Number(count) || 0) < LIMITS.imageRegensPerPlan) return { ok: true };
-  return { ok: false, reason: `이미지 다시 만들기는 기획안 1건당 ${LIMITS.imageRegensPerPlan}회까지예요.` };
-}

@@ -1,7 +1,6 @@
 import { defineConfig, loadEnv } from "vite";
 import { toVite } from "./server/http.js";
 import plan from "./server/routes/plan.js";
-import planImage from "./server/routes/plan-image.js";
 import planGet from "./server/routes/plan-get.js";
 import planEdit from "./server/routes/plan-edit.js";
 
@@ -11,7 +10,6 @@ import planEdit from "./server/routes/plan-edit.js";
 // 경로 → 처리 함수 표. 새 API 는 여기와 api/*.js 에 같이 등록해요.
 const routes = env => ({
   "/api/plan": toVite(plan, env),
-  "/api/plan-image": toVite(planImage, env),
   "/api/plan-get": toVite(planGet, env),
   "/api/plan-edit/preview": toVite(planEdit.preview, env),
   "/api/plan-edit/apply": toVite(planEdit.apply, env),

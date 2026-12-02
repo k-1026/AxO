@@ -3,7 +3,6 @@ import { lineDesign, lightness } from "../src/core/palette.js";
 import { HERB_COLORS } from "../src/config/herb-colors.js";
 import * as fallback from "../src/data/fallback.js";
 import { buildCandidates } from "../src/core/candidates.js";
-import { buildImagePrompt } from "../server/agents/designer.js";
 
 const D = fallback.DESIGN, herbs = Object.keys(D);
 const HEX = /^#[0-9A-F]{6}$/;
@@ -47,11 +46,8 @@ describe("용기 색(원료 실제 색) → 어울리는 배경 색", () => {
     expect(d.cap).toBe("#123456");
     expect(d.from).toBe("새 색");
   });
-  it("후보 라인과 이미지 프롬프트가 이 색을 써요", () => {
+  it("후보 라인이 이 색을 써요", () => {
     const l = buildCandidates(fallback, Object.keys(fallback.SEASONS)[0])[0];
     expect(l.design).toEqual(lineDesign(D, l.herb, l.purpose));
-    const t = buildImagePrompt({ image_prompt: "bottle" }, { l }, fallback, null);
-    expect(t).toContain(l.design.cap);
-    expect(t).toContain(`Background color matched to the container: ${l.design.bg}`);
   });
 });

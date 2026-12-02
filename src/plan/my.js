@@ -136,16 +136,12 @@ const modeOf = c => (Array.isArray(c?.designs) && c.designs.length ? "design" : 
 const kindsOf = m => (m === "design" ? DESIGN_KINDS : m === "one" ? SHOT_KINDS : [1, 2, 3].map(n => `시나리오 ${n}`));
 
 const imgLabel = i => kindsOf(mode)[i] || `이미지 ${i + 1}`;
-/* 이 버전에 있어야 할 이미지 칸 번호 (server/agents/designer.js 의 imageSlotsOf 와 같은 규칙) */
-const imageSlots = c => {
-  if (modeOf(c) === "design") return c.designs.slice(0, DESIGN_KINDS.length).map((_, i) => i);
-  const s = c?.scenarios || [];
-  return s.length > 1 ? s.slice(0, 3).map((_, i) => i) : s.length ? [0, 1, 2] : [];
-};
 
-function slotHtml(i, url, isLatest) {
-  if (url) return `<img src="${esc(url)}" alt="${esc(imgLabel(i))} 이미지" loading="lazy">${isLatest ? `<button type="button" class="my-regen" data-regen="${i}">이미지 다시 만들기</button>` : ""}`;
-  return `<div class="my-empty"><p>이미지가 아직 없어요.</p><button type="button" class="btn-line" data-fill="${i}">다시 만들기</button></div>`;
+/* 이미지 생성 기능은 새 디자인 에이전트로 바꾸는 중이라 지금은 만들지 않아요 (HSJ 2026-12-02).
+   예전에 저장된 이미지는 그대로 보여 주고, 없으면 '이미지 준비 중'으로 둬요. */
+function slotHtml(i, url) {
+  if (url) return `<img src="${esc(url)}" alt="${esc(imgLabel(i))} 이미지" loading="lazy">`;
+  return `<div class="my-empty"><p>이미지 준비 중이에요.</p></div>`;
 }
 
 const scenarioBody = s => `<div class="my-scn-body">
@@ -156,27 +152,27 @@ const scenarioBody = s => `<div class="my-scn-body">
     </div>`;
 
 /* 예전 형식: 시나리오마다 이미지 1장 */
-function legacyScenarioHtml(s, i, url, isLatest) {
-  return `<article class="my-scn"><div class="my-img" data-slot>${slotHtml(i, url, isLatest)}</div>${scenarioBody(s)}</article>`;
+function legacyScenarioHtml(s, i, url) {
+  return `<article class="my-scn"><div class="my-img" data-slot>${slotHtml(i, url)}</div>${scenarioBody(s)}</article>`;
 }
 
 /* 지금 형식: 제품 패키징 · 오프라인 팝업 디자인, 이미지 1장씩 + 간단한 설명 */
-function designSection(designs, urls, isLatest) {
+function designSection(designs, urls) {
   return DESIGN_KINDS.map((k, i) => {
     const d = designs[i] || {};
     return `<section class="my-sec"><h3>${esc(k)}</h3><figure class="my-design">
-      <div class="my-img" data-slot>${slotHtml(i, urls[i], isLatest)}</div>
+      <div class="my-img" data-slot>${slotHtml(i, urls[i])}</div>
       <figcaption>${d.title && d.title !== k ? `<b>${esc(d.title)}</b>` : ""}<p>${esc(d.description ?? "")}</p></figcaption>
     </figure></section>`;
   }).join("");
 }
 
 /* 예전 형식: 광고 시나리오 1개 + 이미지 3장 / 시나리오 3개 + 이미지 각 1장 */
-function scenarioSection(scenarios, urls, isLatest) {
-  if (mode === "legacy") return `<section class="my-sec"><h3>시나리오</h3><div class="my-scns">${scenarios.slice(0, 3).map((s, i) => legacyScenarioHtml(s, i, urls[i], isLatest)).join("")}</div></section>`;
+function scenarioSection(scenarios, urls) {
+  if (mode === "legacy") return `<section class="my-sec"><h3>시나리오</h3><div class="my-scns">${scenarios.slice(0, 3).map((s, i) => legacyScenarioHtml(s, i, urls[i])).join("")}</div></section>`;
   const s = scenarios[0];
   return `<section class="my-sec"><h3>광고 시나리오</h3>${s ? `<article class="my-scn my-scn-one">${scenarioBody(s)}</article>` : `<p class="my-none">없어요.</p>`}</section>
-    <section class="my-sec"><h3>광고 이미지</h3><div class="my-shots">${SHOT_KINDS.map((k, i) => `<figure class="my-shot"><div class="my-img" data-slot>${slotHtml(i, urls[i], isLatest)}</div><figcaption>${esc(k)}</figcaption></figure>`).join("")}</div></section>`;
+    <section class="my-sec"><h3>광고 이미지</h3><div class="my-shots">${SHOT_KINDS.map((k, i) => `<figure class="my-shot"><div class="my-img" data-slot>${slotHtml(i, urls[i])}</div><figcaption>${esc(k)}</figcaption></figure>`).join("")}</div></section>`;
 }
 
 function render(d) {
@@ -201,17 +197,17 @@ function render(d) {
       </div>
     </div>
     <p class="my-print-meta">HerbHub 출시 기획실 · 버전 v${esc(d.version.version_no)}${isLatest ? " (최신)" : ""} · ${esc(ymd(new Date()))} 저장</p>
-    ${isLatest ? "" : `<p class="my-old">지난 버전이에요. 이미지 다시 만들기는 최신 버전에서만 할 수 있어요.</p>`}
+    ${isLatest ? "" : `<p class="my-old">지난 버전이에요.</p>`}
     ${redesignSection(c.redesign)}
     <section class="my-sec"><h3>콘셉트</h3>${sentenceList(p.concept)}</section>
     <section class="my-sec"><h3>타깃</h3>${sentenceList(p.target)}</section>
     <section class="my-sec"><h3>핵심 문구</h3>${(p.key_claims || []).length ? `<ul class="my-lines">${p.key_claims.map(x => `<li>${phrased(x)}</li>`).join("")}</ul>` : ""}</section>
     ${(v => v ? `<section class="my-sec my-evidence"><h3>수치로 보는 근거</h3>${v}</section>` : "")(evidenceChartFor(d.plan.herb, d.plan.season, c.research, d.plan.purpose, c.demand || (c.demandNote ? { note: c.demandNote } : null)))}
     ${researchSection(c.research)}
-    ${(v => v ? `<section class="my-sec"><h3>제품 이미지</h3><div class="my-product">${v}</div></section>` : "")(productVisual(d.plan.season, d.plan.herb, d.plan.purpose, p.products))}
     <section class="my-sec"><h3>제품 구성 예시</h3><div class="my-table"><table><thead><tr><th>이름</th><th>용량</th><th>정가</th><th>단위당 가격</th><th>역할</th><th>구분</th></tr></thead><tbody>${rows}</tbody></table></div></section>
     <section class="my-sec"><h3>주의사항</h3>${cautionsHtml(p.cautions, d.plan.herb, (p.products || []).map(x => x.type))}</section>
-    ${mode === "design" ? designSection(c.designs, d.image_urls || [], isLatest) : scenarioSection(scenarios, d.image_urls || [], isLatest)}
+    ${(v => v ? `<section class="my-sec"><h3>제품 이미지</h3><div class="my-product">${v}</div></section>` : "")(productVisual(d.plan.season, d.plan.herb, d.plan.purpose, p.products))}
+    ${mode === "design" ? designSection(c.designs, d.image_urls || []) : scenarioSection(scenarios, d.image_urls || [])}
     </div><aside class="my-side" aria-label="기획안 수정"></aside></div>`;
   /* 글꼴을 다 불러온 뒤, 그리고 창 크기가 바뀔 때마다 줄을 다시 나눠요 */
   const relayout = () => layoutLines(root().querySelector(".my-main"));
@@ -289,60 +285,25 @@ function attachChat(planId, isLatest) {
     planId,
     getVersionNo: () => Number(root().dataset.version),
     getImageKinds: () => kindsOf(mode),
-    onApplied: (versionNo, regenerate) => afterEdit(planId, versionNo, regenerate),
+    onApplied: versionNo => afterEdit(planId, versionNo),
     onStale: () => openPlan(planId)
   }) };
 }
 
-/* 수정을 적용하면 새 버전을 열고, 새로 만들기로 한 이미지 자리를 채워요 (나머지 이미지는 서버가 이전 버전에서 복사해 둬요). */
-async function afterEdit(planId, versionNo, regenerate) {
+/* 수정을 적용하면 새 버전을 열어요 (이미지는 만들지 않아요). */
+async function afterEdit(planId, versionNo) {
   await openPlan(planId, versionNo);
-  if (root().dataset.plan !== planId || Number(root().dataset.version) !== versionNo) return;
-  for (const i of regenerate) {
-    const btn = root().querySelector(`[data-fill="${i}"]`);
-    if (btn) makeImage(btn, i, false);
-  }
 }
 
-/* fillImages: 기획안을 막 만들었을 때 true. 저장된 기획안을 연 뒤 빈 이미지 칸(최대 3장)을 한꺼번에 채워요. */
-export function openPlan(planId, versionNo, notes, { fillImages = false } = {}) {
+export function openPlan(planId, versionNo, notes) {
   const my = ++seq;
   notice = notes ?? [];
   return guard(async () => {
     loading("불러오는 중이에요…");
     const d = await callApi("/api/plan-get", versionNo ? { plan_id: planId, version_no: versionNo } : { plan_id: planId });
     if (my !== seq) return;
-    const empty = fillImages && d.version.version_no === d.latest_version_no
-      ? imageSlots(d.version.content || {}).filter(i => !d.image_urls?.[i]) : [];
-    if (empty.length) notice = [...notice, `기획안을 저장했어요. ${modeOf(d.version.content) === "design" ? "패키징·팝업 디자인" : "광고"} 이미지 ${empty.length}장을 만드는 중이에요 (1~2분). 기다리는 동안 기획안을 읽어 보세요.`];
     render(d);
-    for (const i of empty) {
-      const btn = root().querySelector(`[data-fill="${i}"]`);
-      if (btn) makeImage(btn, i, false, { quiet: true });
-    }
   });
-}
-
-/* 빈 칸 채우기(regenerate:false) 또는 이미지 다시 만들기(regenerate:true). 한도(402)·만드는 중(409) 문구는 alert로 보여 줘요.
-   quiet: 자동으로 채울 때는 alert 대신 그 칸에 실패 이유를 적어요 (3장이 한꺼번에 실패해도 창이 3번 뜨지 않게). */
-async function makeImage(btn, idx, regenerate, { quiet = false } = {}) {
-  const page = root(), planId = page.dataset.plan, versionNo = Number(page.dataset.version);
-  const slot = btn.closest("[data-slot]");
-  const old = slot.innerHTML;
-  slot.innerHTML = `<div class="my-empty"><span class="my-spin" aria-hidden="true"></span><p>이미지를 만드는 중이에요…</p></div>`;
-  const same = () => root().dataset.plan === planId && Number(root().dataset.version) === versionNo && slot.isConnected;
-  try {
-    const { url } = await callApi("/api/plan-image", { plan_id: planId, version_no: versionNo, idx, regenerate });
-    if (same()) slot.innerHTML = slotHtml(idx, url, root().dataset.latest === "1");
-  } catch (e) {
-    const why = e instanceof AuthRequired ? "로그인이 만료됐어요. 다시 로그인해 주세요." : (e.message || "이미지를 만들지 못했어요. 잠시 후 다시 시도해 주세요.");
-    if (!quiet) {
-      if (same()) slot.innerHTML = old;
-      if (!(e instanceof AuthRequired)) alert(why);
-      return;
-    }
-    if (same()) slot.innerHTML = `<div class="my-empty"><p>${esc(why)}</p><button type="button" class="btn-line" data-fill="${idx}">다시 만들기</button></div>`;
-  }
 }
 
 export function initMy() {
@@ -366,8 +327,6 @@ export function initMy() {
     else if ("mySave" in t.dataset) toggleSaveMenu(t);
     else if ("myPdf" in t.dataset) { closeSaveMenu(); claimDownload("pdf").then(ok => ok && savePlanPdf(root().querySelector(".my-main"), root().dataset.pdfName || "HerbHub 기획안")); }
     else if ("myHtml" in t.dataset) { closeSaveMenu(); claimDownload("html").then(ok => ok && saveHtml()); }
-    else if (t.dataset.fill != null) makeImage(t, Number(t.dataset.fill), false);
-    else if (t.dataset.regen != null) makeImage(t, Number(t.dataset.regen), true);
   });
   root()?.addEventListener("change", e => {
     if (e.target.id === "my-ver") openPlan(root().dataset.plan, Number(e.target.value));

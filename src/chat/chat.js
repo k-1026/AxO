@@ -7,7 +7,7 @@ import { callApi, ApiError, AuthRequired } from "../plan/api.js";
 const MAX_INPUT = 2000;   // 서버가 받는 메시지 한 개 최대 길이
 const MAX_HISTORY = 20;   // 서버가 받는 대화 최대 개수
 const GREETING = "이 기획안에서 고치고 싶은 부분을 말씀해 주세요. 바뀌는 내용을 먼저 보여 드리고, **[적용]**을 누르면 새 버전으로 저장해요.";
-const SUGGESTIONS = ["타깃을 20대 직장인으로 바꿔 줘", "핵심 문구를 더 짧게 다듬어 줘", "팝업 디자인 이미지를 다시 만들어 줘"];
+const SUGGESTIONS = ["타깃을 20대 직장인으로 바꿔 줘", "핵심 문구를 더 짧게 다듬어 줘"];
 /* 이미지 번호 → 이름 (server/agents/designer.js 와 같은 순서). 예전 형식 기획안은 my.js 가 getImageKinds 로 알려 줘요 */
 const IMAGE_KINDS = ["제품 패키징", "오프라인 팝업 디자인"];
 const RETRY_TEXT = "검증에서 걸린 부분을 피해서 고친 안을 다시 제안해 줘";
@@ -50,21 +50,18 @@ function redesignHtml(r) {
 
 function cardHtml(p, kinds = IMAGE_KINDS) {
   const changes = (p.changes || []).map(c => `<li><b>${esc(c.part)}</b>${c.before ? `<span class="ec-before">${esc(c.before)}</span>` : ""}<span class="ec-after">→ ${esc(c.after)}</span></li>`).join("");
-  const names = p.designs ? IMAGE_KINDS : kinds; // 디자인이 새로 생기면 지금 형식 이름
-  const imgs = (p.regenerate_images || []).map(i => names[i] || `이미지 ${i + 1}`).join(", ");
   return `<div class="edit-card">
     <p class="ec-sum">${esc(p.summary)}</p>
     ${p.redesign ? redesignHtml(p.redesign) : ""}
     ${changes ? `<ul class="ec-list">${changes}</ul>` : ""}
     ${(p.notices || []).map(n => `<p class="ec-img">⚠️ ${esc(n)}</p>`).join("")}
-    <p class="ec-img">${imgs ? `새로 만들 이미지: ${esc(imgs)}` : "이미지는 그대로 둬요."}</p>
     <div class="ec-actions"><button type="button" class="btn-line" data-ec="cancel">취소</button><button type="button" class="btn-solid" data-ec="apply">적용</button></div>
   </div>`;
 }
 
 /**
  * @param {HTMLElement} container 패널을 넣을 자리
- * @param {{ planId: string, getVersionNo: () => number, getImageKinds?: () => string[], onApplied: (versionNo: number, regenerate: number[]) => void, onStale: () => void }} opts
+ * @param {{ planId: string, getVersionNo: () => number, getImageKinds?: () => string[], onApplied: (versionNo: number) => void, onStale: () => void }} opts
  * @returns {HTMLElement} 패널 (화면을 다시 그릴 때 옮겨 붙여 대화를 이어 가요)
  */
 export function mountEditChat(container, { planId, getVersionNo, getImageKinds, onApplied, onStale }) {
@@ -136,11 +133,11 @@ export function mountEditChat(container, { planId, getVersionNo, getImageKinds, 
     setBusy(true);
     const wait = waiting();
     try {
-      const { version_no, regenerate_images } = await callApi("/api/plan-edit/apply", { plan_id: planId, base_version_no: getVersionNo(), proposal });
-      wait.querySelector(".chat-bubble").innerHTML = md(`**v${version_no}** 버전으로 저장했어요.${regenerate_images?.length ? " 이미지를 새로 만드는 중이에요." : ""}`);
+      const { version_no } = await callApi("/api/plan-edit/apply", { plan_id: planId, base_version_no: getVersionNo(), proposal });
+      wait.querySelector(".chat-bubble").innerHTML = md(`**v${version_no}** 버전으로 저장했어요.`);
       closeCards();
       history = []; // 새 버전에서 대화를 새로 시작해요
-      onApplied(version_no, regenerate_images || []);
+      onApplied(version_no);
     } catch (e) {
       wait.remove();
       if (e instanceof AuthRequired) bubble("assistant", md("로그인이 필요해요. 로그인한 뒤 다시 눌러 주세요."), "error");
