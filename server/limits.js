@@ -4,7 +4,7 @@ export const LIMITS = {
   free: 1,               // 무료 체험: 평생 1건
   single: 1,             // 건당 이용권: 1장당 1건
   monthly: 20,           // 월 구독: 달마다 20건
-  editsPerPlan: 5,       // 기획안 1건당 수정(적용) 5회
+  editsPerPlan: Infinity, // 기획안 수정은 횟수 제한 없음 (MEJ 결정 2026-12-02)
   imageRegensPerPlan: 6  // 기획안 1건당 이미지 다시 만들기 6회
 };
 

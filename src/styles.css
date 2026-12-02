@@ -289,6 +289,13 @@ dl.kw dt { color: var(--muted); font-weight: 700; } dl.kw dd { margin: 0; displa
 .ev-why-list > div { display: grid; grid-template-columns: 7.5em minmax(0, 1fr); gap: 8px; }
 .ev-why-list dt { color: var(--muted); font-weight: 700; }
 .ev-method { margin: 0 0 6px; }
+.ev-comp { overflow-x: auto; }
+.ev-comp table { border-collapse: collapse; width: 100%; font-size: .74rem; }
+.ev-comp th, .ev-comp td { border-top: 1px solid var(--line); padding: 5px 6px; text-align: left; vertical-align: top; }
+.ev-comp th { color: var(--muted); font-weight: 700; }
+.ev-comp small { color: var(--muted); }
+.ev-hb { display: inline-block; padding: 0 5px; border-radius: 999px; background: #8a5a2b; color: #fff; font-size: .66rem; }
+.ev-comp-src, .ev-comp-none { margin: 4px 0 0; color: var(--muted); font-size: .72rem; }
 .ev-w { display: block; font-weight: 400; color: var(--muted); font-size: .72em; }
 .ev-demand { margin: 4px 0 10px; padding: 6px 10px; border-radius: 8px; background: color-mix(in srgb, #b02a2a 10%, transparent); color: #9a2424; font-size: .8rem; font-weight: 700; }
 .ev-scale { border-collapse: collapse; width: 100%; max-width: 560px; }

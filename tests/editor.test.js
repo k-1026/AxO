@@ -298,11 +298,9 @@ describe("/api/plan-edit/apply", () => {
     expect(out.version_no).toBe(2);
     expect(store.insertVersion).toHaveBeenCalledTimes(1);
   });
-  it("수정 5회를 다 쓴 기획안은 402, 검증도 안 해요", async () => {
-    const store = makeStore({ editCount: vi.fn(async () => 5) }), deps = mkDeps(store);
-    expect(await status(planEdit.apply(APPLY(proposal()), ctx(deps)))).toBe(402);
-    expect(deps.generate).not.toHaveBeenCalled();
-    expect(store.insertVersion).not.toHaveBeenCalled();
+  it("수정은 횟수 제한이 없어요 (MEJ 결정 2026-12-02): 100번 수정한 기획안도 402가 아니에요", async () => {
+    const store = makeStore({ editCount: vi.fn(async () => 100) }), deps = mkDeps(store);
+    expect(await status(planEdit.apply(APPLY(proposal()), ctx(deps)))).not.toBe(402);
   });
   it("base가 오래됐으면 409", async () => {
     const store = makeStore({ getVersion: vi.fn(async (_c, _p, no) => (no === 1 ? BASE : { ...BASE, id: "v3", version_no: 3 })) });

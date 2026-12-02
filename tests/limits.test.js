@@ -8,7 +8,7 @@ const single = remaining => ({ kind: "single", remaining, period_start: null, pe
 
 describe("LIMITS", () => {
   it("요금제 횟수 값이 한 곳에 있어요", () => {
-    expect(LIMITS).toEqual({ free: 1, single: 1, monthly: 20, editsPerPlan: 5, imageRegensPerPlan: 6 });
+    expect(LIMITS).toEqual({ free: 1, single: 1, monthly: 20, editsPerPlan: Infinity, imageRegensPerPlan: 6 });
   });
 });
 
@@ -61,11 +61,9 @@ describe("canCreate", () => {
 });
 
 describe("canEdit · canRegenImage", () => {
-  it("수정은 기획안 1건당 5회까지예요", () => {
+  it("수정은 횟수 제한이 없어요", () => {
     expect(canEdit(4).ok).toBe(true);
-    const r = canEdit(5);
-    expect(r.ok).toBe(false);
-    expect(r.reason).toMatch(/5회/);
+    expect(canEdit(500).ok).toBe(true);
   });
 
   it("이미지 다시 만들기는 기획안 1건당 6회까지예요", () => {
@@ -96,7 +94,6 @@ describe("테스트 계정 (unlimited 이용권)", () => {
   it("다른 이용권만 있으면 지금처럼 막아요", () => {
     expect(isUnlimited([single(1)])).toBe(false);
     expect(isUnlimited(undefined)).toBe(false);
-    expect(canEdit(5, [single(1)]).ok).toBe(false);
     expect(canRegenImage(6, []).ok).toBe(false);
   });
 });

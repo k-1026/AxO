@@ -3,6 +3,7 @@
    원칙: 자료가 있어야 점수가 있다. 자료가 없으면 '확인 필요', 질문이 성립하지 않으면 '해당 없음' → 둘 다 총점에서 그 비중을 빼요.
    DOM 없이 계산만 해서 화면(출시 기획실 순서·마이 기획실 점수)과 서버가 같이 써요. */
 import { MARKET, PRICE, NO_RIVAL } from "../config/market-evidence.js";
+import { COMPETITORS } from "../config/competitors.js";
 import { esc } from "../utils/text.js";
 
 const band = (v, cuts) => { for (const [min, s] of cuts) if (v >= min) return s; return 1; };
@@ -81,7 +82,7 @@ export function scoreLine(l, { season, seasons, demand = null } = {}) {
   const coverage = scored.reduce((a, i) => a + i.weight, 0);
   const got = scored.reduce((a, i) => a + i.score / 5 * i.weight, 0);
   const total = coverage ? Math.round(got / coverage * 100) : null;
-  return { items, total, coverage, hold: coverage < 50, needDemand: !demandOk };
+  return { herb, items, total, coverage, hold: coverage < 50, needDemand: !demandOk };
 }
 
 /* ════════ 화면: 마이 기획실 '수치로 보는 근거'의 라인 점수 (DOM 없이 HTML 글만) ════════ */
@@ -94,6 +95,20 @@ function levelTable(it) {
     const pt = 5 - i, on = it.score === pt;
     return `<tr${on ? ' class="on"' : ""}><td>${pt}점</td><td>${esc(t)}${on ? ' <span class="ev-scale-me">이 라인</span>' : ""}</td></tr>`;
   }).join("")}<tr${it.score == null ? ' class="on"' : ""}><td>–</td><td>자료를 못 찾음 / 질문이 성립 안 함 → 총점 계산에서 이 비중을 빼요${it.score == null ? ' <span class="ev-scale-me">이 라인</span>' : ""}</td></tr></tbody></table>`;
+}
+
+/* 경쟁 제품 비교 표 (근거 보기 안): 기획자가 '누구와 겨루는지'를 바로 볼 수 있게 */
+const won = n => (n == null ? "–" : `${Number(n).toLocaleString("ko-KR")}원`);
+export function competitorTableHtml(herb, ourPerMl) {
+  const list = COMPETITORS[herb];
+  if (!list) return "";
+  if (!list.length) return `<p class="ev-comp-none">원료 이름을 내세운 경쟁 스킨케어를 찾지 못했어요 (팀 올리브영 조사 또는 화해 검색 기준). 빈자리일 수 있지만 수요는 따로 확인해야 해요.</p>`;
+  return `<div class="ev-comp"><table><thead><tr><th scope="col">브랜드 · 제품</th><th scope="col">용량 · 정가</th><th scope="col">ml당</th><th scope="col">인기 · 산지 강조</th></tr></thead><tbody>${list.map(c => `<tr>
+    <td><b>${esc(c.brand)}</b>${c.hanbang ? ' <span class="ev-hb">한방</span>' : ""}<br>${esc(c.name)}${c.type ? ` <small>(${esc(c.type)})</small>` : ""}</td>
+    <td>${esc(c.volume || "–")}<br>${won(c.price)}</td>
+    <td>${c.perMl != null ? `${won(c.perMl)}${ourPerMl ? `<br><small>우리 ${won(ourPerMl)}</small>` : ""}` : "–"}</td>
+    <td>${esc(c.popularity || "")}${c.origin ? `<br><small>산지: ${esc(c.origin)}</small>` : ""}</td></tr>`).join("")}</tbody></table>
+    <p class="ev-comp-src">출처: ${esc([...new Set(list.map(c => c.src))].join(" · "))}</p></div>`;
 }
 
 /** sc: scoreLine 결과. research: 이 기획안의 리서치 에이전트 결과 (점수 없는 칸에 출처와 함께 보여 줘요) */
@@ -112,6 +127,7 @@ export function scoreChartHtml(sc, { title, research = null } = {}) {
         <div><dt>점수 매기는 법</dt><dd>${levelTable(it)}</dd></div>
         <div><dt>이 라인은</dt><dd>${esc(it.why)}${it.score != null ? ` → ${it.score}점` : ""}</dd></div>
         <div><dt>출처</dt><dd>${esc(it.source)}</dd></div>
+        ${it.key === "market" || it.key === "price" ? (t => t ? `<div><dt>경쟁 제품</dt><dd>${t}</dd></div>` : "")(competitorTableHtml(sc.herb, it.key === "price" && PRICE[sc.herb] ? PRICE[sc.herb][1] : null)) : ""}
       </dl></details>
     </div>`;
   }).join("");
