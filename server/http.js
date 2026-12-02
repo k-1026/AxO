@@ -6,6 +6,7 @@ import path from "node:path";
 import { generateJson, editImage, searchGrounded, LlmError, DEFAULT_FAST_MODEL } from "./llm/gemini.js";
 import { generateJsonGroq } from "./llm/groq.js";
 import { loadServerData } from "./data.js";
+import { fetchDemand, naverKeys } from "./demand/naver-datalab.js";
 import { LimitError } from "./limits.js";
 import { ConflictError, NotFoundError } from "./store.js";
 import * as realStore from "./store.js";
@@ -58,6 +59,8 @@ export function withDeps(deps = {}, env = {}) {
     editImage: req => editImage(req, { apiKey: env.GEMINI_API_KEY, model: env.GEMINI_IMAGE_MODEL }),
     /* 리서치 에이전트: Gemini Google 검색. RESEARCH_SEARCH=off 이면 끄고 저장된 자료만 써요 */
     search: env.RESEARCH_SEARCH === "off" ? undefined : prompt => searchGrounded(prompt, { apiKey: env.GEMINI_API_KEY, model: env.GEMINI_SEARCH_MODEL || env.GEMINI_MODEL }),
+    /* 수요: 네이버 데이터랩 (Vercel 의 Naver Client ID·Secret). 키가 없으면 수요 칸은 비워 둬요 */
+    demand: naverKeys(env) ? args => fetchDemand({ ...args, keys: naverKeys(env) }) : undefined,
     loadData: client => loadServerData(client),
     // Vercel 에서도 includeFiles 가 같은 상대 경로를 유지하니 process.cwd() 기준으로 읽어요.
     readSample: async name => new Uint8Array(await readFile(path.join(process.cwd(), ...SAMPLE_DIR, name))),

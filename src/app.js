@@ -402,11 +402,13 @@ document.addEventListener("click", e => { const b = e.target.closest && e.target
 
 
 /** 기획안 화면(마이 기획실)의 '수치로 보는 근거': 계절 기후 통계 + 원료 근거 점수 그래프 */
-export const evidenceChartFor = (herb, s, research, purpose) => {
+/* 기획안에 저장된 네이버 데이터랩 수요 자료 → 점수 계산용 */
+const demandFor = (herb, dm) => dm?.interest ? { [herb]: { dist: dm.interest.score, distWhy: dm.interest.why, review: dm.season?.score ?? null, reviewWhy: dm.season?.why, confirmed: !!dm.confirmed } } : null;
+export const evidenceChartFor = (herb, s, research, purpose, demand) => {
   const l = purpose && buildCandidates(coreData(), s).find(x => x.herb === herb && x.purpose === purpose);
   /* 새 점수 기준(8개·1~5점·팀 비중)으로 이 라인의 점수를 보여 줘요. 목적을 모르는 예전 기획안은 원료 근거 점수 그대로 */
   return seasonStatsHtml(s) + (l
-    ? scoreChartHtml(scoreLine(l, { season: s, seasons: SEASONS, demand: coreData().DEMAND || null }), { title: `${herb} ${purpose} 라인 점수`, research })
+    ? scoreChartHtml(scoreLine(l, { season: s, seasons: SEASONS, demand: demandFor(herb, demand) || coreData().DEMAND || null }), { title: `${herb} ${purpose} 라인 점수`, research })
     : evidenceChartHtml(HERBS && HERBS.find(h => h.herb === herb), { title: `${herb} 원료 근거 점수`, research }));
 };
 function seasonStatsHtml(s) {

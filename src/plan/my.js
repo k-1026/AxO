@@ -206,7 +206,7 @@ function render(d) {
     <section class="my-sec"><h3>콘셉트</h3>${sentenceList(p.concept)}</section>
     <section class="my-sec"><h3>타깃</h3>${sentenceList(p.target)}</section>
     <section class="my-sec"><h3>핵심 문구</h3>${(p.key_claims || []).length ? `<ul class="my-lines">${p.key_claims.map(x => `<li>${phrased(x)}</li>`).join("")}</ul>` : ""}</section>
-    ${(v => v ? `<section class="my-sec my-evidence"><h3>수치로 보는 근거</h3>${v}</section>` : "")(evidenceChartFor(d.plan.herb, d.plan.season, c.research, d.plan.purpose))}
+    ${(v => v ? `<section class="my-sec my-evidence"><h3>수치로 보는 근거</h3>${v}</section>` : "")(evidenceChartFor(d.plan.herb, d.plan.season, c.research, d.plan.purpose, c.demand))}
     ${researchSection(c.research)}
     ${(v => v ? `<section class="my-sec"><h3>제품 이미지</h3><div class="my-product">${v}</div></section>` : "")(productVisual(d.plan.season, d.plan.herb, d.plan.purpose, p.products))}
     <section class="my-sec"><h3>제품 구성 예시</h3><div class="my-table"><table><thead><tr><th>이름</th><th>용량</th><th>정가</th><th>단위당 가격</th><th>역할</th><th>구분</th></tr></thead><tbody>${rows}</tbody></table></div></section>

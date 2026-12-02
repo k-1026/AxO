@@ -5,7 +5,7 @@ import { PLAN_SCHEMA, assemblePlan, PlanFormatError } from "./writer.js";
 import { DESIGN_SCHEMA, DESIGN_KINDS, assembleDesigns, imagesToRefresh } from "./designer.js";
 import { BANNED_PHRASES, CATALOG_NAMES, catalogItem, qty } from "../../src/config/rules.js";
 import { withProducts, withVolumes } from "./research.js";
-import { PLAN_STYLE, CAUTION_RULE, TARGET_RULE } from "./writer.js";
+import { PLAN_STYLE, PLAIN_WORDS, CAUTION_RULE, TARGET_RULE } from "./writer.js";
 import { REDESIGN_SCHEMA, REDESIGN_RULE, cleanRedesign, redesignGaps, currentNumbers } from "./redesign.js";
 
 const CHANGE = { type: "OBJECT", properties: { part: STRING, before: STRING, after: STRING }, required: ["part", "before", "after"] };
@@ -95,6 +95,7 @@ export function buildEditPrompt(content, messages, cand, data) {
     "- 기획안 글을 바꾸면 proposal.plan에 바뀐 뒤의 기획안 전체(concept_name, concept, target, key_claims 정확히 3개, product_roles, cautions)를 빠짐없이 쓰세요.",
     "  기획안 글은 아래 말투·주의사항 형식을 따르세요 (답 reply는 그대로 존댓말).",
     "  " + PLAN_STYLE,
+    PLAIN_WORDS,
     "  " + CAUTION_RULE,
     "  타깃(target)을 쓰거나 바꿀 때는 이 규칙을 따르세요.",
     TARGET_RULE.split("\n").map(l => "  " + l).join("\n"),

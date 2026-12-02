@@ -12,10 +12,10 @@ export const CRITERIA = [
   { key: "climate", group: "시장 필요도", label: "이 계절 기후 이슈와 얼마나 이어지나", weight: 10,
     levels: ["계절 이슈의 2/3 이상과 연결", "1/2 이상", "1/3 이상", "1/3 미만", "이어지는 이슈 없음"],
     source: "팀 계절 기후 표 K4 (기상청 평년값·에어코리아·포항 자외선)" },
-  { key: "review", group: "시장 필요도", label: "리뷰에서 이 고민을 얼마나 말하나", weight: 10,
-    levels: ["그 계절 최고 언급률의 80% 이상", "60~80%", "40~60%", "20~40%", "20% 미만"], source: "수집 전 (네이버 검색수 연결 예정)" },
-  { key: "dist", group: "시장 필요도", label: "이 목적 제품이 얼마나 팔리나", weight: 10,
-    levels: ["그 계절 최고 비율의 80% 이상", "60~80%", "40~60%", "20~40%", "20% 미만"], source: "수집 전 (네이버 검색수 연결 예정)" },
+  { key: "review", group: "시장 필요도", label: "이 계절에 이 고민을 평소보다 많이 찾나", weight: 10,
+    levels: ["평소의 1.2배 이상", "1.1~1.2배", "0.95~1.1배 (평소와 비슷)", "0.85~0.95배", "0.85배 미만"], source: "네이버 데이터랩 검색어 트렌드 (목적 키워드, 최근 12개월)" },
+  { key: "dist", group: "시장 필요도", label: "이 원료를 화장품으로 찾는 사람이 있나", weight: 10,
+    levels: ["어성초의 50% 이상", "20~50%", "5~20%", "1~5%", "1% 미만 (거의 안 찾음)"], source: "네이버 데이터랩 검색어 트렌드 ('원료 화장품·크림·토너·세럼', 어성초와 비교)" },
   { key: "market", group: "경쟁 우위", label: "이 원료를 내세운 제품이 판매 상위권을 얼마나 차지했나", weight: 30,
     levels: ["원료명 제품 0개 + 수요 확인됨", "원료명 제품 0개(수요 확인 전) 또는 상위권 밖에만 있음", "상위권 1~2개, 또는 한방 브랜드 제품이 상위권 밖", "상위권 3~4개, 또는 한방 브랜드 제품이 상위권 안", "5개 이상, 또는 리뷰가 아주 많은 대표 제품"],
     source: "팀 올리브영 판매순 조사(10개, 11.04) · 화해 검색(38개, 12.01)" },
@@ -72,8 +72,8 @@ export function scoreLine(l, { season, seasons, demand = null } = {}) {
     : /향 강.*(방향|향기|꽃)/.test(st) ? ok(2, st) : /향 강.*(비린|탄|악취|불쾌)/.test(st) ? ok(1, st)
     : /향 강/.test(st) ? check(`${st} · 냄새 종류(꽃·약재·불쾌)를 공정서 원문에서 직접 확인해야 함`) : check(st || "공정서에 항목 없음 · 시향 필요");
 
-  const review = d && d.review != null ? ok(d.review, "네이버 검색수") : check("수요 자료 준비 중 · 네이버 검색광고 키워드도구 연결 후 채워요");
-  const dist = d && d.dist != null ? ok(d.dist, "네이버 검색수") : check("수요 자료 준비 중 · 네이버 검색광고 키워드도구 연결 후 채워요");
+  const review = d && d.review != null ? ok(d.review, d.reviewWhy || "네이버 데이터랩") : check("아직 확인 안 함 · 기획안을 만들 때 네이버 데이터랩으로 채워요");
+  const dist = d && d.dist != null ? ok(d.dist, d.distWhy || "네이버 데이터랩") : check("아직 확인 안 함 · 기획안을 만들 때 네이버 데이터랩으로 채워요");
 
   const by = { climate, review, dist, market, gb, price, func, scent };
   const items = CRITERIA.map(c => ({ ...c, ...by[c.key] }));
@@ -117,7 +117,7 @@ export function scoreChartHtml(sc, { title, research = null } = {}) {
   }).join("");
   return `<div class="ev-chart" role="figure" aria-label="${esc(title || "라인 점수")}">
     <div class="ev-chart-h"><b>${esc(title || "라인 점수")}</b><span class="ev-avg">${esc(badge)}</span></div>
-    ${sc.needDemand ? `<p class="ev-demand">수요 확인 필요 · 고객 수요(리뷰 고민·제품 분포 20%) 자료가 아직 없어요. 네이버 검색수를 연결하면 채워져요.</p>` : ""}
+    ${sc.needDemand ? `<p class="ev-demand">수요 확인 필요 · 이 원료를 화장품으로 찾는 사람이 많은지 아직 확인하지 못했어요 (네이버 데이터랩).</p>` : ""}
     ${rows}
     <div class="ev-legend">총점 = 점수가 있는 기준의 (점수 ÷ 5 × 비중) 합 ÷ 그 비중 합 × 100 · 근거 확보 50% 미만이면 판단 보류 · 비중은 팀 기준(D-01)</div>
   </div>`;

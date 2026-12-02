@@ -20,7 +20,7 @@ export async function verifyContent(content, cand, data, generate) {
   return { approved: fix.length === 0 && ai.approved, issues: uniq([...fix, ...ai.issues]), notes };
 }
 
-export async function runPlanPipeline({ data, season, herb, purpose, products, generate, search, now }) {
+export async function runPlanPipeline({ data, season, herb, purpose, products, generate, search, demand, now }) {
   const t = now ?? Date.now();
   const log = [];
   const started = Date.now();
@@ -54,6 +54,19 @@ export async function runPlanPipeline({ data, season, herb, purpose, products, g
     step("리서치", false, `웹 리서치를 하지 못해 저장된 자료로 계속했어요.${why ? ` (원인: ${why})` : ""}`);
   }
 
+  /* 수요: 네이버 데이터랩으로 이 원료를 화장품으로 찾는지, 이 계절에 이 고민을 더 찾는지 (키가 없으면 건너뜀). 실패해도 기획안은 계속 */
+  let demandData = null;
+  if (demand) {
+    try {
+      demandData = await demand({ herb, purpose, season, now: t });
+      step("수요", true, `네이버 데이터랩: 원료 관심도 ${demandData.interest.score}점${demandData.season ? ` · 계절 관심도 ${demandData.season.score}점` : ""}`);
+    } catch (e) {
+      const why = String(e?.message || e || "").slice(0, 120);
+      console.warn("[demand] 네이버 데이터랩 실패:", why);
+      step("수요", false, `네이버 데이터랩을 받지 못했어요.${why ? ` (원인: ${why})` : ""}`);
+    }
+  }
+
   /* 자료 정리는 단순 요약이라 빠른 모델로 불러요 (fast) */
   const notes = cleanNotes(await generate(buildResearchPrompt(cand, season, data, research), RESEARCH_SCHEMA, { fast: true }));
   step("후보 생성", true, `근거 메모 ${notes.length}개를 정리했어요.`);
@@ -66,7 +79,8 @@ export async function runPlanPipeline({ data, season, herb, purpose, products, g
     season, herb, purpose,
     candidate: { name: l.name, lineup: l.lineup, extras: l.extras, selected: l.selected, functional: l.functional, mid: cand.mid, evid: cand.evid },
     plan, designs: [], scenarios: [], palette: latestPalette(data, season), review: { approved: false, issues: [], rounds: 0 },
-    ...(research ? { research } : {})
+    ...(research ? { research } : {}),
+    ...(demandData ? { demand: demandData } : {})
   };
 
   /* 디자인은 기획안만 있으면 만들 수 있어서 검증과 동시에 시작해요 (11/27 회의: 순서가 꼭 필요 없는 호출은 병렬로).
