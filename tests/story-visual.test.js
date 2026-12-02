@@ -85,12 +85,14 @@ describe("지시문: 기획안 내용만 · 원료색 · 글자 없음", () => {
     expect(pp).toMatch(/hero of the image and fills almost the entire width of the frame/); expect(pp).toMatch(/Shot from close range/);
     // 이웃은 한 단락: 양끝 좁게, 팝업과 같은 1층 높이, 약전골목 느낌의 오래된 현대식 건물, 간판 없음, 지붕선 위는 하늘만
     expect(pp).toMatch(/only narrow slivers of the neighboring shops peek in at the very left and right edges/);
-    expect(pp).toMatch(/SINGLE-STORY too, exactly the same height as the pop-up/); expect(pp).toMatch(/old, plain, weathered modern-era Korean shop buildings that feel like Daegu's Yakjeon-golmok/);
+    expect(pp).toMatch(/SINGLE-STORY too, exactly the same height as the pop-up/); expect(pp).toMatch(/old, plain modern-era Korean shop buildings that feel like Daegu's Yakjeon-golmok/);
     expect(pp).toMatch(/ONLY open sky: no upper floors, no buildings behind/);
+    // 16차 (HSJ 12/2): 지붕 위엔 아무것도 없음 · 이웃은 칠이 벗겨지고 빛바랜 오래된 외벽
+    expect(pp).toMatch(/NOTHING at all on its roof — no air conditioner units/); expect(pp).toMatch(/peeling paint and faded, weathered old exterior walls, not new or freshly painted/);
     expect(pp).not.toMatch(/herb sacks|timber post|brown brick|two-story|LOW-RISE street/);
     // 정면 고정 · 현대식 매장 · 팝업 지붕 기와 금지
     expect(pp).toMatch(/no three-quarter angle/); expect(pp).toMatch(/MOST IMPORTANT/); expect(pp).toMatch(/twenties and thirties/);
-    expect(pp).toMatch(/no roof tiles of any kind on top of it/); expect(pp).toMatch(/no hanok/);
+    expect(pp).toMatch(/no roof tiles of any kind on top of it/); expect(pp).toMatch(/No hanok/);
     expect(pp).toMatch(/SAME concept color family as this line's product sample, packaging and props/);
     // 매장 안: 밝은 크림 붙박이 조명 선반, 철제 랙 금지, 제품 없이 상자·봉투·오브제
     expect(pp).toMatch(/The interior is BRIGHT and airy/); expect(pp).toMatch(/shelves are BUILT-IN, seamless wall units with warm light strips/); expect(pp).toMatch(/no metal racks/);
