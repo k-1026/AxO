@@ -34,6 +34,26 @@ export function publicContent(c) {
   };
 }
 
+/* 수요 칸이 빈 예전 기획안: 볼 때 네이버 데이터랩으로 채워 보여 줘요 (MEJ 2026-12-02).
+   기획안 버전은 고치지 않는 기록이라 저장하지 않고, 같은 원료·목적·계절·달은 서버 메모리에 담아 데이터랩 호출을 아껴요. */
+const demandCache = new Map();
+export async function fillDemand(content, demand, now = Date.now()) {
+  if (content?.demand?.interest || !content?.herb) return content;
+  if (!demand) return { ...content, demandNote: "서버에서 네이버 키를 찾지 못했어요 (Vercel 환경 변수의 네이버 Client ID · Secret 확인 후 Redeploy)" };
+  const key = [content.herb, content.purpose, content.season, new Date(now).toISOString().slice(0, 7)].join("|");
+  try {
+    if (!demandCache.has(key)) demandCache.set(key, demand({ herb: content.herb, purpose: content.purpose, season: content.season, now }));
+    const d = await demandCache.get(key);
+    const { demandNote, ...rest } = content;
+    return { ...rest, demand: d };
+  } catch (e) {
+    demandCache.delete(key);
+    const why = String(e?.message || e);
+    console.warn("[demand] 지난 기획안 수요 채우기 실패:", why);
+    return { ...content, demandNote: `네이버 데이터랩 조회 실패 (원인: ${why})${/40[13]/.test(why) ? " · 개발자센터 애플리케이션에서 '데이터랩(검색어트렌드)' API 선택·키 확인 필요" : ""}` };
+  }
+}
+
 export default async function planGet(body, { token, deps }) {
   if (!token) throw new HttpError(401, "로그인이 필요해요.");
   const { store } = deps;
@@ -60,6 +80,7 @@ export default async function planGet(body, { token, deps }) {
     return (img && urls[img.path]) || null;
   });
   const { images, ...v } = version;
+  v.content = await fillDemand({ herb: plan.herb, purpose: plan.purpose, season: plan.season, ...v.content }, deps.demand, deps.now?.() ?? Date.now());
   return {
     plan: { id: plan.id, season: plan.season, herb: plan.herb, purpose: plan.purpose },
     version: { ...v, content: publicContent(v.content) },

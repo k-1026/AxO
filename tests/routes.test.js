@@ -401,7 +401,7 @@ describe("/api/plan-get", () => {
     const text = JSON.stringify(out);
     expect(text).not.toMatch(/image_prompt|secret|"log"|"mid"|"evid"|candidate/);
     const c = out.version.content;
-    expect(Object.keys(c).sort()).toEqual(["designs", "herb", "plan", "purpose", "scenarios", "season"]);
+    expect(Object.keys(c).sort()).toEqual(["demandNote", "designs", "herb", "plan", "purpose", "scenarios", "season"]);
     expect(Object.keys(c.designs[0]).sort()).toEqual(["description", "kind", "title"]);
     expect(Object.keys(c.plan).sort()).toEqual(["cautions", "concept", "concept_name", "key_claims", "notes", "products", "review_notes", "target"]);
     expect(Object.keys(c.plan.products[0]).sort()).toEqual(["ml", "name", "price", "role", "status", "type"]);
