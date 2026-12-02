@@ -123,7 +123,6 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .plan-notes b { color: var(--ink); font-weight: 500; }
 @media (max-width: 860px) { .plans { grid-template-columns: 1fr; } }
 .page { max-width: 1280px; margin: 0 auto; padding: 40px 24px 60px; }
-.tile svg { display: block; }
 
 /* 컬렉션 */
 .top3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
@@ -132,16 +131,6 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .card:hover { transform: translateY(-3px); box-shadow: 0 10px 28px rgba(40, 80, 120, .08); }
 .card:nth-child(2) { animation-delay: .06s; } .card:nth-child(3) { animation-delay: .12s; }
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
-.visual { position: relative; padding: 16px 12px 12px; display: flex; gap: 6px; justify-content: center; align-items: flex-end; }
-.tile { flex: 1 1 0; min-width: 0; max-width: 33%; aspect-ratio: 600 / 1024; border-radius: 10px; overflow: hidden; position: relative; background: #FAF8F3; box-shadow: none; }
-.product-cutout { position: absolute; inset: 0; display: block; z-index: 1; mix-blend-mode: multiply; }
-.product-ground { position: absolute; left: 19%; right: 12%; top: 89%; height: 3%; border-radius: 50%; background: rgba(65,49,31,.23); filter: blur(2.5px); transform: rotate(-3deg); pointer-events: none; }
-.tile img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 22.4% 50%; }
-
-.sample-pending { display: grid; place-items: center; border: 1px dashed var(--line); color: var(--muted); text-align: center; padding: 8px; font-size: .8rem; }
-.sample-pending small { display: block; font-size: .65rem; }
-.tile img.palette-point, .tile img.palette-logo { position: absolute; inset: 0; pointer-events: none; }
-.tile .tl { position: absolute; z-index: 2; left: 5px; bottom: 5px; font-size: .64rem; background: rgba(255,255,255,.85); border-radius: 5px; padding: 0 6px; color: #46515B; }
 .body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); }
 .herb { font-size: .76rem; color: var(--accent); letter-spacing: .04em; font-weight: 500; }
 .card h3 { font-family: var(--serif); font-size: 1.2rem; font-weight: 700; line-height: 1.35; }
@@ -228,16 +217,6 @@ th { color: var(--muted); font-weight: 500; font-size: .76rem; }
 dl.kw { display: grid; grid-template-columns: 3.4em minmax(0, 1fr); gap: 5px 8px; margin: 2px 0 0; font-size: .8rem; align-items: center; }
 dl.kw dt { color: var(--muted); font-weight: 700; } dl.kw dd { margin: 0; display: flex; flex-wrap: wrap; gap: 4px; }
 .kwc { background: var(--accent-soft); color: var(--ink); border-radius: 999px; padding: 1px 9px; font-size: .76rem; }
-.visual { aspect-ratio: 1600 / 960; height: auto; box-sizing: border-box; }
-.visual .tile { flex: none !important; width: calc(var(--w) * var(--k, 1)); height: auto; }
-/* 누끼(투명 바탕) 이미지라 칸 바탕을 비우고, 곱하기 없이 그대로 얹어 제품이 배경에 묻히지 않아요 */
-.visual .tile { background: transparent; }
-.visual .product-cutout { mix-blend-mode: normal; }
-/* 제품이 떠 보이지 않게 (MEJ 2026-12-02): 바닥에 닿는 그림자 + 윤곽 그림자. 투명 유리·흰 용기도 배경과 구분돼요 */
-.visual .tile::before { content: ""; position: absolute; z-index: 0; left: 12%; right: 12%; bottom: 1.2%; height: 5%; border-radius: 50%;
-  background: radial-gradient(ellipse at center, rgba(70, 50, 30, .30) 0%, rgba(70, 50, 30, .12) 45%, rgba(70, 50, 30, 0) 72%); }
-.visual .product-cutout img { filter: drop-shadow(0 0 1px rgba(60, 42, 25, .35)) drop-shadow(0 4px 6px rgba(60, 42, 25, .12)); }
-
 /* 하단 개인정보 처리방침 링크 */
 .site-footer { text-align: center; padding: 28px 16px 36px; font-size: .82rem; }
 .site-footer a { color: var(--muted); text-decoration: none; }

@@ -25,7 +25,7 @@ SQL Editor에서 차례로 실행하세요.
 
 ```
 index.html               화면 마크업
-public/IMAGE/            로고·용기 샘플 이미지
+public/IMAGE/            로고·로딩 이미지
 src/main.js              데이터 로드 → 앱 시작
 src/app.js               후보 만들기, 평가, 화면 그리기
 src/config/rules.js      라인 구성, 문구, 페르소나, 추천 조합 같은 기획 규칙

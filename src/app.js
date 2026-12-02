@@ -2,10 +2,8 @@ import { statNote, CONCERN_NOTE } from "./config/evidence-notes.js";
 import { seasonKeywords, seasonKeywordsHtml } from "./core/season-keywords.js";
 import { TREND_SOURCE_LIST, TREND_SOURCE_TIERS } from "./config/trend-sources.js";
 import {
-  COMBO_KW, SEASON_TREND_NOTES, PRODUCT_BOX, SAMPLE, sampleType, qty, unitOf, productOptions, realHeight
+  COMBO_KW, SEASON_TREND_NOTES, qty, unitOf, productOptions
 } from "./config/rules.js";
-import { SAMPLE_BASE } from "./config/assets.js";
-import { recolorPixels } from "./core/recolor.js";
 import { evidenceChartHtml } from "./core/evidence.js";
 import { TREND_EASY } from "./config/trend-easy.js";
 import { matchesSeason } from "./core/trend-season.js";
@@ -21,81 +19,14 @@ let beautyFetchNote = "";
 
 
 let season = null;
-const designMode = "tint";
 
 /* 후보 계산은 core 모듈을 써요. 화면이 가진 데이터를 묶어서 넘겨요. */
 const coreData = () => ({ SEASONS, HERBS, DESIGN, HERB_TREND: TREND });
 
-function hsl(hex) {
-  const n = parseInt(hex.slice(1), 16), r = (n >> 16) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
-  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, l = (mx + mn) / 2;
-  if (!d) return [0, 0, l];
-  const h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
-  return [(h * 60 + 360) % 360, d / (1 - Math.abs(2 * l - 1)), l];
-}
-/* 용기 색 입히기: 누끼 사진을 캔버스에 그려 명암은 그대로 두고 색만 원료 색으로 바꿔요 (core/recolor.js).
-   같은 사진·같은 색은 한 번만 계산해서 다시 써요. 이미지가 로드되면(아래 load 리스너) 바꾼 그림으로 갈아 끼워요. */
-const tinted = new Map();
-function tintedUrl(src, hex) {
-  const key = src + "|" + hex;
-  if (!tinted.has(key)) tinted.set(key, new Promise((done, fail) => {
-    const img = new Image();
-    img.onload = () => {
-      const c = document.createElement("canvas"); c.width = img.naturalWidth; c.height = img.naturalHeight;
-      const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(img, 0, 0);
-      const d = x.getImageData(0, 0, c.width, c.height); recolorPixels(d.data, hex); x.putImageData(d, 0, 0);
-      c.toBlob(b => b ? done(URL.createObjectURL(b)) : fail(new Error("색 입히기 실패")), "image/png");
-    };
-    img.onerror = fail; img.src = src;
-  }));
-  return tinted.get(key);
-}
-if (typeof document !== "undefined") document.addEventListener("load", e => {
-  const img = e.target;
-  if (!(img instanceof HTMLImageElement) || !img.dataset.tint || img.dataset.tinted) return;
-  img.dataset.tinted = "1";
-  tintedUrl(img.src, img.dataset.tint).then(u => { img.src = u; }).catch(() => {});
-}, true);
-/* 원본 1536×1024 사진에서 본품만 둘러싼 영역 [x0, y0, x1, y1] (기본 라인·후보 카드·상세 화면 공통) */
-const boxOf = t => PRODUCT_BOX[t] || PRODUCT_BOX.toner;
-/* scale: 제품이 많아 한 줄에 다 안 들어갈 때 모든 제품을 같은 비율로 줄여요 (잘리지 않게) */
-/* widthPct: 이 제품 칸의 너비(그림 전체 너비 대비 %). 없으면 예전처럼 샘플 사진 크기 그대로 */
-const boxStyle = (t, scale = 1, widthPct = null) => { const b = boxOf(t), w = b[2] - b[0], h = b[3] - b[1], p = v => (+v.toFixed(3)) + "%";
-  return { tile: `aspect-ratio:${w} / ${h};max-width:none;--w:${(widthPct ?? w / 16 * scale).toFixed(3)}%;`, img: `position:absolute;max-width:none;object-fit:fill;width:${p(1536 / w * 100)};height:${p(1024 / h * 100)};left:${p(-b[0] / w * 100)};top:${p(-b[1] / h * 100)};` }; };
-const tileHtml = (l, type, k, mode, scale = 1, widthPct = null) => {
-  const t = sampleType(type) || type;
-  const bx = boxStyle(t, scale, widthPct);
-  if (!SAMPLE[t]) return `<span class="tile sample-pending" style="${bx.tile}"><span>${esc(k)}<small>청향 샘플 준비 중</small></span></span>`;
-  /* 화면에는 바탕을 지운 누끼(-cutout.png, scripts/make-cutouts.py)를 써요 */
-  const original = `${SAMPLE_BASE}${SAMPLE[t].replace(/.png$/, "-cutout.png")}`, recolor = mode === "tint";
-  return `<span class="tile" style="${bx.tile}"><span class="product-cutout"><img src="${original}" alt="${esc(k)} · 청향 로고 2 적용 샘플 형태와 재질" loading="lazy" style="${bx.img}"${recolor ? ` data-tint="${l.design.cap}"` : ""}></span><span class="tl">${esc(k)}</span></span>`;
-};
-/* 한 줄에 쓸 수 있는 너비(%)와 제품 사이 간격(%). 제품 너비 합이 넘치면 전체를 같은 비율로 줄여요 */
-const ROW_WIDTH = 96, GAP_PCT = 0.8;
-/* 용량 비율 맞추기 (MEJ 2026-12-02): 제품마다 실제 높이(용량의 세제곱근)에 비례하게 칸 너비를 정해요.
-   가장 높은 제품이 그림 높이의 90%, 너비 합이 그림 너비의 94% 안에 들어가게 한 비율(c)로 모두 같이 줄여요 */
-const VISUAL_H = 960 / 1600; // .visual 의 세로 ÷ 가로
-function sizedWidths(rows) {
-  const items = rows.map(([type, , ml]) => { const t = sampleType(type) || type, b = boxOf(t); return { ratio: (b[2] - b[0]) / (b[3] - b[1]), h: realHeight(t, ml) }; });
-  const maxH = Math.max(...items.map(x => x.h)), sumW = items.reduce((a, x) => a + x.ratio * x.h, 0);
-  const gaps = GAP_PCT * Math.max(0, rows.length - 1);
-  const c = Math.min((VISUAL_H * 100 * 0.9) / maxH, (94 - gaps) / sumW);
-  return items.map(x => x.ratio * x.h * c);
-}
-const tiles = (l, mode = designMode, rows = l.lineup) => { const ws = sizedWidths(rows); return rows.map(([t, k], i) => tileHtml(l, t, k, mode, 1, ws[i])).join(""); };
-/* 배경은 용기 색에 맞춰 고른 색이에요 (core/palette.js) */
-const tileBg = l => `background:${l.design.bg || "#FAF8F3"}`;
-
-/* 마이 기획실에서 기획안의 제품 이미지(용기 샘플)를 그릴 때 써요. 후보 카드에는 이미지를 띄우지 않아요.
-   계절·원료·목적으로 후보 라인을 다시 찾아 색을 정하고, 제품은 기획안에 저장된 제품(사용자가 고른 것)을 그려요.
-   저장된 제품이 없으면(예전 기획안) 후보의 추천 구성을 그려요. 자료가 없거나 라인을 못 찾으면 빈 문자열이에요. */
-export function productVisual(s, herb, purpose, products) {
-  if (!SEASONS || !SEASONS[s]) return "";
-  const l = buildCandidates(coreData(), s).find(x => x.herb === herb && x.purpose === purpose);
-  if (!l) return "";
-  const rows = Array.isArray(products) && products.length ? products.map(p => [p?.type, p?.name, p?.ml]).filter(([t, k]) => t && k) : l.lineup;
-  /* 제품 크기는 용량 비율에 맞춰요 (sizedWidths) */
-  return `<div class="visual" style="${tileBg(l)};--k:1">${tiles(l, designMode, rows)}</div>`;
+/* 제품 샘플 이미지: 예전에는 단지형 샘플 사진에 원료색을 입혀 그렸지만, 새 디자인 에이전트(기획안 콘셉트·타깃으로 제품 샘플 생성)로
+   바꾸며 지웠어요 (HSJ 2026-12-02). 새 에이전트가 붙을 때까지 마이 기획실 '제품 이미지' 칸은 '준비 중'으로 보여요. */
+export function productVisual() {
+  return `<div class="my-empty"><p>제품 이미지 준비 중이에요.</p></div>`;
 }
 
 /* ════════ 화면 ════════ */
