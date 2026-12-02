@@ -11,7 +11,7 @@ import { realHeight } from "../../src/config/rules.js";
 import { lineDesign } from "../../src/core/palette.js";
 import { samplePrompt, packagingPrompt, popupPrompt, validColors, SAMPLE_SIZE } from "./story-prompt.js";
 import { cutoutProducts, CutoutError } from "./cutout.js";
-import { KIND_SPEC, specFor, pickPackagingMode, compositeProducts, normalizeCrops, layoutProducts, visibleBounds, applyShadows, over, CompositeError } from "./composite.js";
+import { KIND_SPEC, specFor, pickPackagingMode, compositeProducts, normalizeCrops, shelfSpecs, findSurface, layoutProducts, visibleBounds, applyShadows, over, CompositeError } from "./composite.js";
 import { inspectComposite, InspectionError } from "./inspect.js";
 import { guideOf, guideImage } from "./layout-guide.js";
 import { estimateNeurons, appDailyCap, decideJob, nextAttempt, STOP_MESSAGE } from "./jobs.js";
@@ -221,8 +221,28 @@ export async function runStoryImage({ client, user, planId, version, idx, regene
       throw e;
     }
     warnings.push(...(result.warnings || []));
-    png = encodePng(result.image);
-    checks = { checks: report.checks, mode: spec.mode, sample: tag, cutouts: src.cutouts.map(c => c.sha256) };
+    let final = result.image;
+    const shelves = [];
+    if (idx === 2) {
+      /* 팝업: 선반 칸에도 같은 제품을 카운터와 같은 배율로 놓아요 (HSJ 12/2 참고 이미지). 칸마다 앞 결과를 배경으로 다시 합성·검수해요.
+         선반 모서리를 못 찾거나 칸에 맞지 않으면 그 칸만 건너뛰어요 (카운터는 꼭 있어야 해요). */
+      const small = crops.map(c => downscaleRgba(c, Math.max(1, Math.round(c.width * result.scale)), Math.max(1, Math.round(c.height * result.scale))));
+      shelfSpecs().forEach((sh, k) => {
+        if (!findSurface(final, sh)) { shelves.push({ shelf: k + 1, placed: false, why: "선반 모서리 없음" }); return; }
+        try {
+          const r = compositeProducts(final, small, sh);
+          const rep = inspectComposite({ final: r.image, background: final, crops: small, result: r, spec: sh });
+          if (r.scale < 1) warnings.push(`${k + 1}번 선반이 좁아 제품을 조금 더 작게 놓았어요.`);
+          final = r.image;
+          shelves.push({ shelf: k + 1, placed: true, checks: rep.checks.filter(c => !c.ok).length === 0 });
+        } catch (e) {
+          if (!(e instanceof CompositeError || e instanceof InspectionError)) throw e;
+          shelves.push({ shelf: k + 1, placed: false, why: e.message });
+        }
+      });
+    }
+    png = encodePng(final);
+    checks = { checks: report.checks, mode: spec.mode, sample: tag, cutouts: src.cutouts.map(c => c.sha256), ...(idx === 2 ? { shelves } : {}) };
   }
   const path = storyPath(user.id, planId, version.version_no, idx, tag, attempt);
   await store.saveStoryImage(client, version.id, idx, path, png);

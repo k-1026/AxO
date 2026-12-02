@@ -37,6 +37,15 @@ export const PACKAGING_MODES = {
   front: {}
 };
 export const MODE_LIST = Object.keys(PACKAGING_MODES);
+/* 팝업 선반 칸 (HSJ 12/2: 제품이 카운터 하나에만 있지 않고 선반에도 여러 개). 카운터에 놓은 제품과 같은 배율로 놓아요.
+   선반 사이 높이(약 14%)보다 작게 maxHeight 0.1. 받은 배경에서 선반 모서리를 못 찾으면 그 칸은 건너뛰어요. */
+export function shelfSpecs() {
+  return (GUIDES.popup.shelves || []).map(edge => {
+    const g = fromGuide({ edge }, { near: 0.05 });
+    return { ...KIND_SPEC.popup, ...g, zone: { ...g.zone, y0: Math.max(0, edge.y - 0.12), y1: Math.min(1, edge.y + 0.02) },
+      maxHeight: 0.1, maxHeightOfSurface: undefined, requireSurface: true, gap: 0.012, shelf: true };
+  });
+}
 /** 종류·배치 방식 → 합성 규격 (팝업은 방식 없음) */
 export function specFor(kind, mode) {
   const base = KIND_SPEC[kind];

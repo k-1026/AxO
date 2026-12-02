@@ -73,6 +73,11 @@ describe("지시문: 기획안 내용만 · 원료색 · 글자 없음", () => {
     expect(pp).toContain("FRONT ELEVATION");
     expect(pp).toContain(CONTENT.designs[1].description);
     expect(pp).toContain(CONTENT.designs[0].description); // 패키징과 이어지게
+    // 참고 이미지 특징 (글로만): 패키징 선물 세트 연출 · 팝업 칸 선반·오브제·제품 여러 곳
+    expect(pk).toMatch(/satin drawstring pouch/); expect(pk).toMatch(/tinted tissue paper/); expect(pk).toMatch(/described, not copied/);
+    expect(pp).toMatch(/cubby shelving/); expect(pp).toMatch(/moon jar/); expect(pp).toMatch(/CENTER of each of the four shelf boards/);
+    expect(pp).toMatch(/BOTH ENDS of the counter/);
+    expect(pp).not.toMatch(/COMPLETELY EMPTY/);
   });
 });
 
@@ -160,7 +165,10 @@ describe("/api/plan-visual 전체 흐름", { timeout: 60000 }, () => {
     const r2 = await t.call({ idx: 2 });
     req = t.deps.generateImage.mock.calls[2][0];
     expect([req.width, req.height]).toEqual([1440, 1920]);
-    expect(t.store.jobs.find(j => j.idx === 2).state).toBe("done");
+    const pop = t.store.jobs.find(j => j.idx === 2);
+    expect(pop.state).toBe("done");
+    // 선반 4칸에도 제품을 놓았어요 (카운터 + 선반 = 제품 묶음 5곳)
+    expect(pop.checks.shelves.filter(x => x.placed && x.checks)).toHaveLength(4);
     expect([r1.url, r2.url].every(u => u.includes(`-story-${pack.checks.sample}-`))).toBe(true);
     expect(t.deps.generateImage).toHaveBeenCalledTimes(3);
     expect(t.deps.editImage).not.toHaveBeenCalled();
