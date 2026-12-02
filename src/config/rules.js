@@ -147,6 +147,15 @@ export const SEASON_TREND_NOTES = {
 export const PRODUCT_BOX = { toner: [245, 75, 675, 965], serum: [245, 40, 690, 950], cream: [195, 275, 820, 830], lotion: [240, 260, 655, 935], mist: [250, 25, 590, 935],
   cleanser: [175, 205, 740, 935], eye: [245, 120, 500, 920], pad: [165, 180, 805, 850], mask: [145, 105, 755, 935] };
 
+/* 제품 이미지 크기를 용량에 맞추는 기준 (MEJ 2026-12-02): [기준 높이(cm), 기준 용량]. 같은 모양이면 높이는 용량의 세제곱근에 비례해요.
+   토너 200ml ≈ 16cm, 세럼 50ml(스포이트 포함) ≈ 11cm, 크림 50ml 단지 ≈ 6.5cm … 시중 용기 크기를 바탕으로 한 대략값이에요. 매 단위(패드·마스크)는 고정 높이. */
+export const REAL_SIZE = { toner: [16, 200], serum: [11, 50], cream: [6.5, 50], lotion: [15, 150], mist: [15, 100], cleanser: [16, 150], eye: [11, 30], pad: [7, 0], mask: [19, 0] };
+/** 제품 종류·용량 → 화면에 그릴 실제 높이(cm) */
+export function realHeight(type, ml) {
+  const [h, base] = REAL_SIZE[type] || REAL_SIZE.toner;
+  return base && Number(ml) > 0 ? h * Math.cbrt(Number(ml) / base) : h;
+}
+
 /* 용기 샘플 파일 이름 (public/IMAGE/LOGO/cheonghyang-logo-02/application-examples) · 주소 앞부분은 config/assets.js */
 export const SAMPLE = { toner: "toner.png", serum: "serum.png", cream: "cream.png", lotion: "lotion-pump.png", mist: "mist.png",
   /* MEJ 추가샘플1 (클렌저 튜브·아이크림 튜브·패드 단지·마스크 시트) */
