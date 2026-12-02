@@ -233,6 +233,10 @@ dl.kw dt { color: var(--muted); font-weight: 700; } dl.kw dd { margin: 0; displa
 /* 누끼(투명 바탕) 이미지라 칸 바탕을 비우고, 곱하기 없이 그대로 얹어 제품이 배경에 묻히지 않아요 */
 .visual .tile { background: transparent; }
 .visual .product-cutout { mix-blend-mode: normal; }
+/* 제품이 떠 보이지 않게 (MEJ 2026-12-02): 바닥에 닿는 그림자 + 윤곽 그림자. 투명 유리·흰 용기도 배경과 구분돼요 */
+.visual .tile::before { content: ""; position: absolute; z-index: 0; left: 12%; right: 12%; bottom: 1.2%; height: 5%; border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(70, 50, 30, .30) 0%, rgba(70, 50, 30, .12) 45%, rgba(70, 50, 30, 0) 72%); }
+.visual .product-cutout img { filter: drop-shadow(0 0 1px rgba(60, 42, 25, .35)) drop-shadow(0 4px 6px rgba(60, 42, 25, .12)); }
 
 /* 하단 개인정보 처리방침 링크 */
 .site-footer { text-align: center; padding: 28px 16px 36px; font-size: .82rem; }
