@@ -9,7 +9,7 @@ import { HERB_COLORS } from "../config/herb-colors.js";
 
 export const PALETTE_RANGE = { from: "#000000", to: "#FFFFFF", count: 256 ** 3 };
 
-/* 목적 순서 (config/rules.js FINISH 순서와 같아요) · 라인마다 진하기를 옮기는 정도 */
+/* 목적 순서 · 라인마다 진하기를 옮기는 정도 */
 const PURPOSES = ["진정", "쿨링", "모공·피지", "보습", "민감·장벽", "미백(톤)", "영양", "탄력"];
 const LINE_SHIFT = [0, -0.05, 0.05, -0.1, 0.08, -0.03, 0.03, -0.07];
 /* 배경 바탕색(밝은 웜 베이지) · 원료 색을 섞는 비율 · 뚜껑과 배경의 최소 밝기 차 · 밝은 뚜껑을 진하게 할 때 섞는 색 */
