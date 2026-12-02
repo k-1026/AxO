@@ -220,6 +220,7 @@ function render(d) {
   if (!window.__myLinesResize) { window.__myLinesResize = true; let t; window.addEventListener("resize", () => { clearTimeout(t); t = setTimeout(() => layoutLines(root().querySelector(".my-main")), 150); }); }
   root().dataset.plan = d.plan.id;
   root().dataset.version = d.version.version_no;
+  checkDownloaded(d.plan.id, d.version.version_no);
   root().dataset.latest = isLatest ? "1" : "0";
   root().dataset.pdfName = pdfFileName({ season: d.plan.season, herb: d.plan.herb, purpose: d.plan.purpose, conceptName: p.concept_name, versionNo: d.version.version_no });
   attachChat(d.plan.id, isLatest);
@@ -245,7 +246,33 @@ async function saveHtml() {
   btn.textContent = "저장 중…";
   try { await savePlanHtml(root().querySelector(".my-main"), root().dataset.pdfName || "HerbHub 기획안"); }
   catch { alert("HTML 파일을 만들지 못했어요. 잠시 후 다시 시도해 주세요."); }
-  finally { if (btn.isConnected) { btn.disabled = false; btn.textContent = "저장"; } }
+  finally { if (btn.isConnected && btn.textContent === "저장 중…") { markDownloaded(); } }
+}
+/* 저장(PDF·HTML)은 버전마다 한 번만 (MEJ 결정 2026-12-02). Supabase plan_downloads 표에 (기획안, 버전) 한 줄만 들어가요.
+   표가 아직 없으면(SQL 실행 전) 막지 않고 저장해요. */
+const DOWNLOADED_MSG = "이 버전은 이미 저장했어요. 저장은 버전마다 한 번이에요. 기획안을 수정해 새 버전이 생기면 다시 저장할 수 있어요.";
+const tableMissing = err => /42P01|PGRST205|plan_downloads/.test(`${err?.code || ""} ${err?.message || ""}`) && !/23505/.test(err?.code || "");
+function markDownloaded() {
+  const btn = root()?.querySelector("[data-my-save]");
+  if (!btn) return;
+  btn.disabled = true; btn.textContent = "저장함"; btn.title = DOWNLOADED_MSG;
+}
+async function checkDownloaded(planId, versionNo) {
+  if (!hasSupabase || !planId) return;
+  const { data, error } = await supabase.from("plan_downloads").select("kind").eq("plan_id", planId).eq("version_no", Number(versionNo)).maybeSingle();
+  if (!error && data && root().dataset.plan === planId && root().dataset.version === String(versionNo)) markDownloaded();
+}
+async function claimDownload(kind) {
+  const planId = root().dataset.plan, versionNo = Number(root().dataset.version);
+  if (!hasSupabase || !planId) return true;
+  if (!window.confirm(`이 버전(v${versionNo})은 한 번만 저장할 수 있어요.${kind === "pdf" ? " 인쇄 창이 열리면 대상을 'PDF로 저장'으로 꼭 골라 주세요." : ""} 저장할까요?`)) return false;
+  const { data: u } = await supabase.auth.getUser();
+  const { error } = await supabase.from("plan_downloads").insert({ plan_id: planId, version_no: versionNo, user_id: u?.user?.id, kind });
+  if (!error) { markDownloaded(); return true; }
+  if (error.code === "23505") { markDownloaded(); alert(DOWNLOADED_MSG); return false; }
+  if (tableMissing(error)) return true;
+  alert("저장 기록을 남기지 못했어요. 잠시 후 다시 시도해 주세요.");
+  return false;
 }
 document.addEventListener("click", e => { if (!e.target.closest?.(".my-save")) closeSaveMenu(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeSaveMenu(); });
@@ -337,8 +364,8 @@ export function initMy() {
     else if ("myList" in t.dataset) showList();
     else if ("goLatest" in t.dataset) openPlan(root().dataset.plan);
     else if ("mySave" in t.dataset) toggleSaveMenu(t);
-    else if ("myPdf" in t.dataset) { closeSaveMenu(); savePlanPdf(root().querySelector(".my-main"), root().dataset.pdfName || "HerbHub 기획안"); }
-    else if ("myHtml" in t.dataset) { closeSaveMenu(); saveHtml(); }
+    else if ("myPdf" in t.dataset) { closeSaveMenu(); claimDownload("pdf").then(ok => ok && savePlanPdf(root().querySelector(".my-main"), root().dataset.pdfName || "HerbHub 기획안")); }
+    else if ("myHtml" in t.dataset) { closeSaveMenu(); claimDownload("html").then(ok => ok && saveHtml()); }
     else if (t.dataset.fill != null) makeImage(t, Number(t.dataset.fill), false);
     else if (t.dataset.regen != null) makeImage(t, Number(t.dataset.regen), true);
   });
