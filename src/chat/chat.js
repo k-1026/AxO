@@ -76,7 +76,7 @@ export function mountEditChat(container, { planId, getVersionNo, getImageKinds, 
       <textarea rows="1" maxlength="${MAX_INPUT}" placeholder="고칠 내용을 적어 주세요" aria-label="수정 요청"></textarea>
       <button type="submit" class="chat-send" aria-label="보내기">↑</button>
     </form>
-    <p class="chat-note">[적용]할 때마다 수정 횟수 1회를 써요 (기획안 1건당 5회). 저장 전에 금지 표현 검증을 다시 해요.</p>
+    <p class="chat-note">수정은 횟수 제한 없이 할 수 있어요. [적용]하면 저장 전에 금지 표현 검증을 다시 해요.</p>
   </section>`);
   const panel = container.lastElementChild;
   const log = panel.querySelector(".chat-log"), input = panel.querySelector("textarea"), send = panel.querySelector(".chat-send"), suggest = panel.querySelector(".chat-suggest");
