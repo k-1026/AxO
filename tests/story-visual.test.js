@@ -122,6 +122,11 @@ describe("지시문: 기획안 내용만 · 원료색 · 글자 없음", () => {
     // P4·P5 (HSJ 12/3, R1·R2): 이웃 문단은 주인공 바로 다음 (앞쪽), 지시문은 짧게
     expect(pp.split("\n")[1].startsWith("Neighbors:")).toBe(true);
     expect(pp.length).toBeLessThan(6000);
+    // L2·L3 (HSJ 12/3): 밝기 문단은 이웃 바로 다음 · 실내는 밝은 크림 + 가장 연한 내용물 색 · L1(주인공 문단의 환한 실내 문장)은 뺌
+    expect(pp).not.toMatch(/brightly lit interior glows/);
+    expect(pp.split("\n")[2].startsWith("The interior is BRIGHT, high-key and airy: it is the brightest part of the whole image")).toBe(true);
+    expect(pp).toMatch(/light every corner evenly/); expect(pp).toMatch(/warm light strips glowing under every shelf/);
+    expect(pp).toContain(`Interior walls, shelves and ceiling: bright warm cream and ${COLORS.liquid}; ${COLORS.main} only on small areas such as the floor platform`);
     expect(pp).not.toMatch(/herb sacks|timber post|brown brick|two-story|LOW-RISE street/);
     // 정면 고정 · 현대식 매장 · 팝업 지붕 기와 금지
     expect(pp).toMatch(/no three-quarter angle/); expect(pp).toMatch(/MOST IMPORTANT/); expect(pp).toMatch(/twenties and thirties/);
@@ -129,7 +134,7 @@ describe("지시문: 기획안 내용만 · 원료색 · 글자 없음", () => {
     expect(pp).toMatch(/SAME concept color family as this line's product sample, packaging and props/);
     expect(pp).toMatch(/Exterior walls and fascia: #[0-9A-F]{6}, a calm muted tint that is clearly colored, not white/);
     // 매장 안: 밝은 크림 붙박이 조명 선반, 철제 랙 금지, 제품 없이 상자·봉투·오브제
-    expect(pp).toMatch(/The interior is BRIGHT and airy/); expect(pp).toMatch(/shelves are BUILT-IN, seamless wall units with warm light strips/); expect(pp).toMatch(/no metal racks/);
+    expect(pp).toMatch(/The interior is BRIGHT, high-key and airy/); expect(pp).toMatch(/shelves are BUILT-IN, seamless wall units with warm light strips/); expect(pp).toMatch(/no metal racks/);
     expect(pp).toMatch(/NO cosmetic products anywhere in the store/); expect(pp).toMatch(/styled ONLY with this line's packaging and concept objects/);
     expect(pp).toMatch(/TOP PRIORITY among the no-text rules: every box, carton and gift box/);
     expect(pp).not.toMatch(/counter/i); expect(pp).toMatch(/The store is DEEP/);

@@ -70,12 +70,15 @@ export const POPUP_GUIDE = "The attached image (input_image_0) is a LAYOUT GUIDE
    이웃은 '~풍 금지' 대신 있는 모습으로 (1층·같은 높이·평지붕·오래된 외벽). 지난 차수의 결정(지붕 위 없음·칠 벗겨진 외벽·제품 없음·밝은 붙박이 선반·글자 없음)은 그대로. */
 export const NEIGHBORS = "Neighbors: only narrow slivers of the neighboring shops peek in at the very left and right edges, attached directly to the pop-up's side walls. They are SINGLE-STORY too, exactly the same height as the pop-up, with flat concrete roof edges and small plain shopfronts: old, plain modern-era Korean shop buildings that feel like Daegu's Yakjeon-golmok herbal medicine street, with old exterior walls of faded plaster or tile showing peeling paint, weathered and not new or freshly painted, and no signs. Above the single continuous roofline there is ONLY open sky: no upper floors, no buildings behind, no taller buildings anywhere.";
 export const MODERN_POPUP = "MOST IMPORTANT: the pop-up is a clean, modern, photogenic store that makes people in their twenties and thirties want to visit — smooth shapes, soft lighting, a calm and fresh mood. A modern single-story building with a flat roof edge and NOTHING at all on its roof — no air conditioner units, vents or antennas; just a clean roofline against the sky. No hanok, no roof tiles of any kind on top of it, no pitched roof. At most one or two SMALL herbal accents (a small bundle of dried herbs or one glass jar); it is not a herbal pharmacy or flower shop.";
-export const BRIGHT_INSIDE = "The interior is BRIGHT and airy: evenly lit by ceiling panels and downlights, clearly brighter than the street outside. The rear wall and its shelves are bright cream or a very light concept tint; the shelves are BUILT-IN, seamless wall units with warm light strips under each shelf; no metal racks, no wire or industrial shelving.";
+/* L2 (HSJ 12/3, 규칙 R1·R2): 12/3 시험에서 우슬·어성초 실내가 덜 밝음 → 밝기 문단은 강조 표현을 긍정 문장으로 되살리고 이웃 문단 바로 다음으로. 철제 랙 금지·밝은 크림 선반(12/2 12차)은 그대로.
+   L1(주인공 문단의 '환한 실내' 문장)은 시험에서 어성초 구도가 무너져 HSJ 결정으로 뺌. */
+export const BRIGHT_INSIDE = "The interior is BRIGHT, high-key and airy: it is the brightest part of the whole image, brighter than the sky and the street. Ceiling light panels, recessed downlights and track spots light every corner evenly, and the light walls glow softly. The rear wall and its shelves are bright cream or a very light concept tint; the shelves are BUILT-IN, seamless wall units with warm light strips glowing under every shelf, like a refined boutique; no metal racks, no wire or industrial shelving.";
 export const DECOR = "NO cosmetic products anywhere in the store — no bottles, jars, tubes or containers. The store is styled ONLY with this line's packaging and concept objects: blank gift boxes and cartons in the concept color family filling the shelves, unprinted paper shopping bags, satin or linen pouches, tinted tissue paper, raw herb sprigs or roots, smooth stones, a ceramic dish.";
 export const REF_INTERIOR = "Layout like a refined department-store brand pop-up: a raised floor platform in a soft concept tint with a rounded front edge; one low display table in the middle of the platform, wide and clearly visible, styled with boxes, pouches and objects; a display tower at the left; a stack of plain gift boxes and a round plinth at the right. No screens, no monitors, no oversized product sculptures.";
 export const BOX_BLANK = "TOP PRIORITY among the no-text rules: every box, carton and gift box (on the shelves, on the floor and on the table) is completely blank on every side — no label, no printed panel, no sticker, no small print, no emblem, no tag; only smooth plain solid color. No cards or signs standing on the table.";
-/* P3 (규칙 R4): 외관 색은 코드가 보정한 색(facade)을 그대로 적어요. 매장 안은 밝은 몸통·배경 색 */
-export const popupColors = c => `Colors: the pop-up uses the SAME concept color family as this line's product sample, packaging and props. Exterior walls and fascia: ${c.facade || c.main}, a calm muted tint that is clearly colored, not white. Thin roof edge and small accents: ${c.cap}. Interior walls, shelves and platform: light tints of ${c.main} and ${c.bg}. No unrelated colors.`;
+/* P3 (규칙 R4): 외관 색은 코드가 보정한 색(facade)을 그대로 적어요.
+   L3 (HSJ 12/3): 매장 안 벽·선반·천장은 밝은 크림 + 가장 연한 내용물 색(liquid). 몸통 색(main)은 바닥 단 같은 작은 곳에만 (회색빛 몸통 색이면 실내가 칙칙해 보여서) */
+export const popupColors = c => `Colors: the pop-up uses the SAME concept color family as this line's product sample, packaging and props. Exterior walls and fascia: ${c.facade || c.main}, a calm muted tint that is clearly colored, not white. Thin roof edge and small accents: ${c.cap}. Interior walls, shelves and ceiling: bright warm cream and ${c.liquid}; ${c.main} only on small areas such as the floor platform. No unrelated colors.`;
 const colorLine = c => `Concept colors from the main ingredient (${dataText(c.from)}): accent ${c.cap}, light body ${c.main}, background tone ${c.bg}. Calm colors that harmonize with these are allowed.`;
 const productsOf = plan => (Array.isArray(plan?.products) ? plan.products : []).filter(p => p && typeof p.type === "string");
 export function validColors(c) {
@@ -155,12 +158,12 @@ export function popupPrompt({ plan, colors, design, packaging }) {
   return [
     POPUP_HERO,
     NEIGHBORS,
+    BRIGHT_INSIDE,
     "Camera at human eye level, level and centered, the storefront parallel to the image plane (front elevation, no three-quarter angle).",
     POPUP_GUIDE,
     MODERN_POPUP,
     popupColors(colors),
     "Storefront: a plain blank fascia band above the opening (the brand area left empty), then a broad open glazed frontage. The store is DEEP: the ceiling and side walls recede to a rear wall set far back; nothing protrudes beyond the facade.",
-    BRIGHT_INSIDE,
     DECOR,
     REF_INTERIOR,
     BOX_BLANK,
