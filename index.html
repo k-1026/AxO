@@ -55,7 +55,8 @@
 <!-- 출시 기획실 -->
 <section class="view view-launch" id="view-launch" data-view-panel="launch" hidden>
   <div class="hero"><div class="in">
-    <div class="seasons" role="tablist" aria-label="계절 선택" id="seasons"></div>
+    <p class="season-prompt" id="season-prompt"></p>
+    <div class="seasons" role="tablist" aria-labelledby="season-prompt" id="seasons"></div>
   </div></div>
   <div class="season-info" id="season-info" hidden>
     <div class="hero hero-info"><div class="in">
@@ -68,8 +69,6 @@
           <details class="trend-details"><summary>근거 보기</summary><span class="trend-status" id="trend-status"></span><small class="trend-from" id="trend-slide-from"></small><small class="trend-source" id="trend-source"></small><div class="trend-evidence" id="trend-evidence"></div></details>
         </div>
       </aside>
-      <!-- 기획 포인트: 트렌드 박스 아래에 따로 (이번 시즌 고정, 넘어가지 않아요) -->
-      <p class="trend-plan trend-plan-out" id="trend-plan"></p>
       <!-- 계절별 피부 키워드: 날씨 숫자 대신 키워드로 (src/core/season-keywords.js) -->
       <section class="season-kw" id="season-keywords" aria-label="계절별 피부 키워드"></section>
     </div></div>

@@ -85,11 +85,14 @@ describe("순서와 화면", () => {
     if (firstHold >= 0) expect(r.slice(firstHold).every(x => x.score.hold)).toBe(true);
     expect(r[0].score.total).toBeGreaterThan(0);
   });
-  it("마이 기획실 점수: 총점·근거 확보·수요 확인 필요·기준표가 보여요", () => {
+  it("마이 기획실 점수: 총점·근거 확보·수요 확인 필요·채점 기준표가 보여요 (받은 점수 줄은 색으로만)", () => {
     const html = scoreChartHtml(sc("가을", "당귀", "영양"), { title: "당귀 영양 라인 점수" });
     expect(html).toContain("근거 확보");
     expect(html).toContain("수요 확인 필요");
     expect(html).toContain("화해 검색");
-    expect(html).toContain('<span class="ev-scale-me">이 라인</span>');
+    expect(html).toContain("<dt>채점 기준</dt>");
+    expect(html).toContain('<tr class="on">');
+    expect(html).not.toContain("ev-scale-me");
+    expect(html).not.toContain("이 라인은");
   });
 });

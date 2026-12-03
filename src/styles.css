@@ -58,10 +58,62 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .hero .in { max-width: 1280px; margin: 0 auto; padding: 34px 24px 26px; display: flex; flex-direction: column; gap: 18px; }
 .season-info { scroll-margin-top: 60px; }
 .hero h1 { font-family: var(--serif); font-size: clamp(1.9rem, 4vw, 2.8rem); font-weight: 700; letter-spacing: -.01em; }
-.seasons { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; padding: 18px 0; }
-/* 계절 버튼 글씨 = 위쪽 메뉴 글씨 크기 */
-.season { border: 1px solid var(--line); background: rgba(255,255,255,.7); border-radius: 999px; padding: 12px 28px; cursor: pointer; font-size: 1.1rem; font-weight: 700; color: var(--ink); display: flex; gap: .3em; align-items: center; }
-.season[aria-selected="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+.season-prompt {
+  color: var(--ink);
+  text-align: center;
+  font-size: clamp(1.05rem, 2.2vw, 1.35rem);
+  font-weight: 650;
+  letter-spacing: -.025em;
+}
+.seasons {
+  --season-icon-size: clamp(48px, 4.8vw, 58px);
+  --season-icon-gap: clamp(24px, 4.5vw, 54px);
+  display: flex;
+  justify-content: center;
+  gap: var(--season-icon-gap);
+  padding: 0 0 18px;
+}
+.season {
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  min-width: var(--season-icon-size);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  font-size: .85rem;
+  font-weight: 650;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.season-icon {
+  display: grid;
+  place-items: center;
+  width: var(--season-icon-size);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--season-icon-tint);
+  color: var(--season-icon-color);
+  transition: background-color .2s ease, transform .2s ease;
+}
+.season-icon svg { width: 43%; height: 43%; }
+.season[aria-selected="true"] { color: var(--season-icon-color); }
+.season[aria-selected="true"] .season-icon {
+  outline: 1px solid currentColor;
+  outline-offset: 3px;
+}
+@media (hover: hover) {
+  .season:hover .season-icon {
+    transform: translateY(-2px);
+    background: color-mix(in srgb, var(--season-icon-tint) 91%, var(--season-icon-color));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .season-icon { transition: none; }
+  .season:hover .season-icon { transform: none; }
+}
 .round-note { margin: 0 0 10px; font-size: .85rem; color: var(--muted); }
 /* 계절별 피부 키워드 (트렌드 박스 아래) */
 .season-kw { grid-column: 1 / -1; margin: 4px 0 0 50px; }
@@ -162,8 +214,6 @@ th { color: var(--muted); font-weight: 500; font-size: .76rem; }
   .topbar .in { gap: 12px; padding: 10px 16px; flex-wrap: wrap; }
   .menu { order: 3; width: 100%; gap: 18px; }
   .hero .in, .main, .page { padding-left: 16px; padding-right: 16px; }
-  .seasons { gap: 8px; flex-wrap: nowrap; }
-  .season { padding: 10px 14px; font-size: 1rem; }
 }
 @media (prefers-reduced-motion: reduce) { .card { animation: none; } }
 
@@ -285,8 +335,7 @@ dl.kw dt { color: var(--muted); font-weight: 700; } dl.kw dd { margin: 0; displa
 .ev-scale th, .ev-scale td { border: 1px solid var(--line); padding: 4px 8px; text-align: left; vertical-align: top; }
 .ev-scale th { background: var(--soft, rgba(0,0,0,.03)); color: var(--muted); font-weight: 700; }
 .ev-scale td:first-child, .ev-scale th:first-child { width: 4.2em; white-space: nowrap; text-align: center; font-weight: 700; }
-.ev-scale tr.on td { background: color-mix(in srgb, var(--accent) 12%, transparent); }
-.ev-scale-me { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: #fff; font-size: .68rem; font-weight: 700; }
+.ev-scale tr.on td { background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--ink); font-weight: 600; } /* 받은 점수 줄: 글자 표시 없이 색으로만 */
 .ev-why-list dd { margin: 0; }
 .ev-why-list ul { margin: 0; padding-left: 16px; }
 @media (max-width: 600px) { .ev-why-list > div { grid-template-columns: minmax(0, 1fr); gap: 2px; } }
@@ -303,8 +352,6 @@ dl.kw dt { color: var(--muted); font-weight: 700; } dl.kw dd { margin: 0; displa
 .ev-stat-c { font-size: .72rem; color: var(--accent); font-weight: 600; }
 
 /* 기획 포인트를 트렌드 박스 아래로: 박스 너비에 늘이지 않고 글 길이만큼만, 왼쪽 끝은 말풍선과 맞춰요 (아바타 38px + 간격 12px) */
-.trend-plan.trend-plan-out { grid-column: 1 / -1; justify-self: start; width: fit-content; max-width: calc(100% - 50px); margin: -8px 0 0 50px; } /* 위 칸과의 기본 간격(18px)을 줄여 박스에 가깝게 */
-@media (max-width: 600px) { .trend-plan.trend-plan-out { margin-left: 38px; max-width: calc(100% - 38px); } }
 /* 자료 상태 표시(예: 기후 자료 기반 가설)는 [근거 보기] 안에서만 */
 .trend-details .trend-status { display: inline-block; margin: 6px 0 2px; }
 
@@ -347,8 +394,6 @@ html, body { font-size: 16px; -webkit-font-smoothing: antialiased; }
 .hero { background: radial-gradient(120% 140% at 50% 0%, var(--hero1) 0%, var(--bg) 70%); }
 .hero-info { background: var(--bg); }
 .view-launch .main { background: var(--alt); max-width: none; padding-left: max(24px, calc((100vw - 1232px) / 2)); padding-right: max(24px, calc((100vw - 1232px) / 2)); }
-.season { background: #fff; border-color: transparent; box-shadow: 0 1px 3px rgba(80, 40, 20, .08); transition: background .3s, color .3s, box-shadow .3s; }
-.season:hover { box-shadow: 0 4px 14px rgba(80, 40, 20, .10); }
 .card { border: 0; border-radius: 22px; background: #fff; box-shadow: 0 1px 2px rgba(80, 40, 20, .05); transition: transform .3s cubic-bezier(0, 0, .5, 1), box-shadow .3s cubic-bezier(0, 0, .5, 1); }
 .card:hover { transform: translateY(-3px); box-shadow: 0 12px 30px rgba(80, 40, 20, .09); }
 .trend-bubble { border-color: transparent; background: var(--alt); }
@@ -362,19 +407,19 @@ html, body { font-size: 16px; -webkit-font-smoothing: antialiased; }
 .ev-why-list { background: #fff; border-color: transparent; }
 .btn-line { border-color: var(--line); background: #fff; }
 
-/* 출시기획실 계절 버튼 뒤 옅은 모델 사진 (왼쪽 샘플 병 · 오른쪽 여자) */
+/* 출시기획실 배너 (MEJ 2026-12-03): 왼쪽 샘플 병 · 오른쪽 캐릭터 그림(캐릭터배경A)을 또렷하게, 가운데 계절 버튼 뒤만 살짝 밝혀요 */
 #view-launch > .hero {
   min-height: 420px; display: flex; align-items: center; justify-content: center;
   background:
-    linear-gradient(90deg, rgba(253,248,240,.80) 0%, rgba(253,248,240,.72) 50%, rgba(253,248,240,.55) 100%),
-    url("/IMAGE/LOGO/launch-hero-bg.jpg") center 30% / cover no-repeat;
+    radial-gradient(ellipse 34% 60% at 50% 50%, rgba(253,248,240,.72) 0%, rgba(253,248,240,0) 100%),
+    url("/IMAGE/LOGO/launch-hero-bg.jpg") center 35% / cover no-repeat;
 }
 #view-launch > .hero > .in { width: 100%; }
 @media (max-width: 720px) {
   #view-launch > .hero {
     min-height: 260px;
     background:
-      linear-gradient(90deg, rgba(253,248,240,.86) 0%, rgba(253,248,240,.80) 55%, rgba(253,248,240,.55) 100%),
+      linear-gradient(90deg, rgba(253,248,240,.7) 0%, rgba(253,248,240,.45) 60%, rgba(253,248,240,.2) 100%),
       url("/IMAGE/LOGO/launch-hero-bg.jpg") 100% 20% / cover no-repeat;
   }
 }

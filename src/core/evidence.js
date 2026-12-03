@@ -3,7 +3,7 @@
 import { esc } from "../utils/text.js";
 import { AXIS_NOTES } from "../config/evidence-notes.js";
 
-/* 항목마다 [근거 보기]: 무엇을 보나 · 점수 매기는 법 · 이 원료는 · 출처 · 주의 (MEJ 2026-11-30) */
+/* 항목마다 [근거 보기]: 무엇을 보나 · 채점 기준 · 이 원료는 · 출처 · 주의 (MEJ 2026-11-30) */
 /* 점수가 없는 이유: 조사했지만 자료 자체가 없음(통계 없음 등) / 아직 조사 전. 데모에서 '조사를 안 했다'로 보이지 않게 나눠 보여 줘요 */
 export function missingKind(note) {
   const t = String(note || "");
@@ -17,12 +17,12 @@ const MISSING = {
   nodata: { tag: "자료 없음", mine: n => `${n} → 조사했지만 점수를 매길 공식 자료가 없어요. 평균에는 넣지 않아요.` },
   todo: { tag: "조사 전", mine: () => "아직 조사하지 않았어요. 평균에는 넣지 않아요." }
 };
-/* 점수 구분표: 점수마다 기준을 한 줄씩, 이 원료가 받은 점수 줄은 강조해요 (MEJ 2026-12-01) */
+/* 채점 기준표: 점수마다 기준을 한 줄씩, 이 원료가 받은 점수 줄은 글자 표시 없이 색으로만 강조해요 (MEJ 2026-12-01, 12-03) */
 export function scaleTableHtml(scale, score) {
   if (!scale?.length) return "";
   return `<table class="ev-scale"><thead><tr><th scope="col">점수</th><th scope="col">기준</th></tr></thead><tbody>${scale.map(([pt, cond]) => {
     const on = pt === score;
-    return `<tr${on ? ' class="on"' : ""}><td>${pt === null ? "보류" : `${pt}점`}</td><td>${esc(cond)}${pt === null ? " → 평균에서 빼요" : ""}${on ? ' <span class="ev-scale-me">이 원료</span>' : ""}</td></tr>`;
+    return `<tr${on ? ' class="on"' : ""}><td>${pt === null ? "보류" : `${pt}점`}</td><td>${esc(cond)}${pt === null ? " → 평균에서 빼요" : ""}</td></tr>`;
   }).join("")}</tbody></table>`;
 }
 export function axisWhyHtml(r) {
@@ -31,7 +31,7 @@ export function axisWhyHtml(r) {
   const mine = r.score === null ? MISSING[missingKind(r.note)].mine(r.note) : `${r.note || "메모 없음"} → ${r.score}점`;
   return `<details class="ev-why"><summary>근거 보기</summary><dl class="ev-why-list">
       <div><dt>무엇을 보나</dt><dd>${esc(n.what)}</dd></div>
-      <div><dt>점수 매기는 법</dt><dd>${n.rule.length ? `<p class="ev-method">${n.rule.map(esc).join("<br>")}</p>` : ""}${scaleTableHtml(n.scale, r.score)}</dd></div>
+      <div><dt>채점 기준</dt><dd>${n.rule.length ? `<p class="ev-method">${n.rule.map(esc).join("<br>")}</p>` : ""}${scaleTableHtml(n.scale, r.score)}</dd></div>
       <div><dt>이 원료는</dt><dd>${esc(mine)}</dd></div>
       <div><dt>출처</dt><dd>${esc(n.source)}</dd></div>
       ${n.caution ? `<div><dt>주의</dt><dd>${esc(n.caution)}</dd></div>` : ""}
