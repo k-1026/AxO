@@ -106,6 +106,24 @@ async function loadCutouts({ client, planId, version, store }) {
   return { tag: parseStoryPath(samplePath).tag, cutouts, crops };
 }
 
+/* Supabase 저장 연결 오류(fetch failed 등)일 때만 잠시 쉬었다가 다시 올려요 (HSJ 12/3: 로컬 시험에서 받은 이미지를 업로드 한 번 실패로 버림).
+   Cloudflare 는 다시 부르지 않아요. 권한·중복 같은 다른 오류는 바로 실패로 둬요. */
+export const UPLOAD_RETRY_WAIT_MS = [1000, 3000];
+export function isNetworkError(e) {
+  const msg = [e?.message, e?.cause?.message, e?.cause?.originalError?.message, e?.cause?.originalError?.cause?.code].filter(Boolean).join(" ");
+  return /fetch failed|network|ECONNRESET|ETIMEDOUT|ECONNREFUSED|EAI_AGAIN|socket hang up|UND_ERR/i.test(msg);
+}
+export async function retryUpload(fn, sleep = ms => new Promise(r => setTimeout(r, ms))) {
+  for (let i = 0; ; i++) {
+    try { return await fn(); }
+    catch (e) {
+      if (i >= UPLOAD_RETRY_WAIT_MS.length || !isNetworkError(e)) throw e;
+      console.warn(`[story] 저장 연결 오류, ${UPLOAD_RETRY_WAIT_MS[i] / 1000}초 뒤 다시 올려요 (${i + 1}/${UPLOAD_RETRY_WAIT_MS.length})`);
+      await sleep(UPLOAD_RETRY_WAIT_MS[i]);
+    }
+  }
+}
+
 export const OVER_BUDGET_QUEUED = "내일 오전 9시 이후 자동으로 이미지가 만들어져요.";
 export const OVER_BUDGET = "오늘 이미지 예산이 다 차서 만들지 않았어요. 내일 오전 9시 이후 다시 만들어요.";
 
@@ -188,7 +206,8 @@ export async function runStoryImage({ client, user, planId, version, idx, regene
     }
     const ext = imageKind(bytes) === "png" ? "png" : "jpg";
     const rawPath = `${user.id}/${planId}/jobs/${job.id}-raw.${ext}`;
-    try { await store.uploadFile(client, rawPath, bytes, ext === "png" ? "image/png" : "image/jpeg"); }
+    // 원본 경로는 작업마다 달라서, 첫 업로드가 사실 성공했어도 다시 올려 덮어써도 안전해요 (upsert)
+    try { await retryUpload(() => store.uploadFile(client, rawPath, bytes, ext === "png" ? "image/png" : "image/jpeg", { upsert: true }), deps.sleep); }
     catch (e) { await store.setImageJobState(client, job.id, "generating", "failed", { error_code: "raw_upload" }); throw e; }
     job = (await store.setImageJobState(client, job.id, "generating", "background_saved", { background_path: rawPath })) || { ...job, state: "background_saved", background_path: rawPath };
   }
@@ -211,7 +230,7 @@ export async function runStoryImage({ client, user, planId, version, idx, regene
     const cutouts = [];
     for (let i = 0; i < cut.parts.length; i++) {
       const b = encodePng(cut.parts[i].crop), path = `${user.id}/${planId}/jobs/${job.id}-cut-${i + 1}.png`;
-      await store.uploadFile(client, path, b, "image/png", { upsert: true });
+      await retryUpload(() => store.uploadFile(client, path, b, "image/png", { upsert: true }), deps.sleep);
       cutouts.push({ type: products[i].type, path, sha256: sha256(b), box: cut.parts[i].box, height_cm: +heightsOf(products)[i].toFixed(2) });
     }
     tag = sha256(cutouts.map(c => c.sha256).join(",")).slice(0, 8);
@@ -229,7 +248,7 @@ export async function runStoryImage({ client, user, planId, version, idx, regene
     checks = { mode: idx === 1 ? "reference" : "background", sample: tag, cutouts: src.cutouts.map(c => c.sha256), products_composited: false };
   }
   const path = storyPath(user.id, planId, version.version_no, idx, tag, attempt);
-  await store.saveStoryImage(client, version.id, idx, path, png);
+  await retryUpload(() => store.saveStoryImage(client, version.id, idx, path, png), deps.sleep);
   const done = await store.setImageJobState(client, job.id, "background_saved", "done", { output_path: path, checks: { ...checks, output_sha256: sha256(png), warnings } });
   return { path, job_id: job.id, usage: usageOf(done || job), warnings, checks, reused: decision.action === "reuse" };
 }

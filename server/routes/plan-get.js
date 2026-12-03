@@ -3,6 +3,7 @@
    내부 점수·이미지 프롬프트·작업 기록은 화면에 필요 없어서 여기서 빼고 보내요. */
 import { HttpError } from "../http.js";
 import { storyImages, storyOn } from "../visuals/story-agent.js";
+import { stoppedImages } from "../visuals/jobs.js";
 
 const isText = v => typeof v === "string" && v.trim() !== "";
 
@@ -64,6 +65,9 @@ export default async function planGet(body, { token, deps, env = {} }) {
   /* 하루 예산이 다 차서 대기 중인 이미지 번호 (켜져 있을 때만 · 표가 아직 없으면 빈 목록) */
   let image_queued = [];
   if (storyOn(env) && store.queuedImages) { try { image_queued = await store.queuedImages(client, version.id); } catch { image_queued = []; } }
+  /* 마지막 시도가 멈춘 이미지 (쓸 수 없음·실패 등) → 화면에 이유와 [다시 만들기] (HSJ 12/3) */
+  let image_stopped = {};
+  if (storyOn(env) && store.versionJobs) { try { image_stopped = stoppedImages(await store.versionJobs(client, version.id), deps.now?.() ?? Date.now()); } catch { image_stopped = {}; } }
   return {
     plan: { id: plan.id, season: plan.season, herb: plan.herb, purpose: plan.purpose },
     version: { ...v, content: publicContent(v.content) },
@@ -73,6 +77,7 @@ export default async function planGet(body, { token, deps, env = {} }) {
     image_layout: story ? "story" : "legacy",
     /* 이미지 만들기 버튼을 보여 줄지 (관리자 설정이 켜져 있을 때만, 기본 꺼짐) */
     visual_on: storyOn(env),
-    image_queued
+    image_queued,
+    image_stopped
   };
 }

@@ -243,6 +243,14 @@ export async function imageJobs(client, versionId, idx) {
   ).data ?? [];
 }
 
+/** 한 버전의 작업 기록 전체 (화면에 멈춘 이미지 이유를 보여 줄 때) */
+export async function versionJobs(client, versionId) {
+  return check(
+    await client.from("image_jobs").select("idx, attempt, state, error_code, created_at, updated_at").eq("version_id", versionId),
+    "이미지 작업 조회"
+  ).data ?? [];
+}
+
 /** 화면의 제품 샘플 이미지를 만든 작업 기록 (오려 낸 제품 목록이 checks.cutouts 에 있어요). 버전을 복사해도 경로가 같아서 찾을 수 있어요. */
 export async function sampleJob(client, planId, outputPath) {
   const rows = check(

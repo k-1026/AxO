@@ -55,6 +55,7 @@ export function memoryStoryStore({ budget = 3000, content }) {
       return path;
     },
     async imageJobs(_c, versionId, idx) { return jobs.filter(j => j.version_id === versionId && j.idx === idx).sort((a, b) => b.attempt - a.attempt).map(j => ({ ...j })); },
+    async versionJobs(_c, versionId) { return jobs.filter(j => j.version_id === versionId).map(j => ({ ...j })); },
     async sampleJob(_c, _planId, outputPath) { const j = jobs.find(x => x.idx === 0 && x.state === "done" && x.output_path === outputPath); return j ? { ...j } : null; },
     async reserveImageJob(c0, { versionId, idx, attempt, estimated, cap, manifest, regenerate = false }) {
       const ex = jobs.find(j => j.version_id === versionId && j.idx === idx && j.attempt === attempt);

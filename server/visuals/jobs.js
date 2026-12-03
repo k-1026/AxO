@@ -55,11 +55,41 @@ export function decideJob(jobs, { attempt, now = Date.now() }) {
 }
 
 export const STOP_MESSAGE = {
-  uncertain: "지난 이미지 생성 결과를 확인하지 못했어요 (시간 초과 등). 사용량이 이미 쓰였을 수 있어 자동으로 다시 만들지 않아요. 필요하면 [이미지 다시 만들기]를 눌러 주세요.",
-  stale: "지난 이미지 생성이 끝나지 않은 채 멈췄어요. 자동으로 다시 만들지 않아요. 필요하면 [이미지 다시 만들기]를 눌러 주세요.",
-  quota: "Cloudflare 무료 사용량을 다 써서 멈췄어요. 내일(오전 9시, 00:00 UTC) 이후 [이미지 다시 만들기]로 시도해 주세요.",
-  auth: "Cloudflare 인증 오류로 멈췄어요. 관리자가 토큰 설정을 확인한 뒤 [이미지 다시 만들기]를 눌러 주세요.",
+  uncertain: "지난 이미지 생성 결과를 확인하지 못했어요 (시간 초과 등). 사용량이 이미 쓰였을 수 있어 자동으로 다시 만들지 않아요. 필요하면 [다시 만들기]를 눌러 주세요.",
+  stale: "지난 이미지 생성이 끝나지 않은 채 멈췄어요. 자동으로 다시 만들지 않아요. 필요하면 [다시 만들기]를 눌러 주세요.",
+  quota: "Cloudflare 무료 사용량을 다 써서 멈췄어요. 내일(오전 9시, 00:00 UTC) 이후 [다시 만들기]로 시도해 주세요.",
+  auth: "Cloudflare 인증 오류로 멈췄어요. 관리자가 토큰 설정을 확인한 뒤 [다시 만들기]를 눌러 주세요.",
   bg_dims: "Cloudflare 가 정해진 크기와 다른 이미지를 보내 멈췄어요. 작은 이미지를 키워서 쓰지 않아요.",
-  unusable: "받은 배경에 제품을 놓을 자리가 없어 이 배경은 쓰지 않아요. [이미지 다시 만들기]를 누르면 새 배경을 만들어요 (이 경우 다시 만들기 횟수는 줄지 않아요).",
-  default: "지난 이미지 생성이 실패해서 자동으로 다시 만들지 않아요. 필요하면 [이미지 다시 만들기]를 눌러 주세요."
+  unusable: "이 이미지는 쓰지 않아요. [다시 만들기]를 누르면 새로 만들어요 (이 경우 다시 만들기 횟수는 줄지 않아요).",
+  default: "지난 이미지 생성이 실패해서 자동으로 다시 만들지 않아요. 필요하면 [다시 만들기]를 눌러 주세요."
 };
+
+/* 화면용 짧은 이유 (HSJ 12/3): 마지막 시도가 멈춘 이미지 칸에 이유와 [다시 만들기] 버튼을 보여 줘요. */
+const STOP_NOTE = {
+  count: "제품 수가 기획안과 달라 쓰지 않았어요.",
+  raw_upload: "받은 이미지를 저장하지 못했어요.",
+  uncertain: "지난 생성 결과를 확인하지 못했어요 (시간 초과 등).",
+  stale: "지난 생성이 끝나지 않은 채 멈췄어요.",
+  quota: "Cloudflare 무료 사용량을 다 써서 멈췄어요.",
+  rate_limit: "Cloudflare 요청이 많아 멈췄어요.",
+  auth: "Cloudflare 인증 오류로 멈췄어요. 관리자 확인이 필요해요.",
+  bg_dims: "정해진 크기와 다른 이미지가 와서 쓰지 않았어요."
+};
+export function stopNote(job, reason) {
+  if (reason === "unusable") return STOP_NOTE[job?.error_code] ?? "받은 이미지를 쓸 수 없어 쓰지 않았어요.";
+  return STOP_NOTE[reason] ?? STOP_NOTE[job?.error_code] ?? "지난 이미지 생성이 실패했어요.";
+}
+
+/** 한 버전의 작업 기록 → 마지막 시도가 멈춘 이미지 번호별 짧은 이유 { idx: 문구 } */
+export function stoppedImages(jobs, now = Date.now()) {
+  const out = {};
+  for (const idx of [0, 1, 2]) {
+    const list = (jobs || []).filter(j => j.idx === idx);
+    if (!list.length) continue;
+    const latest = list.reduce((m, j) => (j.attempt > m.attempt ? j : m));
+    const d = decideJob(list, { attempt: latest.attempt, now });
+    if (d.action === "stop") out[idx] = stopNote(d.job, d.reason);
+  }
+  return out;
+}
+

@@ -410,6 +410,50 @@ describe("제품 샘플 지시문 보강 (HSJ 12/3: 제품 4개 중 마스크 �
   });
 });
 
+describe("저장 연결 오류 다시 올리기 · 멈춘 이미지 화면 (HSJ 12/3 로컬 시험)", () => {
+  const netErr = () => Object.assign(new Error("파일 올리기에 실패했어요: fetch failed"), { cause: { message: "fetch failed" } });
+
+  it("Supabase 업로드가 연결 오류면 잠깐 쉬고 다시 올려요 (Cloudflare 는 다시 부르지 않음)", async () => {
+    const t = setup();
+    const real = t.store.uploadFile.bind(t.store);
+    let fails = 2;
+    t.store.uploadFile = async (...a) => { if (fails-- > 0) throw netErr(); return real(...a); };
+    t.deps.sleep = vi.fn(async () => {});
+    const r = await t.call({ idx: 0 });
+    expect(r.url).toBeTruthy();
+    expect(t.deps.generateImage).toHaveBeenCalledTimes(1);
+    expect(t.deps.sleep).toHaveBeenCalledTimes(2);
+  });
+
+  it("연결 오류가 계속되면 실패로 기록하고, 다른 오류는 다시 올리지 않아요", async () => {
+    const t = setup();
+    t.store.uploadFile = vi.fn(async () => { throw netErr(); });
+    t.deps.sleep = vi.fn(async () => {});
+    await expect(t.call({ idx: 0 })).rejects.toThrow(/fetch failed/);
+    expect(t.store.uploadFile).toHaveBeenCalledTimes(3);
+    expect(t.store.jobs[0]).toMatchObject({ state: "failed", error_code: "raw_upload" });
+
+    const t2 = setup();
+    t2.store.uploadFile = vi.fn(async () => { throw new Error("권한이 없어요"); });
+    t2.deps.sleep = vi.fn(async () => {});
+    await status(t2.call({ idx: 0 }));
+    expect(t2.store.uploadFile).toHaveBeenCalledTimes(1);
+    expect(t2.deps.sleep).not.toHaveBeenCalled();
+  });
+
+  it("마지막 시도가 멈춘 이미지는 화면에 짧은 이유를 보내요 → [다시 만들기]로 새 시도", async () => {
+    const t = setup({ generate: fakeGenerate(samplePng(SAMPLE_RECTS.slice(0, 2))) });
+    expect(await status(t.call({ idx: 0 }))).toBe(422);
+    const get = () => planGet({ plan_id: "p1" }, { token: "t", env: ENV, deps: t.deps });
+    expect((await get()).image_stopped).toEqual({ 0: "제품 수가 기획안과 달라 쓰지 않았어요." });
+    expect(await status(t.call({ idx: 0 }))).toBe(409); // 같은 시도는 다시 만들지 않아요
+    t.deps.generateImage = fakeGenerate();
+    const r = await t.call({ idx: 0, regenerate: true });
+    expect(r.url).toBeTruthy();
+    expect((await get()).image_stopped).toEqual({});
+  });
+});
+
 describe("하루 예산 · 관리자 알림 · 대기열 (HSJ 12/3: 사용자별 한도 없음)", () => {
   const queueDeps = t => ({ ...t.deps, serviceClient: t.store.serviceClient });
   const err = async p => { try { await p; return null; } catch (e) { return e; } };

@@ -148,7 +148,7 @@ function slotHtml(i, url) {
    하루 예산이 다 차서 대기열에 들어간 이미지는 '대기 중'으로 보여요. 예산이 초기화된 뒤(오전 9시) 자동으로 만들어요 (HSJ 12/3).
    패키징·팝업은 제품 샘플의 제품을 그대로 쓰니까 제품 샘플이 있어야 만들 수 있어요. */
 const STORY_KINDS = ["제품 샘플", "제품 패키징", "브랜드 팝업"];
-let vis = { on: false, story: false, latest: false, urls: [], queued: [] };
+let vis = { on: false, story: false, latest: false, urls: [], queued: [], stopped: {} };
 const QUEUED_NOTE = "대기 중이에요. 내일 오전 9시 이후 자동으로 이미지가 만들어져요.";
 function storySlot(i) {
   const url = vis.urls[i], can = vis.on && vis.latest;
@@ -158,6 +158,8 @@ function storySlot(i) {
   if (url) return `<img src="${esc(url)}" alt="${esc(STORY_KINDS[i])} 이미지" loading="lazy">${can ? `<button class="my-regen" type="button" data-visual="${i}" data-regen="1">다시 만들기</button>` : ""}`;
   if (!can) return `<div class="my-empty"><p>이미지 준비 중이에요.</p></div>`;
   if (i > 0 && !vis.urls[0]) return `<div class="my-empty"><p>제품 샘플 이미지를 먼저 만들어 주세요.</p></div>`;
+  /* 마지막 시도가 멈췄으면(쓸 수 없음·실패 등) 이유와 [다시 만들기] — [이미지 만들기]는 같은 시도라 다시 만들지 않아요 (HSJ 12/3) */
+  if (vis.stopped[i]) return `<div class="my-empty"><p>${esc(vis.stopped[i])} [다시 만들기]를 누르면 새로 만들어요.</p><button class="btn-line" type="button" data-visual="${i}" data-regen="1">다시 만들기</button></div>`;
   return `<div class="my-empty"><p>${esc(STORY_KINDS[i])} 이미지가 아직 없어요.</p><button class="btn-line" type="button" data-visual="${i}">이미지 만들기</button></div>`;
 }
 async function makeVisual(btn, idx, regenerate) {
@@ -212,7 +214,7 @@ function render(d) {
   mode = modeOf(c);
   /* 스토리 이미지 형식: 저장된 스토리 이미지가 있거나, 이미지 만들기가 켜져 있으면 (그때는 예전 형식 이미지는 보이지 않아요) */
   const story = d.image_layout === "story" || !!d.visual_on;
-  vis = { on: !!d.visual_on, story, latest: isLatest, urls: d.image_layout === "story" ? (d.image_urls || []) : [], queued: Array.isArray(d.image_queued) ? d.image_queued : [] };
+  vis = { on: !!d.visual_on, story, latest: isLatest, urls: d.image_layout === "story" ? (d.image_urls || []) : [], queued: Array.isArray(d.image_queued) ? d.image_queued : [], stopped: d.image_stopped && typeof d.image_stopped === "object" ? d.image_stopped : {} };
   const rows = (p.products || []).map(x => `<tr><td>${esc(x.name)}</td><td>${x.ml ? esc(qty(x.type, x.ml)) : "-"}</td><td>${money(x.price)}</td><td>${perUnit(x.type, x.price, x.ml)}</td><td>${esc(x.role ?? "")}</td><td>${esc(x.status ?? "")}</td></tr>`).join("");
   root().innerHTML = `<div class="my-layout"><div class="my-main">
     <button class="btn-line my-back" type="button" data-my-list>← 목록</button>
