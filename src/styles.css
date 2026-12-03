@@ -382,3 +382,20 @@ html, body { font-size: 16px; -webkit-font-smoothing: antialiased; }
 .ev-chart { border: 0; background: var(--alt); border-radius: 22px; padding: 22px 24px; }
 .ev-why-list { background: #fff; border-color: transparent; }
 .btn-line { border-color: var(--line); background: #fff; }
+
+/* 출시기획실 계절 버튼 뒤 옅은 모델 사진 (왼쪽 샘플 병 · 오른쪽 여자) */
+#view-launch > .hero {
+  min-height: 420px; display: flex; align-items: center; justify-content: center;
+  background:
+    linear-gradient(90deg, rgba(253,248,240,.80) 0%, rgba(253,248,240,.72) 50%, rgba(253,248,240,.55) 100%),
+    url("/IMAGE/LOGO/launch-hero-bg.jpg") center 30% / cover no-repeat;
+}
+#view-launch > .hero > .in { width: 100%; }
+@media (max-width: 720px) {
+  #view-launch > .hero {
+    min-height: 260px;
+    background:
+      linear-gradient(90deg, rgba(253,248,240,.86) 0%, rgba(253,248,240,.80) 55%, rgba(253,248,240,.55) 100%),
+      url("/IMAGE/LOGO/launch-hero-bg.jpg") 100% 20% / cover no-repeat;
+  }
+}
