@@ -103,7 +103,7 @@ function playOpening(root, stage) {
     setTimeout(() => skip.remove(), 650);
     if (restoreFocus) stage.focus({ preventScroll: true });
   };
-  // 인트로 영상(약 9초: 약전골목 → 닫힌 약방 문 열기 → 서랍 하나 열기 → 서랍 속으로 빨려들기 → 약장)이 끝나면 넘어가요. 영상이 멈춰도 이 시간 뒤에는 넘어가요
+  // 인트로 영상(약 9초: 약전골목 → 닫힌 약방 문 열기 → 서랍 하나 열기 → 서랍 쪽으로 점점 확대 → 약장)이 끝나면 넘어가요. 영상이 멈춰도 이 시간 뒤에는 넘어가요
   const deadline = setTimeout(finish, 13000);
   skip.addEventListener("click", finish, { once: true });
   video.addEventListener("ended", finish, { once: true });

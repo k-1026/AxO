@@ -75,8 +75,8 @@ function trendComment(s, data, now = Date.now()) {
     tip: note.tip,
     source: `네이버 데이터랩 · ${data.collectedAt} 수집 · 최근 4주 / 이전 12주 · 비교 기준 1.2배 이상 상승`
   };
-  return { status: `${s} 트렌드 기사 없음 · 기후 자료 기반 가설`, line: note.line, tip: note.tip,
-    source: `아직 ${s}에 해당하는 트렌드 기사가 없어 ${s} 기후 통계로 세운 기획 가설이에요. ${s} 기사가 모이면 자동으로 바뀌어요.` };
+  return { status: `${s} 시즌 뷰티 트렌드 흐름`, line: note.line, tip: note.tip,
+    source: `${s} 시즌에 꾸준히 이어지는 뷰티 트렌드 흐름이에요(기후는 참고). ${s} 트렌드 기사가 모이면 최신 기사 기반으로 자동으로 바뀌어요.` };
 }
 document.addEventListener("click", e => { if (e.target && e.target.id === "beauty-refresh") refreshBeautyTrends(); });
 async function refreshBeautyTrends() {
@@ -109,15 +109,17 @@ function beautyComment(s, data, now = Date.now()) {
     source: (data.intervalMinutes >= 1440 ? "매일 확인" : "매시간 확인") + " · 마지막 확인 " + checkedAt + " (한국시간) · " + (evidence.some(item => item.evidenceRole === "background") ? "시장 전망·기획 배경 포함" : "최근 90일 자료의 기획 해석") + (beautyFetchNote ? " · " + beautyFetchNote : ""), evidence };
 }
 /* ════════ 실시간 트렌드 박스 ════════
-   가장 최근(핫한) 뷰티 트렌드를 한 장씩 넘겨 보여 줘요 (글 길이에 맞춰 읽을 시간을 둬요). 기획 포인트는 이번 시즌 것으로 고정해요. */
+   역할을 나눠요 (MEJ 2026-12-03, 겹치는 내용 없이):
+   - 트렌드 박스: '지금 무슨 일이 있나'만. 가장 최근(핫한) 뷰티 트렌드 기사를 쉬운 말로 한 장씩 넘겨 보여 줘요 (글 길이에 맞춰 읽을 시간을 둬요).
+   - 기획 포인트(박스 아래): '그래서 뭘 하면 되나'. 이번 시즌 방향 + 기획 팁을 고정으로 보여 줘요.
+   - 계절 피부 키워드(그 아래): 키워드는 여기에서만 칩으로 보여 줘요 (트렌드 박스에는 # 칩을 두지 않아요). */
 /* 한 장을 보여 주는 시간: 글자가 길면 충분히 읽을 수 있게 늘려요.
    한국어를 편하게 읽는 속도(1초에 약 8글자)에 1.5초 여유를 더하고, 최소 4초·최대 15초로 둬요 */
 const READ_MIN_MS = 4000, READ_MAX_MS = 15000, READ_MS_PER_CHAR = 125, READ_EXTRA_MS = 1500;
 const readMs = sl => Math.min(READ_MAX_MS, Math.max(READ_MIN_MS, READ_EXTRA_MS + String((sl && (sl.easy || sl.line)) || "").length * READ_MS_PER_CHAR));
 let tickTimer = null, tickSlides = [], tickAt = 0, tickPaused = false;
 
-/* 출시할 계절에 맞는 트렌드만 골라요.
-   - 맨 앞: 그 계절 트렌드 방향. 그 계절 기사로 만든 인사이트가 있으면 그걸, 없으면 그 계절 기후 통계로 세운 가설이라고 밝혀요.
+/* 출시할 계절에 맞는 트렌드만 골라요. (시즌 방향·제안은 기획 포인트에서 보여 주니 여기엔 넣지 않아요)
    - 그 계절 기사(계절이 적힌 자료)를 먼저, 그다음 계절과 상관없는 최근 트렌드를 보여 줘요. 다른 계절 기사는 빼요.
    - 그 계절 기사가 없으면 그 계절 기후 통계(폭염 일수·습도 등)를 대신 보여 줘요. */
 const SEASON_ICON = { "봄": "🌸", "여름": "☀️", "가을": "🍂", "겨울": "❄️" };
@@ -127,15 +129,10 @@ function hotTrends(s) {
   const bySeason = items.filter(i => matchesSeason(i, s, extra(i)));
   const general = items.filter(i => Array.isArray(i.seasons) && !i.seasons.length);
   const byDate = (a, b) => String(b.publishedAt || "").localeCompare(String(a.publishedAt || ""));
-  const slide = (i, head) => ({ head, src: `${i.source || "뷰티 트렌드"}${i.kind ? " " + i.kind : ""}${i.publishedAt ? " · " + i.publishedAt : ""}`, easy: easyTrend(i), tags: (i.tags || []).slice(0, 3) });
+  const slide = (i, head) => ({ head, src: `${i.source || "뷰티 트렌드"}${i.kind ? " " + i.kind : ""}${i.publishedAt ? " · " + i.publishedAt : ""}`, easy: easyTrend(i) });
   const seasonSlides = bySeason.sort(byDate).slice(0, 5).map(i => slide(i, `🔥 요즘 ${s} 뷰티 트렌드`));
   const generalSlides = general.sort(byDate).slice(0, Math.max(0, 5 - seasonSlides.length)).map(i => slide(i, "🔥 요즘 뷰티 트렌드"));
-  const insight = beautyComment(s, BEAUTY_TRENDS);
-  const note = SEASON_TREND_NOTES[s];
-  const lead = insight
-    ? [{ head: `${SEASON_ICON[s] || "🔥"} ${s} 뷰티 트렌드 방향`, easy: insight.line.replace(/잡아보세요/g, "잡아 보세요"), from: `수집한 ${s} 트렌드 기사를 바탕으로 정리` }]
-    : note ? [{ head: `${SEASON_ICON[s] || "🔥"} ${s} 뷰티 트렌드 방향 (기후 기반 가설)`, easy: note.line, from: `${s} 트렌드 기사가 아직 없어 ${s} 기후 통계로 세운 가설이에요` }] : [];
-  return [...lead, ...seasonSlides, ...generalSlides].filter(x => x.easy);
+  return [...seasonSlides, ...generalSlides].filter(x => x.easy);
 }
 
 /* 기사 제목(연예인·행사 이름 등)은 처음 보는 사람이 이해하기 어려워서, 자료 내용을 쉬운 말로 풀어 보여 줘요 */
@@ -153,12 +150,10 @@ function showTrendSlide(i) {
   const lineEl = document.getElementById("trend-line"), sl = tickSlides[i];
   if (!sl || !lineEl) return;
   tickAt = i;
-  /* 긴 글도 한눈에: 문장마다 줄을 바꿔 왼쪽에 가지런히 놓고, 키워드는 칩으로 보여 줘요 */
+  /* 긴 글도 한눈에: 문장마다 줄을 바꿔 왼쪽에 가지런히 놓아요. 키워드 칩은 아래 '피부 키워드'에서만 보여 줘요 */
   const sentences = splitSentences(sl.easy || sl.line || "");
-  const tags = (sl.tags || []).filter(Boolean);
-  lineEl.innerHTML = `<span class="trend-kind">${esc(sl.easy ? sl.head : "이번 시즌 방향")}</span>`
-    + sentences.map(t => `<span class="trend-main">${esc(t)}</span>`).join("")
-    + (tags.length ? `<span class="trend-tags">${tags.map(t => `<em>#${esc(t)}</em>`).join("")}</span>` : "");
+  lineEl.innerHTML = `<span class="trend-kind">${esc(sl.easy ? sl.head : "요즘 뷰티 트렌드")}</span>`
+    + sentences.map(t => `<span class="trend-main">${esc(t)}</span>`).join("");
   /* 출처·가설 설명은 꼭 필요한 정보가 아니라서 [근거 보기]를 펼쳤을 때만 보여요 */
   const fromEl = document.getElementById("trend-slide-from");
   if (fromEl) fromEl.textContent = sl.easy ? (sl.from ? `지금 보는 트렌드: ${sl.from}` : `지금 보는 트렌드 출처: ${sl.src}`) : "";
@@ -191,7 +186,12 @@ function renderTrendComment() {
   const line = comment.line.replace(/올리브영의\s*|장업신문의\s*/g, "").replace(/올리브영은\s*/g, "관련 콘텐츠에서는 ").replace(/장업신문은\s*/g, "관련 기사에서는 ");
   const hot = hotTrends(season);
   startTrendTicker(hot.length ? hot : [{ line }]);
-  document.getElementById("trend-plan").innerHTML = `<span class="trend-plan-tag">기획 포인트</span>${esc(comment.tip)}`;
+  /* 기획 포인트 = '그래서 뭘 하면 되나' 한 가지만: 시즌 기사로 만든 제안이 있으면 그것, 없으면 시즌 기획 팁
+     (시즌 대표 흐름 문장은 기사가 없을 때 트렌드 박스에 나오니 여기서는 되풀이하지 않아요) */
+  const insight = beautyComment(season, BEAUTY_TRENDS);
+  const plan = String((insight ? insight.line : comment.tip) || "").replace(/잡아보세요/g, "잡아 보세요");
+  document.getElementById("trend-plan").innerHTML = `<span class="trend-plan-tag">기획 포인트</span>`
+    + `<span class="trend-plan-body">${splitSentences(plan).map(t => `<span class="trend-plan-line">${esc(t)}</span>`).join("")}</span>`;
   renderSeasonKeywords();
   document.getElementById("trend-source").textContent = comment.source;
   const evHtml = (comment.evidence || []).map(item => `<a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer" title="${esc(item.title)}">${esc(item.source)} · ${esc(item.publishedAt)} · ${esc(item.kind || "자료")} ↗</a>`).join("");
