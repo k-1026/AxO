@@ -111,7 +111,7 @@ function beautyComment(s, data, now = Date.now()) {
 /* ════════ 실시간 트렌드 박스 ════════
    역할을 나눠요 (MEJ 2026-12-03, 겹치는 내용 없이):
    - 트렌드 박스: '지금 무슨 일이 있나'만. 가장 최근(핫한) 뷰티 트렌드 기사를 쉬운 말로 한 장씩 넘겨 보여 줘요 (글 길이에 맞춰 읽을 시간을 둬요).
-   - 기획 포인트(박스 아래): '그래서 뭘 하면 되나'. 이번 시즌 방향 + 기획 팁을 고정으로 보여 줘요.
+   - 따로 두던 '기획 포인트' 줄은 뺐어요 (MEJ 2026-12-03).
    - 계절 피부 키워드(그 아래): 키워드는 여기에서만 칩으로 보여 줘요 (트렌드 박스에는 # 칩을 두지 않아요). */
 /* 한 장을 보여 주는 시간: 글자가 길면 충분히 읽을 수 있게 늘려요.
    한국어를 편하게 읽는 속도(1초에 약 8글자)에 1.5초 여유를 더하고, 최소 4초·최대 15초로 둬요 */
@@ -119,7 +119,7 @@ const READ_MIN_MS = 4000, READ_MAX_MS = 15000, READ_MS_PER_CHAR = 125, READ_EXTR
 const readMs = sl => Math.min(READ_MAX_MS, Math.max(READ_MIN_MS, READ_EXTRA_MS + String((sl && (sl.easy || sl.line)) || "").length * READ_MS_PER_CHAR));
 let tickTimer = null, tickSlides = [], tickAt = 0, tickPaused = false;
 
-/* 출시할 계절에 맞는 트렌드만 골라요. (시즌 방향·제안은 기획 포인트에서 보여 주니 여기엔 넣지 않아요)
+/* 출시할 계절에 맞는 트렌드만 골라요. (시즌 방향·제안 슬라이드는 넣지 않아요)
    - 그 계절 기사(계절이 적힌 자료)를 먼저, 그다음 계절과 상관없는 최근 트렌드를 보여 줘요. 다른 계절 기사는 빼요.
    - 그 계절 기사가 없으면 그 계절 기후 통계(폭염 일수·습도 등)를 대신 보여 줘요. */
 const SEASON_ICON = { "봄": "🌸", "여름": "☀️", "가을": "🍂", "겨울": "❄️" };
@@ -186,12 +186,6 @@ function renderTrendComment() {
   const line = comment.line.replace(/올리브영의\s*|장업신문의\s*/g, "").replace(/올리브영은\s*/g, "관련 콘텐츠에서는 ").replace(/장업신문은\s*/g, "관련 기사에서는 ");
   const hot = hotTrends(season);
   startTrendTicker(hot.length ? hot : [{ line }]);
-  /* 기획 포인트 = '그래서 뭘 하면 되나' 한 가지만: 시즌 기사로 만든 제안이 있으면 그것, 없으면 시즌 기획 팁
-     (시즌 대표 흐름 문장은 기사가 없을 때 트렌드 박스에 나오니 여기서는 되풀이하지 않아요) */
-  const insight = beautyComment(season, BEAUTY_TRENDS);
-  const plan = String((insight ? insight.line : comment.tip) || "").replace(/잡아보세요/g, "잡아 보세요");
-  document.getElementById("trend-plan").innerHTML = `<span class="trend-plan-tag">기획 포인트</span>`
-    + `<span class="trend-plan-body">${splitSentences(plan).map(t => `<span class="trend-plan-line">${esc(t)}</span>`).join("")}</span>`;
   renderSeasonKeywords();
   document.getElementById("trend-source").textContent = comment.source;
   const evHtml = (comment.evidence || []).map(item => `<a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer" title="${esc(item.title)}">${esc(item.source)} · ${esc(item.publishedAt)} · ${esc(item.kind || "자료")} ↗</a>`).join("");

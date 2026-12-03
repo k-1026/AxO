@@ -232,7 +232,6 @@ th { color: var(--muted); font-weight: 500; font-size: .76rem; }
 .trend-kind { display: block; margin-bottom: 2px; font-size: .72rem; font-weight: 700; letter-spacing: .02em; color: var(--accent); }
 .trend-plan { display: flex; align-items: baseline; gap: 8px; margin-top: 8px; padding: 9px 12px; border-left: 4px solid var(--accent); border-radius: 0 10px 10px 0; background: var(--accent-soft); color: var(--ink); font-size: .9rem; font-weight: 600; line-height: 1.5; }
 .trend-plan-tag { flex: 0 0 auto; padding: 2px 8px; border-radius: 999px; background: var(--accent); color: #fff; font-size: .7rem; font-weight: 700; }
-.trend-plan-body { display: flex; flex-direction: column; gap: 2px; } /* 기획 포인트: 문장마다 한 줄씩 */
 .trend-in { animation: trendIn .45s ease both; }
 @keyframes trendIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .trend-hot { color: var(--accent); font-weight: 700; }
@@ -354,8 +353,6 @@ dl.kw dt { color: var(--muted); font-weight: 700; } dl.kw dd { margin: 0; displa
 .ev-stat-c { font-size: .72rem; color: var(--accent); font-weight: 600; }
 
 /* 기획 포인트를 트렌드 박스 아래로: 박스 너비에 늘이지 않고 글 길이만큼만, 왼쪽 끝은 말풍선과 맞춰요 (아바타 38px + 간격 12px) */
-.trend-plan.trend-plan-out { grid-column: 1 / -1; justify-self: start; width: fit-content; max-width: calc(100% - 50px); margin: -8px 0 0 50px; } /* 위 칸과의 기본 간격(18px)을 줄여 박스에 가깝게 */
-@media (max-width: 600px) { .trend-plan.trend-plan-out { margin-left: 38px; max-width: calc(100% - 38px); } }
 /* 자료 상태 표시(예: 기후 자료 기반 가설)는 [근거 보기] 안에서만 */
 .trend-details .trend-status { display: inline-block; margin: 6px 0 2px; }
 
