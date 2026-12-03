@@ -14,6 +14,9 @@ const SHRINK = [".home-oval", "#title"];
 /* ③ 천천히 따라오는 제품 이미지 */
 const PARALLAX = ".my-product .visual";
 
+/* 화면 아래 30% 바깥에 닿기만 해도 미리 떠오르기 시작해요 (MEJ 12/3): 스크롤을 멈춰도 바로 아래 내용이 비어 있지 않게,
+   그리고 다른 화면에 갔다 돌아왔을 때도 화면 근처 내용은 곧바로 보이게 해요. 키가 큰 칸도 끝이 닿는 순간 시작해요(threshold 0). */
+const REVEAL_AHEAD = "0px 0px 30% 0px";
 const reduced = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 export function initMotion() {
@@ -27,14 +30,24 @@ export function initMotion() {
       io.unobserve(e.target);
       if (e.target.matches(".ev-chart")) countUp(e.target);
     }
-  }, { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
+  }, { rootMargin: REVEAL_AHEAD, threshold: 0 });
+  /* 점수표(차오르는 막대·올라가는 총점)는 미리 시작하면 안 보이는 곳에서 끝나 버려서, 화면 안에 들어왔을 때 시작해요 */
+  const chartIo = new IntersectionObserver(entries => {
+    for (const e of entries) {
+      if (!e.isIntersecting) continue;
+      e.target.classList.add("is-in");
+      chartIo.unobserve(e.target);
+      countUp(e.target);
+    }
+  }, { threshold: 0.2 });
 
   const arm = root => {
     root.querySelectorAll?.(`${REVEAL}, .ev-chart`).forEach(el => {
       if (el.dataset.rv) return;
       el.dataset.rv = "1";
       const sibs = [...el.parentElement.children].filter(x => x.matches(REVEAL));
-      el.style.setProperty("--i", Math.min(8, Math.max(0, sibs.indexOf(el))));
+      el.style.setProperty("--i", Math.min(4, Math.max(0, sibs.indexOf(el))));
+      if (el.matches(".ev-chart") && !el.matches(REVEAL)) { chartIo.observe(el); return; }
       el.classList.add("rv");
       io.observe(el);
     });

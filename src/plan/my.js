@@ -152,6 +152,9 @@ let vis = { on: false, story: false, latest: false, urls: [], queued: [], stoppe
 const QUEUED_NOTE = "대기 중이에요. 내일 오전 9시 이후 자동으로 이미지가 만들어져요.";
 function storySlot(i) {
   const url = vis.urls[i], can = vis.on && vis.latest;
+  const a = can && !url ? autoState(i) : null;
+  if (a === "busy") return spinner(`${STORY_KINDS[i]} 이미지를 만드는 중이에요 (30초~1분)…`);
+  if (a === "wait") return spinner("제품 샘플이 나오면 이어서 만들어요…");
   if (can && vis.queued.includes(i)) return url
     ? `<img src="${esc(url)}" alt="${esc(STORY_KINDS[i])} 이미지" loading="lazy"><p class="my-queued">${esc(QUEUED_NOTE)}</p>`
     : `<div class="my-empty"><p>${esc(QUEUED_NOTE)}</p></div>`;
@@ -160,7 +163,66 @@ function storySlot(i) {
   if (i > 0 && !vis.urls[0]) return `<div class="my-empty"><p>제품 샘플 이미지를 먼저 만들어 주세요.</p></div>`;
   /* 마지막 시도가 멈췄으면(쓸 수 없음·실패 등) 이유와 [다시 만들기] — [이미지 만들기]는 같은 시도라 다시 만들지 않아요 (HSJ 12/3) */
   if (vis.stopped[i]) return `<div class="my-empty"><p>${esc(vis.stopped[i])} [다시 만들기]를 누르면 새로 만들어요.</p><button class="btn-line" type="button" data-visual="${i}" data-regen="1">다시 만들기</button></div>`;
+  if (can && autoErr(i)) return `<div class="my-empty"><p>${esc(autoErr(i))}</p><button class="btn-line" type="button" data-visual="${i}">이미지 만들기</button></div>`;
   return `<div class="my-empty"><p>${esc(STORY_KINDS[i])} 이미지가 아직 없어요.</p><button class="btn-line" type="button" data-visual="${i}">이미지 만들기</button></div>`;
+}
+
+/* 이미지 자동 만들기 (MEJ 12/3, 시연 때 [이미지 만들기]를 여러 번 누르고 기다리지 않게):
+   기획안을 새로 만들었거나 수정을 적용해 이미지가 비었으면, 버튼 없이 이어서 만들어요.
+   제품 샘플(0) 먼저 → 패키징(1)·팝업(2)은 동시에. 패키징·팝업은 제품 샘플의 제품을 그대로 써서 샘플이 먼저예요.
+   대기열에 들어갔거나 멈춘 이미지는 건드리지 않고, 하루 예산·다시 만들기 횟수 규칙은 서버가 그대로 지켜요.
+   이미지가 하나씩 나오면 이미지 칸만 바꿔요 (화면 전체를 다시 그리지 않아서 읽던 위치가 그대로예요). */
+let shown = { plan: null, version: null };       // 지금 화면에 보이는 기획안·버전
+let auto = { plan: null, version: null, busy: new Set(), err: {} };
+let wantAuto = false;                            // 다음 render 에서 자동 만들기를 시작할지
+const spinner = text => `<div class="my-empty"><span class="my-spin" aria-hidden="true"></span><p>${esc(text)}</p></div>`;
+const autoMine = () => auto.plan === shown.plan && auto.version === shown.version;
+function autoState(i) {
+  if (!autoMine()) return null;
+  if (auto.busy.has(i)) return "busy";
+  return i > 0 && auto.busy.has(0) ? "wait" : null;
+}
+const autoErr = i => (autoMine() ? auto.err[i] : null);
+const imgState = (d, latest) => ({
+  on: !!d.visual_on, story: d.image_layout === "story" || !!d.visual_on, latest,
+  urls: d.image_layout === "story" ? (d.image_urls || []) : [],
+  queued: Array.isArray(d.image_queued) ? d.image_queued : [],
+  stopped: d.image_stopped && typeof d.image_stopped === "object" ? d.image_stopped : {}
+});
+const missingIn = (v, i) => v.on && v.story && !v.urls[i] && !v.queued.includes(i) && !v.stopped[i];
+/* 이미지 칸만 다시 그려요 */
+function paintSlots() {
+  root()?.querySelectorAll("[data-slot][data-idx]").forEach(el => { el.innerHTML = storySlot(Number(el.dataset.idx)); });
+}
+/* 이미지 상태만 다시 받아서, 같은 기획안·버전을 보고 있으면 이미지 칸을 바꿔요 */
+async function refreshImages(planId, versionNo) {
+  const d = await callApi("/api/plan-get", { plan_id: planId, version_no: versionNo });
+  const v = imgState(d, d.version.version_no === d.latest_version_no);
+  if (shown.plan === planId && shown.version === versionNo) { vis = { ...vis, ...v, latest: vis.latest }; paintSlots(); }
+  return v;
+}
+async function autoImages(planId, versionNo, start) {
+  if (auto.plan === planId && auto.version === versionNo && auto.busy.size) return; // 이미 만드는 중
+  auto = { plan: planId, version: versionNo, busy: new Set(), err: {} };
+  const make = async idxs => {
+    idxs.forEach(i => auto.busy.add(i));
+    paintSlots();
+    await Promise.all(idxs.map(i => callApi("/api/plan-visual", { plan_id: planId, version_no: versionNo, idx: i, regenerate: false })
+      .catch(e => { auto.err[i] = e instanceof AuthRequired ? "로그인이 만료됐어요. 다시 로그인한 뒤 [이미지 만들기]를 눌러 주세요." : (e.message || "이미지를 만들지 못했어요. [이미지 만들기]로 다시 시도해 주세요."); })
+      .finally(() => auto.busy.delete(i))));
+  };
+  try {
+    let v = start;
+    if (missingIn(v, 0)) { await make([0]); v = await refreshImages(planId, versionNo); }
+    if (!v.urls[0]) { paintSlots(); return; } // 제품 샘플이 없으면(실패·대기열) 패키징·팝업은 만들 수 없어요
+    const rest = [1, 2].filter(i => missingIn(v, i));
+    if (rest.length) { await make(rest); await refreshImages(planId, versionNo); }
+  } catch (e) {
+    console.warn("[images] 자동 만들기 중단:", e?.message || e);
+  } finally {
+    auto.busy.clear();
+    paintSlots();
+  }
 }
 async function makeVisual(btn, idx, regenerate) {
   if (regenerate && idx === 0 && (vis.urls[1] || vis.urls[2]) && !window.confirm("제품 샘플을 다시 만들면 지금 패키징·팝업 이미지는 숨겨지고, 새 제품 샘플로 다시 만들어야 해요. 다시 만들까요?")) return;
@@ -194,7 +256,7 @@ function designSection(designs, urls) {
   return DESIGN_KINDS.map((k, i) => {
     const d = designs[i] || {};
     return `<section class="my-sec"><h3>${esc(vis.story ? STORY_KINDS[i + 1] : k)}</h3><figure class="my-design">
-      <div class="my-img${vis.story ? " my-story" : ""}" data-slot>${vis.story ? storySlot(i + 1) : slotHtml(i, urls[i])}</div>
+      <div class="my-img${vis.story ? " my-story" : ""}" data-slot${vis.story ? ` data-idx="${i + 1}"` : ""}>${vis.story ? storySlot(i + 1) : slotHtml(i, urls[i])}</div>
       <figcaption>${d.title && d.title !== k ? `<b>${esc(d.title)}</b>` : ""}<p>${esc(d.description ?? "")}</p></figcaption>
     </figure></section>`;
   }).join("");
@@ -214,7 +276,8 @@ function render(d) {
   mode = modeOf(c);
   /* 스토리 이미지 형식: 저장된 스토리 이미지가 있거나, 이미지 만들기가 켜져 있으면 (그때는 예전 형식 이미지는 보이지 않아요) */
   const story = d.image_layout === "story" || !!d.visual_on;
-  vis = { on: !!d.visual_on, story, latest: isLatest, urls: d.image_layout === "story" ? (d.image_urls || []) : [], queued: Array.isArray(d.image_queued) ? d.image_queued : [], stopped: d.image_stopped && typeof d.image_stopped === "object" ? d.image_stopped : {} };
+  vis = imgState(d, isLatest);
+  shown = { plan: d.plan.id, version: d.version.version_no };
   const rows = (p.products || []).map(x => `<tr><td>${esc(x.name)}</td><td>${x.ml ? esc(qty(x.type, x.ml)) : "-"}</td><td>${money(x.price)}</td><td>${perUnit(x.type, x.price, x.ml)}</td><td>${esc(x.role ?? "")}</td><td>${esc(x.status ?? "")}</td></tr>`).join("");
   root().innerHTML = `<div class="my-layout"><div class="my-main">
     <button class="btn-line my-back" type="button" data-my-list>← 목록</button>
@@ -242,7 +305,7 @@ function render(d) {
     ${researchSection(c.research)}
     <section class="my-sec"><h3>제품 구성 예시</h3><div class="my-table"><table><thead><tr><th>이름</th><th>용량</th><th>정가</th><th>단위당 가격</th><th>역할</th><th>구분</th></tr></thead><tbody>${rows}</tbody></table></div></section>
     <section class="my-sec"><h3>주의사항</h3>${cautionsHtml(p.cautions, d.plan.herb, (p.products || []).map(x => x.type))}</section>
-    ${story ? `<section class="my-sec"><h3>제품 이미지</h3><div class="my-product"><div class="my-img my-story" data-slot>${storySlot(0)}</div></div></section>`
+    ${story ? `<section class="my-sec"><h3>제품 이미지</h3><div class="my-product"><div class="my-img my-story" data-slot data-idx="0">${storySlot(0)}</div></div></section>`
       : (v => v ? `<section class="my-sec"><h3>제품 이미지</h3><div class="my-product">${v}</div></section>` : "")(productVisual(d.plan.season, d.plan.herb, d.plan.purpose, p.products))}
     ${mode === "design" ? designSection(c.designs, d.image_urls || []) : scenarioSection(scenarios, d.image_urls || [])}
     </div><aside class="my-side" aria-label="기획안 수정"></aside></div>`;
@@ -257,6 +320,10 @@ function render(d) {
   root().dataset.latest = isLatest ? "1" : "0";
   root().dataset.pdfName = pdfFileName({ season: d.plan.season, herb: d.plan.herb, purpose: d.plan.purpose, conceptName: p.concept_name, versionNo: d.version.version_no });
   attachChat(d.plan.id, isLatest);
+  if (wantAuto) {
+    wantAuto = false;
+    if (isLatest && [0, 1, 2].some(i => missingIn(vis, i))) autoImages(d.plan.id, d.version.version_no, { ...vis });
+  }
 }
 
 /* 저장 메뉴: [저장]을 누르면 PDF·HTML 중에서 골라요. 바깥을 누르거나 Esc 를 누르면 닫혀요. */
@@ -327,14 +394,16 @@ function attachChat(planId, isLatest) {
   }) };
 }
 
-/* 수정을 적용하면 새 버전을 열어요 (이미지는 만들지 않아요). */
+/* 수정을 적용하면 새 버전을 열어요. 수정 때문에 이미지가 비었으면 이어서 자동으로 만들어요 (MEJ 12/3). */
 async function afterEdit(planId, versionNo) {
-  await openPlan(planId, versionNo);
+  await openPlan(planId, versionNo, undefined, { autoImages: true });
 }
 
-export function openPlan(planId, versionNo, notes) {
+/** @param {{ autoImages?: boolean }} [opts] autoImages: 비어 있는 이미지를 버튼 없이 이어서 만들어요 (새 기획안·수정 적용 뒤) */
+export function openPlan(planId, versionNo, notes, opts) {
   const my = ++seq;
   notice = notes ?? [];
+  wantAuto = !!opts?.autoImages;
   return guard(async () => {
     loading("불러오는 중이에요…");
     const d = await callApi("/api/plan-get", versionNo ? { plan_id: planId, version_no: versionNo } : { plan_id: planId });

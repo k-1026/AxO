@@ -356,8 +356,8 @@ dl.kw dt { color: var(--muted); font-weight: 700; } dl.kw dd { margin: 0; displa
 .trend-details .trend-status { display: inline-block; margin: 6px 0 2px; }
 
 /* ════════ 스크롤 움직임 · 애플식 정리 (MEJ 2026-12-02, docs/design/HerbHub-디자인-움직임-가이드.md) ════════ */
-/* ① 떠오르며 나타나기: 투명 + 30px 아래 → 제자리, 0.6초, 같은 줄은 0.08초씩 차례로 */
-.motion .rv { opacity: 0; transform: translateY(30px); transition: opacity .6s cubic-bezier(0, 0, .5, 1), transform .6s cubic-bezier(0, 0, .5, 1); transition-delay: calc(var(--i, 0) * 80ms); }
+/* ① 떠오르며 나타나기: 투명 + 20px 아래 → 제자리, 0.4초, 같은 줄은 0.05초씩 차례로 (MEJ 12/3: 더 빨리 보이게 0.6초·30px·0.08초에서 줄임) */
+.motion .rv { opacity: 0; transform: translateY(20px); transition: opacity .4s cubic-bezier(0, 0, .5, 1), transform .4s cubic-bezier(0, 0, .5, 1); transition-delay: calc(var(--i, 0) * 50ms); }
 .motion .rv.is-in { opacity: 1; transform: none; }
 /* ② 작아지는 제목: 왼쪽 위(출시 기획실) · 가운데 위(첫 화면)를 기준으로 줄어요 */
 #title { transform-origin: left top; will-change: transform, opacity; }
