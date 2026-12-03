@@ -41,6 +41,12 @@ export async function runPlanPipeline({ data, season, herb, purpose, products, g
   const l = cand.l;
   step("후보 생성", true, `${l.name} 후보를 골랐어요.`);
 
+  /* 수요(네이버 데이터랩)는 리서치 결과가 필요 없어서 리서치와 동시에 시작해요 (HSJ 12/3: 기다리는 시간 줄이기).
+     결과는 리서치가 끝난 뒤 받아서, 단계 기록 순서는 그대로예요. 실패는 아래에서 그대로 처리해요. */
+  const demandTask = demand
+    ? Promise.resolve().then(() => demand({ herb, purpose, season, now: t })).then(value => ({ value }), error => ({ error }))
+    : null;
+
   /* 리서치 에이전트: 고른 원료를 실제 웹에서 찾아요 (공신력 있는 출처만). 실패해도 기획안은 계속 만들어요 */
   let research = null;
   try {
@@ -61,7 +67,9 @@ export async function runPlanPipeline({ data, season, herb, purpose, products, g
     step("수요", false, demandNote);
   } else {
     try {
-      demandData = await demand({ herb, purpose, season, now: t });
+      const r = await demandTask;
+      if (r.error) throw r.error;
+      demandData = r.value;
       step("수요", true, `네이버 데이터랩: 원료 관심도 ${demandData.interest.score}점${demandData.season ? ` · 계절 관심도 ${demandData.season.score}점` : ""}`);
     } catch (e) {
       const why = String(e?.message || e || "").slice(0, 120);

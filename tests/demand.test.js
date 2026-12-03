@@ -68,6 +68,17 @@ describe("기획안에 연결", () => {
     expect(bad.content.plan.concept_name).toBe("산약 라인");
     expect(bad.log.some(s => s.agent === "수요" && !s.ok && /401/.test(s.note))).toBe(true);
   });
+  it("수요 조회는 리서치를 기다리지 않고 동시에 시작해요 (HSJ 12/3), 단계 기록 순서는 그대로", async () => {
+    const order = [];
+    let finishSearch;
+    const search = () => { order.push("search:start"); return new Promise(r => { finishSearch = () => { order.push("search:end"); r({ text: "", sources: [] }); }; }); };
+    const demand = async () => { order.push("demand:start"); setTimeout(() => finishSearch(), 0); return { interest: { score: 3, why: "관심도" }, season: null, confirmed: true, checkedAt: "2026-12-03" }; };
+    const r = await runPlanPipeline({ data: fallback, season: "겨울", herb: "산약", purpose: "보습", generate, search, demand, now: Date.now() });
+    expect(order.indexOf("demand:start")).toBeLessThan(order.indexOf("search:end"));
+    const agents = r.log.map(s => s.agent);
+    expect(agents.indexOf("리서치")).toBeLessThan(agents.indexOf("수요"));
+    expect(r.content.demand.interest.score).toBe(3);
+  });
   it("수요가 확인되면 점수 칸이 채워지고 상위권 차지 4점 제한이 풀려요", () => {
     const l = buildCandidates(fallback, "겨울").find(x => x.herb === "당귀" && x.purpose === "영양");
     const sc = scoreLine(l, { season: "겨울", seasons: fallback.SEASONS, demand: { 당귀: { dist: 4, distWhy: "관심도", review: 5, reviewWhy: "계절", confirmed: true } } });
