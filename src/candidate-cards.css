@@ -154,3 +154,17 @@
     transform: translateY(calc(-1 * var(--candidate-photo-shift))) scale(var(--candidate-photo-scale));
   }
 }
+
+/* 약재 아이콘 (MEJ 2026-12-03): 크림 카드 위에 약재 더미가 천천히 떠 있어요 (접시·구슬 없음) */
+.candidate-card__icon { position: relative; width: min(82%, 300px); aspect-ratio: 240 / 200; animation: herb-float 6s ease-in-out infinite; }
+.candidate-card__icon .herb-icon { width: 100%; height: 100%; display: block; overflow: visible; }
+.candidate-card__icon::after { content: ""; position: absolute; left: 22%; right: 22%; bottom: -6%; height: 9%; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(70, 40, 25, .18), transparent); animation: herb-shadow 6s ease-in-out infinite; }
+.candidate-card:nth-child(3n+2) .candidate-card__icon, .candidate-card:nth-child(3n+2) .candidate-card__icon::after { animation-delay: -2s; }
+.candidate-card:nth-child(3n) .candidate-card__icon, .candidate-card:nth-child(3n) .candidate-card__icon::after { animation-delay: -4s; }
+.candidate-card:has(.candidate-card__icon) .candidate-card__media {
+  background: linear-gradient(170deg, #FFFDFA 0%, color-mix(in srgb, var(--candidate-tone) 9%, #F6F0E7) 100%); overflow: visible; }
+@keyframes herb-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -8px; } }
+@keyframes herb-shadow { 0%, 100% { transform: scaleX(1); opacity: 1; } 50% { transform: scaleX(.85); opacity: .6; } }
+@media (prefers-reduced-motion: reduce) { .candidate-card__icon, .candidate-card__icon::after { animation: none; } }
+@media print { .candidate-card__icon, .candidate-card__icon::after { animation: none; } }

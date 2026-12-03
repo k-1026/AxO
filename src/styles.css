@@ -410,19 +410,19 @@ html, body { font-size: 16px; -webkit-font-smoothing: antialiased; }
 .ev-why-list { background: #fff; border-color: transparent; }
 .btn-line { border-color: var(--line); background: #fff; }
 
-/* 출시기획실 계절 버튼 뒤 옅은 모델 사진 (왼쪽 샘플 병 · 오른쪽 여자) */
+/* 출시기획실 배너 (MEJ 2026-12-03): 왼쪽 샘플 병 · 오른쪽 캐릭터 그림(캐릭터배경A)을 또렷하게, 가운데 계절 버튼 뒤만 살짝 밝혀요 */
 #view-launch > .hero {
   min-height: 420px; display: flex; align-items: center; justify-content: center;
   background:
-    linear-gradient(90deg, rgba(253,248,240,.80) 0%, rgba(253,248,240,.72) 50%, rgba(253,248,240,.55) 100%),
-    url("/IMAGE/LOGO/launch-hero-bg.jpg") center 30% / cover no-repeat;
+    radial-gradient(ellipse 34% 60% at 50% 50%, rgba(253,248,240,.72) 0%, rgba(253,248,240,0) 100%),
+    url("/IMAGE/LOGO/launch-hero-bg.jpg") center 35% / cover no-repeat;
 }
 #view-launch > .hero > .in { width: 100%; }
 @media (max-width: 720px) {
   #view-launch > .hero {
     min-height: 260px;
     background:
-      linear-gradient(90deg, rgba(253,248,240,.86) 0%, rgba(253,248,240,.80) 55%, rgba(253,248,240,.55) 100%),
+      linear-gradient(90deg, rgba(253,248,240,.7) 0%, rgba(253,248,240,.45) 60%, rgba(253,248,240,.2) 100%),
       url("/IMAGE/LOGO/launch-hero-bg.jpg") 100% 20% / cover no-repeat;
   }
 }

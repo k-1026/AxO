@@ -3,11 +3,13 @@ import { HERB_COLORS } from "./config/herb-colors.js";
 import { qty } from "./config/rules.js";
 import { lineKey } from "./core/candidates.js";
 import { esc, won } from "./utils/text.js";
+import { herbIconSvg } from "./herb-icon.js";
 
 export function candidateCardsHtml(results, config = CANDIDATE_CARDS) {
   const credits = new Map();
   const cards = results.map(({ l: line }, index) => {
-    const photo = config.photos[line.herb];
+    /* 실사 사진 대신 둥둥 떠 있는 약재 아이콘 (MEJ 2026-12-03) */
+    const photo = config.useIcons ? null : config.photos[line.herb];
     const color = HERB_COLORS[line.herb]?.[0] || "#B59C82";
     const prices = line.lineup.map(([type, label, amount, price]) =>
       `${esc(label)} ${qty(type, amount)} ${won(price)}`
@@ -18,7 +20,7 @@ export function candidateCardsHtml(results, config = CANDIDATE_CARDS) {
     return `<button class="card candidate-card" type="button" data-k="${esc(lineKey(line))}"
         style="--candidate-enter-delay:${index * config.motion.staggerMs}ms;--candidate-tone:${esc(color)}">
       <div class="candidate-card__media" aria-hidden="true">
-        <span class="candidate-card__fallback">${esc(line.herb)}</span>
+        ${config.useIcons ? `<span class="candidate-card__icon">${herbIconSvg(line.herb)}</span>` : `<span class="candidate-card__fallback">${esc(line.herb)}</span>`}
         ${photo ? `<img src="${esc(photo.src)}" alt="" loading="lazy" decoding="async" style="object-position:${esc(photo.position || "center")}">
         <span class="candidate-card__caption">${esc(photo.caption)}</span>` : ""}
         <span class="candidate-card__action">${esc(config.detailLabel)} <span>→</span></span>

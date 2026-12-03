@@ -1,6 +1,8 @@
 const photoBase = "/IMAGE/CANDIDATES";
 
 export const CANDIDATE_CARDS = {
+  /* true: 후보 카드에 실사 사진 대신 약재 아이콘(둥둥 떠 있는 약재 더미)을 보여 줘요 */
+  useIcons: true,
   detailLabel: "자세히 보기",
   photoCreditsLabel: "원료 사진 출처",
   desktopMediaHeight: "clamp(190px, 19vw, 260px)",
