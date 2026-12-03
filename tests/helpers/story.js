@@ -22,6 +22,16 @@ export function sampleImage(rects = SAMPLE_RECTS) {
 }
 export const samplePng = rects => encodePng(sampleImage(rects));
 
+/* 가짜 제품 1개 원본 (제품당 1장, HSJ 12/3 §35): 512×1024 흰 배경에 색 직사각형. rects 로 개수를 바꿔 '쓸 수 없는 이미지'를 흉내 내요 */
+export const PRODUCT_RECTS = [[180, 300, 330, 900, [120, 170, 130]]];
+export function productImage(rects = PRODUCT_RECTS) {
+  const img = solid(512, 1024, [255, 255, 255]);
+  for (const [x0, y0, x1, y1, c] of rects) fillRect(img, x0, y0, x1, y1, c);
+  return img;
+}
+export const productPng = rects => encodePng(productImage(rects));
+export const TWO_IN_ONE = [[60, 300, 200, 900, [120, 170, 130]], [300, 300, 450, 900, [90, 140, 120]]];
+
 /* 가짜 배경: 자리 안내 그림을 그대로 크게 (밝은 윗면 / 어두운 앞면 모서리가 정확히 안내 위치에 있어요) */
 export function guideBackground(kind, mode) {
   const spec = specFor(kind, mode);

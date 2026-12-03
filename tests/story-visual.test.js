@@ -4,7 +4,7 @@ import { describe, it, expect, vi, beforeAll, afterAll } from "vitest";
 import * as fallback from "../src/data/fallback.js";
 import { lineDesign } from "../src/core/palette.js";
 import { realHeight } from "../src/config/rules.js";
-import { samplePrompt, packagingPrompt, popupPrompt } from "../server/visuals/story-prompt.js";
+import { productPrompt, PRODUCT_SHAPE, packagingPrompt, popupPrompt } from "../server/visuals/story-prompt.js";
 import { cutoutProducts, CutoutError } from "../server/visuals/cutout.js";
 import { normalizeCrops, specFor, pickPackagingMode, findSurface, compositeProducts, spotSpecs, shelfSpecs, CLEAR, groundLineBelow, GROUND, placementZone } from "../server/visuals/composite.js";
 import { drawGuide, guideOf } from "../server/visuals/layout-guide.js";
@@ -13,7 +13,7 @@ import { decodePng, decodeImage, encodePng } from "../server/visuals/png.js";
 import { CloudflareImageError } from "../server/llm/cloudflare.js";
 import planVisual from "../server/routes/plan-visual.js";
 import planGet from "../server/routes/plan-get.js";
-import { sampleImage, samplePng, SAMPLE_RECTS, guideBackground, memoryStoryStore, solid } from "./helpers/story.js";
+import { sampleImage, samplePng, SAMPLE_RECTS, productPng, TWO_IN_ONE, guideBackground, memoryStoryStore, solid } from "./helpers/story.js";
 import { processQueue } from "../server/visuals/image-queue.js";
 import { OVER_BUDGET_QUEUED } from "../server/visuals/story-agent.js";
 import { readFileSync } from "node:fs";
@@ -34,9 +34,9 @@ let realFetch;
 beforeAll(() => { realFetch = globalThis.fetch; globalThis.fetch = vi.fn(async () => { throw new Error("테스트에서 실제 네트워크 금지"); }); });
 afterAll(() => { globalThis.fetch = realFetch; });
 
-/* 가짜 Cloudflare: 1024 → 제품 샘플, 1920×1440 → 패키징 안내 그림 배경, 1440×1920 → 팝업 안내 그림 배경 */
-const fakeGenerate = (sample = samplePng()) => vi.fn(async ({ width, height }) => {
-  if (width === 1024) return { bytes: sample };
+/* 가짜 Cloudflare: 512×1024 → 제품 1개 원본, 1920×1440 → 패키징 안내 그림 배경, 1440×1920 → 팝업 안내 그림 배경 */
+const fakeGenerate = (product = productPng()) => vi.fn(async ({ width, height }) => {
+  if (width === 512) return { bytes: product };
   if (width === 1920) return { bytes: guideBackground("packaging", pickPackagingMode("p1:0")) };
   return { bytes: guideBackground("popup") };
 });
@@ -49,12 +49,13 @@ function setup({ env = ENV, generate = fakeGenerate(), budget, content = CONTENT
 const status = async p => { try { await p; return null; } catch (e) { return e.status; } };
 
 describe("지시문: 기획안 내용만 · 원료색 · 글자 없음", () => {
-  it("제품 샘플: 콘셉트·타깃·제품 목록과 원료색만, 핵심 문구·계절 없음, 흰 배경, 흰색·투명 용기 금지, 라벨 없음", () => {
-    const t = samplePrompt({ plan: CONTENT.plan, colors: COLORS });
+  it("제품 샘플(제품 1개): 콘셉트·타깃·그 제품과 원료색만, 핵심 문구·계절 없음, 흰 배경, 흰색·투명 용기 금지, 라벨 없음", () => {
+    const t = productPrompt({ plan: CONTENT.plan, product: CONTENT.plan.products[1], colors: COLORS });
     expect(t).toContain(CONTENT.plan.concept_name);
     expect(t).toContain(CONTENT.plan.target);
-    expect(t).toContain("exactly 3 products");
-    expect(t).toContain(`real height about ${realHeight("cream", 50).toFixed(1)} cm`);
+    expect(t).toContain("ONE single skincare product: " + PRODUCT_SHAPE.cream);
+    expect(t).toContain('"product":{"type":"cream","ml":50}');
+    expect(t).not.toContain("toner");
     for (const k of ["cap", "main", "liquid"]) expect(t).toContain(COLORS[k]);
     expect(t).not.toContain(CONTENT.plan.key_claims[0]);
     expect(t).not.toMatch(/"season"|"key_claims"/);
@@ -62,6 +63,10 @@ describe("지시문: 기획안 내용만 · 원료색 · 글자 없음", () => {
     expect(t).toMatch(/must not be pure white and must not be fully clear glass/);
     expect(t).toMatch(/no label/);
     expect(t).not.toMatch(/hanji/i);
+  });
+  it("제품 샘플 모양 문장: 9종 모두 있고, 무엇이 없는지도 적어요 (HSJ 12/3 §35.2)", () => {
+    expect(Object.keys(PRODUCT_SHAPE).sort()).toEqual(["cleanser", "cream", "eye", "lotion", "mask", "mist", "pad", "serum", "toner"]);
+    for (const v of Object.values(PRODUCT_SHAPE)) expect(v).toMatch(/ — no /);
   });
   it("패키징·팝업: 제품을 그리지 않고, 간판·책·가격표 등 글자 요소를 빼고, 기획안 디자인 설명을 데이터로", () => {
     const pk = packagingPrompt({ spec: specFor("packaging", "inside"), plan: CONTENT.plan, colors: COLORS, design: CONTENT.designs[0] });
@@ -286,14 +291,19 @@ describe("/api/plan-visual 전체 흐름", { timeout: 60000 }, () => {
     expect(t.store.jobs).toHaveLength(0);
   });
 
-  it("샘플 → 패키징 → 팝업: 크기 그대로, 샘플 1회·배경 각 1회, 제품 픽셀은 샘플에서 오려 낸 그대로, 다른 모델로 바꾸지 않음", async () => {
+  it("샘플(제품당 1장) → 패키징 → 팝업: 크기 그대로, 샘플 제품 수만큼·배경 각 1회, 다른 모델로 바꾸지 않음", async () => {
     const t = setup();
     const r0 = await t.call({ idx: 0 });
-    let req = t.deps.generateImage.mock.calls[0][0];
-    expect([req.width, req.height, req.images.length]).toEqual([1024, 1024, 0]);
+    const sampleReqs = t.deps.generateImage.mock.calls.slice(0, 3).map(c => c[0]);
+    for (const q of sampleReqs) expect([q.width, q.height, q.images.length]).toEqual([512, 1024, 0]);
+    expect(new Set(sampleReqs.map(q => q.seed)).size).toBe(1); // 같은 시도 제품끼리 같은 seed
+    expect(Number.isInteger(sampleReqs[0].seed)).toBe(true);
+    sampleReqs.forEach((q, i) => expect(q.prompt).toContain(PRODUCT_SHAPE[CONTENT.plan.products[i].type]));
     expect(r0.url).toMatch(/1-0-story-[0-9a-f]{8}-a0\.png$/);
     const sample = t.store.jobs.find(j => j.idx === 0);
     expect(sample.state).toBe("done");
+    expect(sample.estimated_neurons).toBeCloseTo(52.1 * 3, 2);
+    expect(sample.checks.raw).toEqual([1, 2, 3].map(n => `u1/p1/jobs/${sample.id}-raw-${n}.png`));
     expect(sample.checks.cutouts.map(c => c.type)).toEqual(["toner", "cream", "mist"]);
     const scene = decodePng(t.store.files.get(sample.output_path));
     expect([scene.width, scene.height]).toEqual([1024, 1024]);
@@ -301,7 +311,7 @@ describe("/api/plan-visual 전체 흐름", { timeout: 60000 }, () => {
     expect([...scene.data.slice(0, 3)]).toEqual(bg); // 콘셉트 색 배경
 
     const r1 = await t.call({ idx: 1 });
-    req = t.deps.generateImage.mock.calls[1][0];
+    let req = t.deps.generateImage.mock.calls[3][0];
     expect([req.width, req.height, req.images.length]).toEqual([1920, 1440, 1]); // 제품 샘플 참고 사진 1장 (HSJ 12/3 방법 A)
     expect(req.images[0].name).toBe("product-sample.png");
     expect(req.prompt).not.toContain("solid pure white");
@@ -312,20 +322,20 @@ describe("/api/plan-visual 전체 흐름", { timeout: 60000 }, () => {
     expect(decodeImage(t.store.files.get(pack.output_path)).width).toBe(1920);
 
     const r2 = await t.call({ idx: 2 });
-    req = t.deps.generateImage.mock.calls[2][0];
+    req = t.deps.generateImage.mock.calls[4][0];
     expect([req.width, req.height]).toEqual([1440, 1920]);
     const pop = t.store.jobs.find(j => j.idx === 2);
     expect(pop.state).toBe("done");
     // 14차 (HSJ 12/2): 팝업은 제품을 합성하지 않고 받은 배경 그대로
     expect(pop.checks.products_composited).toBe(false);
     expect([r1.url, r2.url].every(u => u.includes(`-story-${pack.checks.sample}-`))).toBe(true);
-    expect(t.deps.generateImage).toHaveBeenCalledTimes(3);
+    expect(t.deps.generateImage).toHaveBeenCalledTimes(5);
     expect(t.deps.editImage).not.toHaveBeenCalled();
     expect(r2.usage.estimated_neurons).toBeGreaterThan(0);
 
     // 이미 있으면 다시 만들지 않아요
     await t.call({ idx: 1 });
-    expect(t.deps.generateImage).toHaveBeenCalledTimes(3);
+    expect(t.deps.generateImage).toHaveBeenCalledTimes(5);
 
     // 화면: 스토리 형식, 3장
     const g = await planGet({ plan_id: "p1" }, { token: "t", env: ENV, deps: t.deps });
@@ -335,6 +345,7 @@ describe("/api/plan-visual 전체 흐름", { timeout: 60000 }, () => {
 
     // 제품 샘플을 다시 만들면 예전 패키징·팝업은 숨겨져요
     await t.call({ idx: 0, regenerate: true });
+    expect(t.deps.generateImage.mock.calls[5][0].seed).not.toBe(sampleReqs[0].seed); // 시도가 바뀌면 seed 도 바뀜
     const g2 = await planGet({ plan_id: "p1" }, { token: "t", env: ENV, deps: t.deps });
     // 같은 가짜 샘플이라 오려 낸 제품 해시가 같아 표시도 같아요 → 그대로 보여요. 다른 샘플이면 숨겨지는 건 storyImages 테스트에서 확인.
     expect(g2.image_urls[0]).toMatch(/-a1\.png$/);
@@ -342,7 +353,7 @@ describe("/api/plan-visual 전체 흐름", { timeout: 60000 }, () => {
 
   it("팝업은 제품을 합성하지 않고 받은 배경을 그대로 제공 (14차, HSJ 12/2)", async () => {
     const plain = encodePng({ width: 1440, height: 1920, data: new Uint8ClampedArray(1440 * 1920 * 4).fill(230) });
-    const gen = vi.fn(async ({ width }) => width === 1024 ? { bytes: samplePng() } : width === 1920 ? { bytes: guideBackground("packaging", pickPackagingMode("p1:0")) } : { bytes: plain });
+    const gen = vi.fn(async ({ width }) => width === 512 ? { bytes: productPng() } : width === 1920 ? { bytes: guideBackground("packaging", pickPackagingMode("p1:0")) } : { bytes: plain });
     const t = setup({ generate: gen });
     await t.call({ idx: 0 }); await t.call({ idx: 1 });
     const r2 = await t.call({ idx: 2 });
@@ -353,17 +364,17 @@ describe("/api/plan-visual 전체 흐름", { timeout: 60000 }, () => {
     const out = decodeImage(t.store.files.get(pop.output_path));
     expect([out.width, out.height]).toEqual([1440, 1920]);
     expect(out.data.every(v => v === 230)).toBe(true); // 받은 배경 그대로, 제품 픽셀 없음
-    expect(gen).toHaveBeenCalledTimes(3);
+    expect(gen).toHaveBeenCalledTimes(5);
   });
 
-  it("제품 수가 맞지 않는 샘플은 '쓸 수 없는 이미지' (422), 자동 재시도 없음 → 다시 만들기는 새 시도", async () => {
-    const gen = fakeGenerate(samplePng(SAMPLE_RECTS.slice(0, 2)));
+  it("제품 1개 원본에 제품이 2개면 '쓸 수 없는 이미지' (422), 자동 재시도 없음 → 다시 만들기는 새 시도", async () => {
+    const gen = fakeGenerate(productPng(TWO_IN_ONE));
     const t = setup({ generate: gen });
     expect(await status(t.call({ idx: 0 }))).toBe(422);
-    expect(gen).toHaveBeenCalledTimes(1);
+    expect(gen).toHaveBeenCalledTimes(3);
     expect(t.store.jobs[0].state).toBe("unusable");
     expect(await status(t.call({ idx: 0 }))).toBe(409); // 그냥 다시 누르면 멈춤
-    expect(gen).toHaveBeenCalledTimes(1);
+    expect(gen).toHaveBeenCalledTimes(3);
     expect(await status(t.call({ idx: 0, regenerate: true }))).toBe(422);
     expect(t.store.jobs.map(j => j.attempt)).toEqual([0, 1]);
   });
@@ -375,11 +386,41 @@ describe("/api/plan-visual 전체 흐름", { timeout: 60000 }, () => {
     const t2 = setup({ generate: vi.fn(async () => { throw new CloudflareImageError("느림", "timeout", { sent: true }); }) });
     expect(await status(t2.call({ idx: 0 }))).toBe(504);
     expect(t2.store.jobs[0].state).toBe("uncertain");
-    expect(t2.deps.generateImage).toHaveBeenCalledTimes(1);
+    expect(t2.deps.generateImage).toHaveBeenCalledTimes(3); // 제품 3개 동시 요청, 다시 부르지 않음
+  });
+
+  it("제품 하나만 실패해도 그 시도 전체가 실패 · 결과 불확실이 섞이면 '결과 불확실'", async () => {
+    let n = 0;
+    const t = setup({ generate: vi.fn(async ({ width }) => { if (width === 512 && n++ === 1) throw new CloudflareImageError("한도", "quota", { status: 429, sent: true }); return { bytes: productPng() }; }) });
+    expect(await status(t.call({ idx: 0 }))).toBe(429);
+    expect(t.store.jobs[0]).toMatchObject({ state: "failed", error_code: "quota" });
+    expect(t.store.images).toHaveLength(0);
+    let m = 0;
+    const t2 = setup({ generate: vi.fn(async () => { const k = m++; if (k === 0) throw new CloudflareImageError("한도", "quota", { status: 429 }); if (k === 2) throw new CloudflareImageError("느림", "timeout", { sent: true }); return { bytes: productPng() }; }) });
+    expect(await status(t2.call({ idx: 0 }))).toBe(504);
+    expect(t2.store.jobs[0]).toMatchObject({ state: "uncertain", error_code: "timeout" });
+  });
+
+  it("오려 내기·모으기만 다시 할 때는 저장한 제품별 원본을 다시 읽어요 (Cloudflare 다시 부르지 않음)", async () => {
+    const t = setup();
+    const real = t.store.saveStoryImage.bind(t.store);
+    t.store.saveStoryImage = async () => { throw new Error("저장 실패"); };
+    await status(t.call({ idx: 0 }));
+    const j = t.store.jobs[0];
+    expect(j.state).toBe("background_saved");
+    expect(j.checks.raw).toHaveLength(3);
+    t.store.saveStoryImage = real;
+    j.state = "composite_failed"; // 합성만 실패한 작업 → 다음 요청은 저장한 원본으로 다시 처리
+    const r = await t.call({ idx: 0 });
+    expect(r.reused).toBe(true);
+    expect(t.deps.generateImage).toHaveBeenCalledTimes(3);
+    expect(t.store.jobs[0]).toMatchObject({ state: "done" });
+    expect(t.store.jobs[0].checks.raw).toHaveLength(3);
+    expect(t.store.jobs[0].checks.cutouts).toHaveLength(3);
   });
 
   it("크기가 다른 이미지는 키우지 않고 실패", async () => {
-    const t = setup({ generate: vi.fn(async () => ({ bytes: samplePng() })) }); // 패키징에 1024 이미지
+    const t = setup({ generate: vi.fn(async () => ({ bytes: productPng() })) }); // 패키징에 512×1024 이미지
     await t.call({ idx: 0 });
     expect(await status(t.call({ idx: 1 }))).toBe(502);
     expect(t.store.jobs.find(j => j.idx === 1).error_code).toBe("bg_dims");
@@ -397,16 +438,18 @@ describe("/api/plan-visual 전체 흐름", { timeout: 60000 }, () => {
   });
 });
 
-describe("제품 샘플 지시문 보강 (HSJ 12/3: 제품 4개 중 마스크 파우치가 겹쳐 3개로 잡힘)", () => {
-  const plan4 = { ...CONTENT.plan, products: [...CONTENT.plan.products, { type: "mask", name: "마스크", ml: 25 }] };
-  it("제품마다 따로 서고 겹치거나 뒤에 숨지 않음 · 제품 사이 흰 빈 띠 · 마지막에 개수 다시 세기", () => {
-    const t = samplePrompt({ plan: plan4, colors: COLORS });
-    expect(t).toMatch(/nothing is placed behind, in front of, on top of or leaning against another product/);
-    expect(t).toMatch(/clear strip of plain white background/);
-    expect(t).toContain("count the objects: exactly 4 separate products");
+describe("제품 샘플 제품당 1장 (HSJ 12/3 §35: 한 장에 4개를 그리면 겹치고 빠짐)", () => {
+  it("마스크는 혼자 똑바로 선 파우치, 뚜껑·병 없음", () => {
+    const t = productPrompt({ plan: CONTENT.plan, product: { type: "mask", ml: 25 }, colors: COLORS });
+    expect(t).toMatch(/sachet pouch standing upright by itself/);
+    expect(t).toMatch(/no cap, no bottle/);
   });
-  it("마스크는 혼자 똑바로 선 파우치", () => {
-    expect(samplePrompt({ plan: plan4, colors: COLORS })).toMatch(/mask \(25ml\) — flat sachet pouch standing upright by itself/);
+  it("모든 제품에 같은 라인 디자인 문장 (뚜껑·몸통·내용물 색)", () => {
+    const a = productPrompt({ plan: CONTENT.plan, product: CONTENT.plan.products[0], colors: COLORS });
+    const b = productPrompt({ plan: CONTENT.plan, product: CONTENT.plan.products[2], colors: COLORS });
+    const line = s => s.split("\n\n").find(x => x.startsWith("Shared design of this line"));
+    expect(line(a)).toBe(line(b));
+    for (const k of ["cap", "main", "liquid"]) expect(line(a)).toContain(COLORS[k]);
   });
 });
 
@@ -421,7 +464,7 @@ describe("저장 연결 오류 다시 올리기 · 멈춘 이미지 화면 (HSJ 
     t.deps.sleep = vi.fn(async () => {});
     const r = await t.call({ idx: 0 });
     expect(r.url).toBeTruthy();
-    expect(t.deps.generateImage).toHaveBeenCalledTimes(1);
+    expect(t.deps.generateImage).toHaveBeenCalledTimes(3);
     expect(t.deps.sleep).toHaveBeenCalledTimes(2);
   });
 
@@ -442,7 +485,7 @@ describe("저장 연결 오류 다시 올리기 · 멈춘 이미지 화면 (HSJ 
   });
 
   it("마지막 시도가 멈춘 이미지는 화면에 짧은 이유를 보내요 → [다시 만들기]로 새 시도", async () => {
-    const t = setup({ generate: fakeGenerate(samplePng(SAMPLE_RECTS.slice(0, 2))) });
+    const t = setup({ generate: fakeGenerate(productPng(TWO_IN_ONE)) });
     expect(await status(t.call({ idx: 0 }))).toBe(422);
     const get = () => planGet({ plan_id: "p1" }, { token: "t", env: ENV, deps: t.deps });
     expect((await get()).image_stopped).toEqual({ 0: "제품 수가 기획안과 달라 쓰지 않았어요." });
@@ -492,7 +535,7 @@ describe("하루 예산 · 관리자 알림 · 대기열 (HSJ 12/3: 사용자별
     expect(r).toMatchObject({ seen: 1, done: 1, failed: 0, stopped: null });
     expect(t.store.queue[0].state).toBe("done");
     expect(t.store.images.map(i => i.idx)).toEqual([0]);
-    expect(t.deps.generateImage).toHaveBeenCalledTimes(1);
+    expect(t.deps.generateImage).toHaveBeenCalledTimes(3);
   });
 
   it("Cron 도 예산이 다 차면 멈추고 줄은 다음 날로 넘겨요 (다시 넣거나 시도 횟수를 늘리지 않아요)", async () => {

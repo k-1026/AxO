@@ -1,6 +1,7 @@
 /* 스토리 비주얼 에이전트: 기획안 1건 → 이미지 3장 (0 제품 샘플 · 1 제품 패키징 · 2 브랜드 팝업). 설계: docs/superpowers/specs/2026-12-02-story-visual-agent-design.md
    서버가 단계·검수·종료 조건을 직접 정해요 (별도 LLM 없음).
-   - 0번: Cloudflare 로 제품 샘플(흰 단색 배경) 1장 → 코드로 제품을 오려 냄 → 오려 낸 제품을 콘셉트 색 배경에 다시 놓아 저장 (Q4).
+   - 0번 (HSJ 12/3 §35): 제품마다 흰 단색 배경 1장씩(512×1024, 같은 seed) Cloudflare 에 동시에 요청 → 제품마다 1개를 오려 냄
+     → 오려 낸 제품을 실제 높이 비율로 콘셉트 색 배경에 모아 저장 (Q4). 예약은 지금처럼 한 줄(제품 수 × 한 장 추정치).
    - 1번 패키징: 0번에서 오려 낸 제품(해시 확인)을 흰 배경 참고 사진으로 보내고, 모델이 상자 칸에 담긴 제품까지 그대로 그려요 (HSJ 12/3 방법 A, 합성 없음).
    - 2번 팝업: 제품 합성 없이 배경(패키징·봉투·오브제로 꾸민 매장) 그대로 (HSJ 12/2 14차).
    - 크기: 제품끼리는 용량별 실제 높이(realHeight), 제품↔상자·카운터는 composite.js 비율.
@@ -10,7 +11,7 @@ import { HttpError } from "../http.js";
 import { CloudflareImageError, CF_LIMITS } from "../llm/cloudflare.js";
 import { realHeight } from "../../src/config/rules.js";
 import { lineDesign } from "../../src/core/palette.js";
-import { samplePrompt, packagingPrompt, popupPrompt, validColors, SAMPLE_SIZE } from "./story-prompt.js";
+import { productPrompt, packagingPrompt, popupPrompt, validColors, SAMPLE_SIZE, PRODUCT_SIZE } from "./story-prompt.js";
 import { cutoutProducts, CutoutError } from "./cutout.js";
 import { KIND_SPEC, specFor, pickPackagingMode, normalizeCrops, layoutProducts, visibleBounds, applyShadows, over, CompositeError } from "./composite.js";
 import { guideOf, guideImage } from "./layout-guide.js";
@@ -53,6 +54,13 @@ function cfToHttp(e) {
   const map = { quota: 429, rate_limit: 429, auth: 502, missing_config: 503, timeout: 504, network: 502, bad_request: 502, upstream: 502, bad_response: 502 };
   return new HttpError(map[e.code] ?? 502, e.message, { code: e.code });
 }
+/** 제품 샘플 seed: 같은 시도의 제품끼리는 같고, 시도마다 달라요 (기획안·시도 번호로 정함, HSJ 12/3 §35) */
+export function sampleSeed(planId, attempt) {
+  let h = 2166136261;
+  for (const ch of `${planId}:${attempt}`) h = Math.imul(h ^ ch.codePointAt(0), 16777619) >>> 0;
+  return h % 2147483647;
+}
+const UNSURE = new Set(["timeout", "network", "unknown"]);
 const hex2rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 
 /** 0번 화면 이미지: 오려 낸 제품(실제 높이 비율)을 콘셉트 배경색 위에 나란히. 제품 픽셀은 알파 합성만 해요. */
@@ -154,12 +162,15 @@ export async function runStoryImage({ client, user, planId, version, idx, regene
   if (decision.action === "done" && decision.job.output_path) return { path: decision.job.output_path, job_id: decision.job.id, usage: usageOf(decision.job), warnings: [], checks: decision.job.checks, reused: true };
 
   const mode = idx === 1 ? pickPackagingMode(`${planId}:${attempt}`) : undefined;
-  const spec = idx === 0 ? { ...SAMPLE_SIZE } : specFor(idx === 1 ? "packaging" : "popup", mode);
-  let job = decision.job, bytes;
+  const spec = idx === 0 ? { ...PRODUCT_SIZE } : specFor(idx === 1 ? "packaging" : "popup", mode);
+  let job = decision.job, raws, rawPaths;
 
   if (decision.action === "reuse") {
     if (!sameManifest(job.product_manifest, manifest)) throw new HttpError(409, "이미지를 받은 뒤 제품 샘플이 바뀌었어요. [다시 만들기]로 새로 만들어 주세요.", { code: "manifest_changed" });
-    bytes = await store.readFile(client, job.background_path);
+    // 제품 샘플은 제품별 원본 여러 장(checks.raw). 예전 작업(한 장)은 background_path 하나
+    rawPaths = idx === 0 && Array.isArray(job.checks?.raw) && job.checks.raw.length ? job.checks.raw : [job.background_path];
+    raws = [];
+    for (const p of rawPaths) raws.push(await store.readFile(client, p));
     if (job.state === "composite_failed") {
       job = await store.setImageJobState(client, job.id, "composite_failed", "background_saved", {});
       if (!job) throw new HttpError(409, "이미지를 만들고 있어요. 잠시 후 다시 확인해 주세요.");
@@ -170,10 +181,12 @@ export async function runStoryImage({ client, user, planId, version, idx, regene
     // 패키징 (HSJ 12/3 방법 A): 자리 안내 그림 대신 제품 샘플을 참고 사진으로 보내 모델이 상자 칸에 담긴 제품까지 함께 그려요.
     // 팝업: 안내 그림은 콘셉트 색으로 칠해요 (HSJ 12/2)
     const refs = idx === 0 ? [] : idx === 1 ? [productReference(src.crops, products)] : [guideImage(spec, guideOf("popup"), colors)];
-    const prompt = idx === 0 ? samplePrompt({ plan: content.plan, colors })
-      : idx === 1 ? packagingPrompt({ spec, plan: content.plan, colors, design: packDesign })
-      : popupPrompt({ spec, plan: content.plan, colors, design: popDesign, packaging: packDesign?.description });
-    const estimated = estimateNeurons(spec, refs);
+    // 제품 샘플: 제품마다 지시문 1개, 같은 seed (HSJ 12/3 §35)
+    const seed = idx === 0 ? sampleSeed(planId, attempt) : undefined;
+    const prompts = idx === 0 ? products.map(product => productPrompt({ plan: content.plan, product, colors }))
+      : [idx === 1 ? packagingPrompt({ spec, plan: content.plan, colors, design: packDesign })
+        : popupPrompt({ spec, plan: content.plan, colors, design: popDesign, packaging: packDesign?.description })];
+    const estimated = Math.round(estimateNeurons(spec, refs) * prompts.length * 100) / 100;
     if (decision.action === "new") {
       const r = await store.reserveImageJob(client, { versionId: version.id, idx, attempt, estimated, cap: appDailyCap(env), manifest, regenerate: !!regenerate });
       // 앱 전체 하루 예산만 봐요 (사용자별 한도 없음, HSJ 12/3). 다 차면 DB 가 관리자 알림을 남기고 대기열에 넣어요.
@@ -185,31 +198,45 @@ export async function runStoryImage({ client, user, planId, version, idx, regene
     const started = await store.setImageJobState(client, job.id, "reserved", "generating", {});
     if (!started) throw new HttpError(409, "이미지를 만들고 있어요. 잠시 후 다시 확인해 주세요.");
     job = started;
-    try {
-      bytes = (await deps.generateImage({ prompt, width: spec.width, height: spec.height, images: refs.map(r => ({ bytes: r.bytes, mime: r.mime, name: r.name })) })).bytes;
-    } catch (e) {
-      const code = e instanceof CloudflareImageError ? e.code : "unknown";
-      await store.setImageJobState(client, job.id, "generating", code === "timeout" || code === "network" || code === "unknown" ? "uncertain" : "failed", { error_code: code });
+    // 동시에 요청하고 모두 끝날 때까지 기다려요. 하나라도 실패하면 그 시도 전체가 실패 (다른 제품의 사용량은 추정치에 그대로, §35.3)
+    const settled = await Promise.allSettled(prompts.map(prompt => deps.generateImage({
+      prompt, width: spec.width, height: spec.height, ...(seed != null ? { seed } : {}), images: refs.map(r => ({ bytes: r.bytes, mime: r.mime, name: r.name }))
+    })));
+    const errors = settled.filter(r => r.status === "rejected").map(r => r.reason);
+    if (errors.length) {
+      const codeOf = e => (e instanceof CloudflareImageError ? e.code : "unknown");
+      const e = errors.find(x => UNSURE.has(codeOf(x))) ?? errors[0];
+      const code = codeOf(e);
+      await store.setImageJobState(client, job.id, "generating", UNSURE.has(code) ? "uncertain" : "failed", { error_code: code });
       if (e instanceof CloudflareImageError) throw cfToHttp(e);
       throw e;
     }
-    let probe;
-    try { probe = decodeImage(bytes); }
-    catch (e) {
-      await store.setImageJobState(client, job.id, "generating", "failed", { error_code: "bad_image" });
-      if (e instanceof ImageFormatError) throw new HttpError(502, "Cloudflare 가 읽을 수 없는 이미지를 보냈어요. 이미지를 만들지 않았어요.", { code: "bad_image" });
-      throw e;
+    raws = settled.map(r => r.value.bytes);
+    for (const bytes of raws) {
+      let probe;
+      try { probe = decodeImage(bytes); }
+      catch (e) {
+        await store.setImageJobState(client, job.id, "generating", "failed", { error_code: "bad_image" });
+        if (e instanceof ImageFormatError) throw new HttpError(502, "Cloudflare 가 읽을 수 없는 이미지를 보냈어요. 이미지를 만들지 않았어요.", { code: "bad_image" });
+        throw e;
+      }
+      if (probe.width !== spec.width || probe.height !== spec.height) {
+        await store.setImageJobState(client, job.id, "generating", "failed", { error_code: "bg_dims" });
+        throw new HttpError(502, `Cloudflare 가 ${probe.width}×${probe.height} 이미지를 보내 ${spec.width}×${spec.height} 결과를 만들지 않았어요 (작은 이미지를 키우지 않아요).`, { code: "bg_dims" });
+      }
     }
-    if (probe.width !== spec.width || probe.height !== spec.height) {
-      await store.setImageJobState(client, job.id, "generating", "failed", { error_code: "bg_dims" });
-      throw new HttpError(502, `Cloudflare 가 ${probe.width}×${probe.height} 이미지를 보내 ${spec.width}×${spec.height} 결과를 만들지 않았어요 (작은 이미지를 키우지 않아요).`, { code: "bg_dims" });
-    }
-    const ext = imageKind(bytes) === "png" ? "png" : "jpg";
-    const rawPath = `${user.id}/${planId}/jobs/${job.id}-raw.${ext}`;
     // 원본 경로는 작업마다 달라서, 첫 업로드가 사실 성공했어도 다시 올려 덮어써도 안전해요 (upsert)
-    try { await retryUpload(() => store.uploadFile(client, rawPath, bytes, ext === "png" ? "image/png" : "image/jpeg", { upsert: true }), deps.sleep); }
-    catch (e) { await store.setImageJobState(client, job.id, "generating", "failed", { error_code: "raw_upload" }); throw e; }
-    job = (await store.setImageJobState(client, job.id, "generating", "background_saved", { background_path: rawPath })) || { ...job, state: "background_saved", background_path: rawPath };
+    rawPaths = [];
+    try {
+      for (let i = 0; i < raws.length; i++) {
+        const ext = imageKind(raws[i]) === "png" ? "png" : "jpg";
+        const rawPath = `${user.id}/${planId}/jobs/${job.id}-raw${idx === 0 ? `-${i + 1}` : ""}.${ext}`;
+        await retryUpload(() => store.uploadFile(client, rawPath, raws[i], ext === "png" ? "image/png" : "image/jpeg", { upsert: true }), deps.sleep);
+        rawPaths.push(rawPath);
+      }
+    } catch (e) { await store.setImageJobState(client, job.id, "generating", "failed", { error_code: "raw_upload" }); throw e; }
+    const saved = { background_path: rawPaths[0], ...(idx === 0 ? { checks: { raw: rawPaths } } : {}) };
+    job = (await store.setImageJobState(client, job.id, "generating", "background_saved", saved)) || { ...job, state: "background_saved", ...saved };
   }
 
   // 처리: 0번 오려 내기·다시 놓기 / 1·2번 합성·검수
@@ -221,25 +248,34 @@ export async function runStoryImage({ client, user, planId, version, idx, regene
     await store.setImageJobState(client, job.id, "background_saved", "composite_failed", { error_code: e.code || e.name, checks: e.checks ?? null });
     throw new HttpError(422, `${e.message} 받은 이미지는 보관했고, 다시 요청하면 새로 만들지 않고 처리만 다시 해요.`, { code: e.code || "inspection", checks: e.checks });
   };
-  const img = decodeImage(bytes);
+  const imgs = raws.map(b => decodeImage(b));
   let png, checks, tag, warnings = [];
   if (idx === 0) {
-    let cut;
-    try { cut = cutoutProducts(img, products.length); }
-    catch (e) { if (e instanceof CutoutError) await unusable(e.code, e.message); throw e; }
+    // 제품별 원본이면 원본마다 1개씩, 예전 한 장 원본이면 그 장에서 제품 수만큼 오려 내요
+    let parts, sampleBg;
+    try {
+      if (imgs.length === products.length) {
+        const cuts = imgs.map(im => cutoutProducts(im, 1));
+        parts = cuts.map(c => c.parts[0]); sampleBg = cuts[0].bg;
+      } else {
+        const cut = cutoutProducts(imgs[0], products.length);
+        parts = cut.parts; sampleBg = cut.bg;
+      }
+    } catch (e) { if (e instanceof CutoutError) await unusable(e.code, e.message); throw e; }
     const cutouts = [];
-    for (let i = 0; i < cut.parts.length; i++) {
-      const b = encodePng(cut.parts[i].crop), path = `${user.id}/${planId}/jobs/${job.id}-cut-${i + 1}.png`;
+    for (let i = 0; i < parts.length; i++) {
+      const b = encodePng(parts[i].crop), path = `${user.id}/${planId}/jobs/${job.id}-cut-${i + 1}.png`;
       await retryUpload(() => store.uploadFile(client, path, b, "image/png", { upsert: true }), deps.sleep);
-      cutouts.push({ type: products[i].type, path, sha256: sha256(b), box: cut.parts[i].box, height_cm: +heightsOf(products)[i].toFixed(2) });
+      cutouts.push({ type: products[i].type, path, sha256: sha256(b), box: parts[i].box, height_cm: +heightsOf(products)[i].toFixed(2) });
     }
     tag = sha256(cutouts.map(c => c.sha256).join(",")).slice(0, 8);
     let scene;
-    try { scene = sampleScene(normalizeCrops(cut.parts.map(p => p.crop), heightsOf(products)), colors.bg); }
+    try { scene = sampleScene(normalizeCrops(parts.map(p => p.crop), heightsOf(products)), colors.bg); }
     catch (e) { if (e instanceof CompositeError) await failComposite(e); throw e; }
     png = encodePng(scene.image);
-    checks = { cutouts, sample_bg: cut.bg, tag, placements: scene.placements };
+    checks = { raw: rawPaths, cutouts, sample_bg: sampleBg, tag, placements: scene.placements };
   } else {
+    const img = imgs[0];
     /* 패키징 (HSJ 12/3 방법 A)·팝업 (HSJ 12/2 14차): 제품을 합성하지 않고 받은 이미지 그대로 저장해요.
        패키징 제품은 제품 샘플을 참고 사진으로 보고 모델이 그려서, 샘플과 아주 비슷하지만 픽셀까지 같지는 않아요.
        제품 샘플 표시(오려 낸 제품 해시)는 같은 스토리 표시용으로 이어 써요. */

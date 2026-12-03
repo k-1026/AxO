@@ -3,7 +3,7 @@
 -- ⚠️ 아직 실제 Supabase 에 적용하지 않았어요. 적용은 HSJ 승인 후 SQL Editor 에서 한 번 실행해요. (다시 실행해도 안전하게 썼어요)
 --
 -- 1) image_budget_config: 앱 전체 하루 예산(자체 추정 Neurons) 하나만 있어요. 사용자별 한도는 없어요 (HSJ 12/3).
---    관리자만 SQL 로 바꿔요:  update public.image_budget_config set daily_neurons = 3000 where id;
+--    관리자만 SQL 로 바꿔요:  update public.image_budget_config set daily_neurons = 9500 where id;  (HSJ 12/3: 9500)
 --    이 값은 '이 앱이 쓰기로 한 상한'이에요. 같은 Cloudflare 계정을 쓰는 다른 앱의 사용량은 모르기 때문에
 --    계정 전체 무료 한도(하루 10,000 Neurons)가 남아 있다고 보장하지 않아요.
 -- 2) image_jobs: 기획안 버전·이미지 번호·시도 번호마다 한 줄. 같은 시도는 한 번만 예약돼요(중복 클릭·동시 요청).
@@ -23,7 +23,7 @@
 -- ── 1) 앱 전체 하루 예산 ──────────────────────────────────────────────
 create table if not exists public.image_budget_config (
   id             boolean primary key default true check (id),
-  daily_neurons  numeric(10,2) not null default 3000 check (daily_neurons >= 0)
+  daily_neurons  numeric(10,2) not null default 9500 check (daily_neurons >= 0)
 );
 alter table public.image_budget_config drop column if exists user_daily_neurons;
 insert into public.image_budget_config (id) values (true) on conflict (id) do nothing;
