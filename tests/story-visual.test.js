@@ -2,12 +2,12 @@
    실제 네트워크·Supabase·Cloudflare 에 접근하지 않아요: fetch 를 막고, 저장소·이미지 생성은 메모리 가짜를 써요. */
 import { describe, it, expect, vi, beforeAll, afterAll } from "vitest";
 import * as fallback from "../src/data/fallback.js";
-import { lineDesign } from "../src/core/palette.js";
+import { lineDesign, facadeColor, FACADE_MAX } from "../src/core/palette.js";
 import { realHeight } from "../src/config/rules.js";
 import { productPrompt, PRODUCT_SHAPE, packagingPrompt, popupPrompt } from "../server/visuals/story-prompt.js";
 import { cutoutProducts, CutoutError } from "../server/visuals/cutout.js";
 import { normalizeCrops, specFor, pickPackagingMode, findSurface, compositeProducts, spotSpecs, shelfSpecs, CLEAR, groundLineBelow, GROUND, placementZone } from "../server/visuals/composite.js";
-import { drawGuide, guideOf } from "../server/visuals/layout-guide.js";
+import { drawGuide, guideOf, packagingCavityGuide } from "../server/visuals/layout-guide.js";
 import { storyImages, storyPath, parseStoryPath } from "../server/visuals/story-agent.js";
 import { decodePng, decodeImage, encodePng } from "../server/visuals/png.js";
 import { CloudflareImageError } from "../server/llm/cloudflare.js";
@@ -83,29 +83,28 @@ describe("지시문: 기획안 내용만 · 원료색 · 글자 없음", () => {
       if (t === pp) expect(t).toMatch(/NO cosmetic products anywhere in the store/);
       expect(t).toMatch(/signboards/); expect(t).toMatch(/newspapers/); expect(t).toMatch(/price tags/); expect(t).toMatch(/receipts/);
       expect(t).toContain(COLORS.cap);
-      expect(t).toMatch(t === pk ? /reference image \(input_image_0\)/ : /LAYOUT GUIDE/);
+      expect(t).toMatch(/LAYOUT GUIDE/);
       expect(t).not.toContain(CONTENT.plan.key_claims[0]);
     }
     expect(pk).toContain(CONTENT.designs[0].description);
     expect(pp).toContain(CONTENT.designs[1].description);
     expect(pp).toContain(CONTENT.designs[0].description); // 패키징과 이어지게
-    // 패키징 방법 A (HSJ 12/3): 제품 샘플을 참고 사진으로, 모델이 상자 칸에 담긴 제품까지 그림 · 숫자 없이 글로
-    expect(pk.startsWith("A wide landscape photograph. A premium skincare gift set photograph, seen from slightly above at an angle.")).toBe(true);
-    expect(pk).toMatch(/fitted molded insert with a separate cavity shaped for each product/);
-    expect(pk).toMatch(/the same container shapes, cap colors and body colors as in the reference, with no labels, no logos and no text/);
-    expect(pk).toMatch(/do not copy its white background/); expect(pk).toMatch(/exactly three products/);
-    // HSJ 12/3: 상자 칸 수 = 제품 수, 빈 칸 없음
-    expect(pk).toMatch(/The insert has exactly three cavities — the same number as the products — and every cavity holds a product: no empty cavities/);
+    // 패키징 방법 A + P1·P2 (HSJ 12/3, R1·R2·R3): 맨 앞에 개수 · 제품 샘플(input_image_0) + 칸 안내 그림(input_image_1) · 긍정 문장
+    expect(pk.startsWith("A wide landscape photograph of ONE open premium skincare gift box seen from slightly above, holding exactly three products — one product standing in each of its three fitted cavities.")).toBe(true);
+    expect(pk).toMatch(/The first image \(input_image_0\) shows this line's real products/); expect(pk).toMatch(/The second image \(input_image_1\) is a LAYOUT GUIDE/);
+    expect(pk).toMatch(/exactly as many recesses as products/); expect(pk).toMatch(/exactly three recesses in a single row/); expect(pk).toMatch(/every recess holds its product/);
     const pk2 = packagingPrompt({ plan: { ...CONTENT.plan, products: CONTENT.plan.products.slice(0, 2) }, colors: COLORS, design: CONTENT.designs[0] });
-    expect(pk2).toMatch(/exactly two products/); expect(pk2).toMatch(/The insert has exactly two cavities/);
-    // HSJ 12/3: 칸은 제품 모양 하나씩 · 뚜껑은 상자에 붙은 하나만 · 상자 전체가 화면 안에
-    expect(pk).toMatch(/Each cavity is ONE clean recess that follows its own product's outline exactly/); expect(pk).toMatch(/no doubled, overlapping or merged recesses/);
-    expect(pk).toMatch(/The box has only ONE lid, hinged to the back of the box/); expect(pk).toMatch(/no separate loose lid/);
-    expect(pk).toMatch(/The whole box, including its open lid, is fully inside the frame/); expect(pk).toMatch(/nothing of the box is cut off by the image edges/);
+    expect(pk2).toMatch(/holding exactly two products/); expect(pk2).toMatch(/exactly two recesses/);
+    // HSJ 12/3 결정 그대로: 칸은 제품 모양 하나씩 · 뚜껑은 상자에 붙은 하나 · 상자 전체가 화면 안
+    expect(pk).toMatch(/each ONE clean recess shaped to its own product/);
+    expect(pk).toMatch(/ONE lid, hinged to the back of the box and lifted open behind it/);
+    expect(pk).toMatch(/The whole box, including its open lid, sits fully inside the frame with a comfortable margin/);
     expect(pk).toMatch(/leaf shadows/); expect(pk).toMatch(/The products are the hero/);
-    expect(pk).not.toMatch(/composited|Do not draw any cosmetic products|LAYOUT GUIDE/);
+    expect(pk).not.toMatch(/composited|Do not draw any cosmetic products/);
+    // R2: 글자 규칙 밖의 금지 문장은 줄였어요
+    expect(pk).not.toMatch(/no doubled|no separate loose lid|nothing of the box is cut off|no empty cavities/);
     const pkLines = pk.split("\n");
-    expect(pkLines.slice(0, -1).join(" ").replace(/#[0-9A-F]{6}/gi, "").replace(/input_image_0/g, "")).not.toMatch(/\d/);
+    expect(pkLines.slice(0, -1).join(" ").replace(/#[0-9A-F]{6}/gi, "").replace(/input_image_\d/g, "")).not.toMatch(/\d/);
     // 15차 (HSJ 12/2): 지시문 속 숫자 없음 (크기·위치는 안내 그림에만). JSON 데이터·색 코드·입력 이미지 이름만 예외
     const lines = pp.split("\n");
     const body = lines.slice(0, -1).join(" ").replace(/#[0-9A-F]{6}/gi, "").replace("input_image_0", "");
@@ -116,15 +115,19 @@ describe("지시문: 기획안 내용만 · 원료색 · 글자 없음", () => {
     expect(pp).toMatch(/hero of the image and fills almost the entire width of the frame/); expect(pp).toMatch(/Shot from close range/);
     // 이웃은 한 단락: 양끝 좁게, 팝업과 같은 1층 높이, 약전골목 느낌의 오래된 현대식 건물, 간판 없음, 지붕선 위는 하늘만
     expect(pp).toMatch(/only narrow slivers of the neighboring shops peek in at the very left and right edges/);
-    expect(pp).toMatch(/SINGLE-STORY too, exactly the same height as the pop-up/); expect(pp).toMatch(/old, plain modern-era Korean shop buildings that feel like Daegu's Yakjeon-golmok/);
+    expect(pp).toMatch(/SINGLE-STORY too, exactly the same height as the pop-up, with flat concrete roof edges/); expect(pp).toMatch(/old, plain modern-era Korean shop buildings that feel like Daegu's Yakjeon-golmok/);
     expect(pp).toMatch(/ONLY open sky: no upper floors, no buildings behind/);
     // 16차 (HSJ 12/2): 지붕 위엔 아무것도 없음 · 이웃은 칠이 벗겨지고 빛바랜 오래된 외벽
-    expect(pp).toMatch(/NOTHING at all on its roof — no air conditioner units/); expect(pp).toMatch(/peeling paint and faded, weathered old exterior walls, not new or freshly painted/);
+    expect(pp).toMatch(/NOTHING at all on its roof — no air conditioner units/); expect(pp).toMatch(/peeling paint, weathered and not new or freshly painted/);
+    // P4·P5 (HSJ 12/3, R1·R2): 이웃 문단은 주인공 바로 다음 (앞쪽), 지시문은 짧게
+    expect(pp.split("\n")[1].startsWith("Neighbors:")).toBe(true);
+    expect(pp.length).toBeLessThan(6000);
     expect(pp).not.toMatch(/herb sacks|timber post|brown brick|two-story|LOW-RISE street/);
     // 정면 고정 · 현대식 매장 · 팝업 지붕 기와 금지
     expect(pp).toMatch(/no three-quarter angle/); expect(pp).toMatch(/MOST IMPORTANT/); expect(pp).toMatch(/twenties and thirties/);
     expect(pp).toMatch(/no roof tiles of any kind on top of it/); expect(pp).toMatch(/No hanok/);
     expect(pp).toMatch(/SAME concept color family as this line's product sample, packaging and props/);
+    expect(pp).toMatch(/Exterior walls and fascia: #[0-9A-F]{6}, a calm muted tint that is clearly colored, not white/);
     // 매장 안: 밝은 크림 붙박이 조명 선반, 철제 랙 금지, 제품 없이 상자·봉투·오브제
     expect(pp).toMatch(/The interior is BRIGHT and airy/); expect(pp).toMatch(/shelves are BUILT-IN, seamless wall units with warm light strips/); expect(pp).toMatch(/no metal racks/);
     expect(pp).toMatch(/NO cosmetic products anywhere in the store/); expect(pp).toMatch(/styled ONLY with this line's packaging and concept objects/);
@@ -320,8 +323,8 @@ describe("/api/plan-visual 전체 흐름", { timeout: 60000 }, () => {
 
     const r1 = await t.call({ idx: 1 });
     let req = t.deps.generateImage.mock.calls[3][0];
-    expect([req.width, req.height, req.images.length]).toEqual([1920, 1440, 1]); // 제품 샘플 참고 사진 1장 (HSJ 12/3 방법 A)
-    expect(req.images[0].name).toBe("product-sample.png");
+    expect([req.width, req.height, req.images.length]).toEqual([1920, 1440, 2]); // 제품 샘플 참고 사진 + 칸 안내 그림 (HSJ 12/3 방법 A · P1)
+    expect(req.images.map(i => i.name)).toEqual(["product-sample.png", "layout-guide.png"]);
     expect(req.prompt).not.toContain("solid pure white");
     const pack = t.store.jobs.find(j => j.idx === 1);
     expect(pack.state).toBe("done");
@@ -443,6 +446,37 @@ describe("/api/plan-visual 전체 흐름", { timeout: 60000 }, () => {
   it("지난 버전에서는 만들지 않아요 (409)", async () => {
     const t = setup();
     expect(await status(t.call({ idx: 0, version_no: 2 }))).toBe(409);
+  });
+});
+
+describe("패키징 칸 안내 그림 · 팝업 외관 색 보정 (HSJ 12/3 P1·P3, 규칙 R3·R4)", () => {
+  it("칸 안내 그림: 제품 수만큼 어두운 칸이 한 줄로, 뚜껑은 하나, 상자 둘레에 여백", () => {
+    for (const n of [1, 2, 3, 5]) {
+      const g = packagingCavityGuide(n);
+      expect(g.shapes.filter(s => s[1] === 0.42 && s[3] === 0.6)).toHaveLength(n);
+      expect(g.shapes.filter(s => s[5] === "cap" && s[1] < 0.4)).toHaveLength(1); // 뚜껑 하나
+      for (const [x0, y0, x1, y1] of g.shapes.slice(1)) { expect(x0).toBeGreaterThanOrEqual(0.2); expect(x1).toBeLessThanOrEqual(0.8); expect(y0).toBeGreaterThanOrEqual(0.1); expect(y1).toBeLessThanOrEqual(0.85); }
+    }
+    // 그림으로 그려 보면 칸 줄의 어두운 덩어리가 n 개
+    const spec = specFor("packaging"), img = drawGuide(spec, packagingCavityGuide(2), COLORS), y = Math.round(0.51 * spec.height);
+    let runs = 0, dark = false;
+    for (let x = 0; x < spec.width; x++) { const v = img.data[(y * spec.width + x) * 4]; const d = v < 180; if (d && !dark) runs++; dark = d; }
+    expect(runs).toBe(2);
+  });
+  it("외관 색: 너무 연한 몸통 색은 뚜껑 색을 섞어 한 단계 진하게, 충분히 진하면 그대로", () => {
+    const L = h => { const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); return (Math.max(...c) + Math.min(...c)) / 510; };
+    for (const [h, p] of [["황백", "미백(톤)"], ["어성초", "모공·피지"]]) {
+      const c = lineDesign(fallback.DESIGN, h, p), f = facadeColor(c);
+      expect(L(f)).toBeLessThanOrEqual(FACADE_MAX + 1e-9);
+      expect(L(f)).toBeGreaterThan(0.6); // 차분한 색 (진하게 만들지 않음)
+    }
+    expect(facadeColor({ main: "#B0A090", cap: "#605040" })).toBe("#B0A090");
+    expect(facadeColor({ main: "x" })).toBe("x");
+  });
+  it("팝업 안내 그림 정면은 보정한 외관 색으로 칠하고, 외관 색이 없으면 회색", () => {
+    const spec = specFor("popup"), px = (img, x, y) => [...img.data.slice((Math.round(y * img.height) * img.width + Math.round(x * img.width)) * 4, (Math.round(y * img.height) * img.width + Math.round(x * img.width)) * 4 + 3)];
+    expect(new Set(px(drawGuide(spec, guideOf("popup"), COLORS), 0.12, 0.5)).size).toBe(1);
+    expect(new Set(px(drawGuide(spec, guideOf("popup"), { ...COLORS, facade: facadeColor(COLORS) }), 0.12, 0.5)).size).toBeGreaterThan(1);
   });
 });
 

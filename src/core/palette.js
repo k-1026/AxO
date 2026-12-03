@@ -55,3 +55,14 @@ export function lineDesign(design, herb, purpose) {
     key: `${Object.keys(design || {}).indexOf(herb)}-${purpose ? pi : "x"}`
   };
 }
+
+/* 팝업 외관 색 (HSJ 12/3 P3 · 규칙 R4 '콘셉트 색이 너무 연하면 코드가 보정'): 몸통 색(main)은 흰색을 많이 섞어 만들어서
+   그대로 외관에 쓰면 거의 흰 건물이 돼요 (황백·우슬 결과). 밝기가 FACADE_MAX 보다 밝으면 뚜껑 색(cap)을 조금씩 섞어 한 단계 진하게 해요.
+   이미 충분히 진하면 그대로. 매장 안(선반·바닥)은 그대로 밝게 둬요. */
+export const FACADE_MAX = 0.8;
+export function facadeColor(colors) {
+  if (!/^#[0-9A-F]{6}$/i.test(colors?.main || "") || !/^#[0-9A-F]{6}$/i.test(colors?.cap || "")) return colors?.main;
+  let c = rgb(colors.main);
+  for (let i = 0; i < 40 && lightness(c) > FACADE_MAX; i++) c = mix(c, rgb(colors.cap), 0.05);
+  return toHex(c);
+}

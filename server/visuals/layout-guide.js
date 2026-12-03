@@ -63,7 +63,7 @@ export const GUIDES = {
       [0, 0.3, 0.1, 0.77, 120, "#8A5A44"], [0.9, 0.3, 1, 0.77, 168, "#C8B89A"], // 양옆 이웃 (양끝에 좁게, 팝업과 같은 1층 높이, 팝업에 바로 붙음 · 15차)
       [0, 0.3, 0.1, 0.31, 90], [0.9, 0.3, 1, 0.31, 100], // 이웃 지붕 끝 (그 위는 하늘)
       [0, 0.5, 0.1, 0.53, 70], [0.9, 0.5, 1, 0.53, 70], // 이웃 가게 어두운 차양
-      [0.1, 0.3, 0.9, 0.77, 196, "main"], // 1층 팝업 건물 정면 (콘셉트 몸통 색)
+      [0.1, 0.3, 0.9, 0.77, 196, "facade"], // 1층 팝업 건물 정면 (코드가 보정한 외관 색, HSJ 12/3 P3 · 없으면 회색)
       [0.1, 0.3, 0.9, 0.32, 150, "cap"], // 지붕 끝 (진한 강조 색, 가늘게)
       [0.136, 0.329, 0.864, 0.38, 232, "bg"], // 빈 간판 띠 (브랜드 자리)
       [0.148, 0.4, 0.852, 0.76, 224, "main"], // 열린 정면 안: 옆벽 (안쪽으로 들어감, 환하게)
@@ -115,6 +115,23 @@ export function guideImage(spec, guide, colors) {
   const full = drawGuide(spec, guide, colors), s = CF_LIMITS.maxInputSide / Math.max(spec.width, spec.height);
   const small = downscaleRgba(full, Math.floor(spec.width * s), Math.floor(spec.height * s));
   return { bytes: encodePng(small), mime: "image/png", name: "layout-guide.png", width: small.width, height: small.height };
+}
+
+/* 패키징 칸 안내 그림 (HSJ 12/3 P1 · 규칙 R3 '개수·위치는 그림으로'): 글로만 칸 수를 적으니 제품 2개에 4칸이 나옴.
+   위에서 비스듬히 본 열린 상자: 뒤로 열린 뚜껑 하나 · 밝은 안감 · 제품 수만큼 어두운 칸 한 줄 · 상자 둘레에 탁자 여백 (화면 끝 잘림 방지).
+   제품 참고 사진(input_image_0) 다음에 input_image_1 로 보내요. 합성 기준이 아니라 구도 안내만 해요. */
+export function packagingCavityGuide(count) {
+  const n = Math.max(1, Math.min(5, count | 0)), gap = 0.03, x0 = 0.27, x1 = 0.73, w = (x1 - x0 - gap * (n - 1)) / n;
+  const cavities = Array.from({ length: n }, (_, i) => [x0 + i * (w + gap), 0.42, x0 + i * (w + gap) + w, 0.6, 140]);
+  return {
+    shapes: [
+      [0, 0, 1, 1, 206], // 탁자 (상자 둘레 여백)
+      [0.27, 0.12, 0.73, 0.36, 118, "cap"], // 뒤로 열린 뚜껑 하나 (상자 뒤에 붙음)
+      [0.22, 0.36, 0.78, 0.66, 222, "bg"], // 상자 안 밝은 안감 (칸이 파인 판)
+      [0.22, 0.66, 0.78, 0.84, 104, "cap"], // 상자 앞면 (진한 강조 색)
+      ...cavities // 제품 수만큼 칸
+    ]
+  };
 }
 
 export const GUIDE_PROMPT = "The attached image (input_image_0) is a LAYOUT GUIDE made of flat blocks — not a photo. Follow its composition exactly: the position and size of the main box or counter, and above all the straight edge where its light top area meets its darker front. Where blocks are tinted, keep that color family for those surfaces; gray blocks carry no color information. Render everything with real materials and textures from the description; do not reproduce the flat blocks, outlines or guide look.";

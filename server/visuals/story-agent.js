@@ -10,11 +10,11 @@
 import { HttpError } from "../http.js";
 import { CloudflareImageError, CF_LIMITS } from "../llm/cloudflare.js";
 import { realHeight } from "../../src/config/rules.js";
-import { lineDesign } from "../../src/core/palette.js";
+import { lineDesign, facadeColor } from "../../src/core/palette.js";
 import { productPrompt, packagingPrompt, popupPrompt, validColors, SAMPLE_SIZE, PRODUCT_SIZE } from "./story-prompt.js";
 import { cutoutProducts, CutoutError } from "./cutout.js";
 import { KIND_SPEC, specFor, pickPackagingMode, normalizeCrops, layoutProducts, visibleBounds, applyShadows, over, CompositeError } from "./composite.js";
-import { guideOf, guideImage } from "./layout-guide.js";
+import { guideOf, guideImage, packagingCavityGuide } from "./layout-guide.js";
 import { estimateNeurons, appDailyCap, decideJob, nextAttempt, STOP_MESSAGE } from "./jobs.js";
 import { decodeImage, decodePng, encodePng, imageKind, ImageFormatError, sha256 } from "./png.js";
 import { downscaleRgba } from "./resample.js";
@@ -180,12 +180,15 @@ export async function runStoryImage({ client, user, planId, version, idx, regene
     const packDesign = designs.find(d => d?.kind === "제품 패키징"), popDesign = designs.find(d => d?.kind === "오프라인 팝업 디자인");
     // 패키징 (HSJ 12/3 방법 A): 자리 안내 그림 대신 제품 샘플을 참고 사진으로 보내 모델이 상자 칸에 담긴 제품까지 함께 그려요.
     // 팝업: 안내 그림은 콘셉트 색으로 칠해요 (HSJ 12/2)
-    const refs = idx === 0 ? [] : idx === 1 ? [productReference(src.crops, products)] : [guideImage(spec, guideOf("popup"), colors)];
+    // 패키징 P1 (HSJ 12/3, 규칙 R3): 제품 샘플(input_image_0) + 제품 수만큼 칸을 그린 안내 그림(input_image_1)
+    // 팝업 P3 (규칙 R4): 너무 연한 몸통 색 대신 코드가 보정한 외관 색(facade)으로 안내 그림·지시문을 칠해요
+    const popColors = idx === 2 ? { ...colors, facade: facadeColor(colors) } : colors;
+    const refs = idx === 0 ? [] : idx === 1 ? [productReference(src.crops, products), guideImage(spec, packagingCavityGuide(products.length), colors)] : [guideImage(spec, guideOf("popup"), popColors)];
     // 제품 샘플: 제품마다 지시문 1개, 같은 seed (HSJ 12/3 §35)
     const seed = idx === 0 ? sampleSeed(planId, attempt) : undefined;
     const prompts = idx === 0 ? products.map(product => productPrompt({ plan: content.plan, product, colors }))
       : [idx === 1 ? packagingPrompt({ spec, plan: content.plan, colors, design: packDesign })
-        : popupPrompt({ spec, plan: content.plan, colors, design: popDesign, packaging: packDesign?.description })];
+        : popupPrompt({ spec, plan: content.plan, colors: popColors, design: popDesign, packaging: packDesign?.description })];
     const estimated = Math.round(estimateNeurons(spec, refs) * prompts.length * 100) / 100;
     if (decision.action === "new") {
       const r = await store.reserveImageJob(client, { versionId: version.id, idx, attempt, estimated, cap: appDailyCap(env), manifest, regenerate: !!regenerate });
