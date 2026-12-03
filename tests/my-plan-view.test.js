@@ -103,11 +103,13 @@ describe("수치로 보는 근거: 항목마다 [근거 보기]", () => {
       expect(AXIS_NOTES[key].source).toBeTruthy();
     }
   });
-  it("점수 구분표: 점수마다 기준을 보여 주고, 이 원료가 받은 점수 줄을 강조해요", () => {
+  it("채점 기준표: 점수마다 기준을 보여 주고, 이 원료가 받은 점수 줄은 색으로만 강조해요", () => {
     const html = axisWhyHtml({ key: "preempt", score: 3, note: "1개" });
     expect(html).toContain('<table class="ev-scale">');
     expect(html).toContain("<td>5점</td><td>0개 (약함)</td>");
-    expect(html).toMatch(/<tr class="on"><td>3점<\/td><td>1~2개 \(보통\) <span class="ev-scale-me">이 원료<\/span>/);
+    expect(html).toContain('<tr class="on"><td>3점</td><td>1~2개 (보통)</td></tr>');
+    expect(html).toContain("<dt>채점 기준</dt>");
+    expect(html).not.toContain("ev-scale-me");
     expect(axisWhyHtml({ key: "gb", score: null, note: "생산 통계 없음" })).toContain('<tr class="on"><td>보류</td><td>생산 통계 없음 (확인 필요) → 평균에서 빼요');
   });
   it("이 원료의 메모와 점수를 함께 보여 주고, 조사 전이면 그렇게 밝혀요", () => {

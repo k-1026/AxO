@@ -93,11 +93,12 @@ const TAG = { check: "확인 필요", na: "해당 없음", nodata: "통계 없�
 const RESEARCH_TOPIC = { market: "경쟁 제품", gb: "원료 산지 통계", price: "경쟁 제품 가격" };
 const factsHtml = facts => facts.length ? `<ul class="rs-facts">${facts.map(f => `<li>${esc(f.fact)} ${(f.sources || []).map(s => `<a class="rs-src t${esc(f.tier)}" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.label)} · ${esc(s.name)} ↗</a>`).join(" ")}</li>`).join("")}</ul>` : "";
 
+/* 채점 기준표: 이 라인이 받은 점수 줄은 글자 표시 없이 색으로만 강조해요 (MEJ 2026-12-03) */
 function levelTable(it) {
   return `<table class="ev-scale"><thead><tr><th scope="col">점수</th><th scope="col">조건</th></tr></thead><tbody>${it.levels.map((t, i) => {
     const pt = 5 - i, on = it.score === pt;
-    return `<tr${on ? ' class="on"' : ""}><td>${pt}점</td><td>${esc(t)}${on ? ' <span class="ev-scale-me">이 라인</span>' : ""}</td></tr>`;
-  }).join("")}<tr${it.score == null ? ' class="on"' : ""}><td>–</td><td>자료를 못 찾음 / 질문이 성립 안 함 → 총점 계산에서 이 비중을 빼요${it.score == null ? ' <span class="ev-scale-me">이 라인</span>' : ""}</td></tr></tbody></table>`;
+    return `<tr${on ? ' class="on"' : ""}><td>${pt}점</td><td>${esc(t)}</td></tr>`;
+  }).join("")}<tr${it.score == null ? ' class="on"' : ""}><td>–</td><td>자료를 못 찾음 / 질문이 성립 안 함 → 총점 계산에서 이 비중을 빼요</td></tr></tbody></table>`;
 }
 
 /* 경쟁 제품 비교 표 (근거 보기 안): 기획자가 '누구와 겨루는지'를 바로 볼 수 있게 */
@@ -127,8 +128,7 @@ export function scoreChartHtml(sc, { title, research = null } = {}) {
       <div class="ev-score">${it.score == null ? "–" : `${it.score}<small>/5</small>`}</div>
       <div class="ev-note">${esc(it.why)}${w.length ? `<br>리서치 에이전트가 찾은 자료 (점수에는 넣지 않아요)${factsHtml(w)}` : ""}</div>
       <details class="ev-why"><summary>근거 보기</summary><dl class="ev-why-list">
-        <div><dt>점수 매기는 법</dt><dd>${levelTable(it)}</dd></div>
-        <div><dt>이 라인은</dt><dd>${esc(it.why)}${it.score != null ? ` → ${it.score}점` : ""}</dd></div>
+        <div><dt>채점 기준</dt><dd>${levelTable(it)}</dd></div>
         <div><dt>출처</dt><dd>${esc(it.source)}</dd></div>
         ${it.key === "market" || it.key === "price" ? (t => t ? `<div><dt>경쟁 제품</dt><dd>${t}</dd></div>` : "")(competitorTableHtml(sc.herb, it.key === "price" && PRICE[sc.herb] ? PRICE[sc.herb][1] : null)) : ""}
       </dl></details>
