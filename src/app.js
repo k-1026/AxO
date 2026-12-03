@@ -1,3 +1,4 @@
+import { candidateCardsHtml } from "./candidate-cards.js";
 import { statNote, CONCERN_NOTE } from "./config/evidence-notes.js";
 import { seasonKeywords, seasonKeywordsHtml } from "./core/season-keywords.js";
 import { TREND_SOURCE_LIST, TREND_SOURCE_TIERS } from "./config/trend-sources.js";
@@ -253,14 +254,15 @@ function renderResults() {
   RES = SHOWN[season] || [];
   const el = document.getElementById("results");
   if (!RES.length) { el.innerHTML = `<div class="empty">더 추천할 후보가 없어요.</div>`; return; }
-  el.innerHTML = `${ROUND_NOTE[season] ? `<p class="round-note">${esc(ROUND_NOTE[season])}</p>` : ""}<div class="top3">${RES.map(r => `
-    <button class="card" type="button" data-k="${esc(lineKey(r.l))}">
-      <div class="body">
-        <div class="herb">${esc(r.l.herb)}${r.l.hanja ? `(${r.l.hanja})` : ""} · ${esc(r.l.purpose)} · ${r.l.functional ? "기능성 보고 필요" : "일반 화장품"}</div>
-        <h3>${esc(r.l.name)}</h3>
-        <div class="price">${r.l.lineup.map(([t, k, ml, p]) => `${esc(k)} ${qty(t, ml)} ${won(p)}`).join(" · ")}</div>
-      </div>
-    </button>`).join("")}</div>`;
+  el.innerHTML = `${ROUND_NOTE[season] ? `<p class="round-note">${esc(ROUND_NOTE[season])}</p>` : ""}${candidateCardsHtml(RES)}`;
+  el.querySelectorAll(".candidate-card__media img").forEach(image => {
+    const showFallback = () => {
+      image.hidden = true;
+      image.nextElementSibling.hidden = true;
+    };
+    image.addEventListener("error", showFallback, { once: true });
+    if (image.complete && !image.naturalWidth) showFallback();
+  });
   el.querySelectorAll("[data-k]").forEach(b => b.onclick = () => openDetail(RES.find(r => lineKey(r.l) === b.dataset.k)));
 }
 async function reroll() {

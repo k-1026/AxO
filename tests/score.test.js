@@ -3,7 +3,10 @@ import { describe, it, expect } from "vitest";
 import * as fallback from "../src/data/fallback.js";
 import { buildCandidates, rankLines } from "../src/core/candidates.js";
 import { scoreLine, scoreChartHtml, CRITERIA } from "../src/core/score.js";
-import { MARKET } from "../src/config/market-evidence.js";
+import { MARKET } from "../src/config/market-ingredient.js";
+
+/* 상위권 차지 5점 후보(성분이 든 제품 50개 미만)가 있는 라인 하나 */
+const rareLine = season => buildCandidates(fallback, season).find(l => MARKET[l.herb]?.score === 5);
 
 const line = (season, herb, purpose) => buildCandidates(fallback, season).find(l => l.herb === herb && l.purpose === purpose);
 const firstPurpose = herb => fallback.HERBS.find(h => h.herb === herb).purposes[0];
@@ -15,8 +18,15 @@ describe("기준표", () => {
     expect(CRITERIA.reduce((a, c) => a + c.weight, 0)).toBe(100);
     for (const c of CRITERIA) expect(c.levels).toHaveLength(5);
   });
-  it("원료 48개 모두 '상위권 차지' 자료와 출처 날짜가 있어요", () => {
-    for (const h of fallback.HERBS) expect(MARKET[h.herb]?.date, h.herb).toBeTruthy();
+  it("원료 48개 모두 성분 기준 자료가 있어요 (점수 또는 '확인 필요' 이유)", () => {
+    for (const h of fallback.HERBS) expect(MARKET[h.herb]?.score || MARKET[h.herb]?.status === "check", h.herb).toBeTruthy();
+  });
+  it("성분이 든 제품 수 → 점수: 5,000↑ 1 · 1,000↑ 2 · 300↑ 3 · 50↑ 4 · 그 아래 5", () => {
+    for (const m of Object.values(MARKET).filter(m => m.score)) {
+      const n = m.count;
+      expect(m.score).toBe(n >= 5000 ? 1 : n >= 1000 ? 2 : n >= 300 ? 3 : n >= 50 ? 4 : 5);
+    }
+    expect(MARKET["우슬"]).toMatchObject({ score: 3, term: "우슬추출물" });
   });
 });
 
@@ -33,13 +43,18 @@ describe("점수 매기기", () => {
     const g = item(scoreLine(l, { season: "가을", seasons: fallback.SEASONS }), "gb");
     expect([g.score, g.status]).toEqual([null, "nodata"]);
   });
-  it("A안: 원료명 제품 0개는 수요 확인 전이면 4점까지만, 수요가 확인되면 5점", () => {
-    expect(MARKET["당귀"].score).toBe(5);
-    expect(item(sc("가을", "당귀", "영양"), "market").score).toBe(4);
-    expect(item(sc("가을", "당귀", "영양", { 당귀: { confirmed: true } }), "market").score).toBe(5);
+  it("A안: 성분이 든 제품 50개 미만은 수요 확인 전이면 4점까지만, 수요가 확인되면 5점", () => {
+    const l = ["봄", "여름", "가을", "겨울"].map(s => [s, rareLine(s)]).find(([, l]) => l);
+    const [season, r] = l;
+    const at = demand => item(scoreLine(r, { season, seasons: fallback.SEASONS, demand }), "market").score;
+    expect(at()).toBe(4);
+    expect(at({ [r.herb]: { confirmed: true } })).toBe(5);
   });
-  it("가격: 경쟁 제품이 없으면 5점이 아니라 '해당 없음', 비율 5단계", () => {
-    expect(item(sc("가을", "당귀", "영양"), "price")).toMatchObject({ score: null, status: "na" });
+  it("성분 이름이 애매한 원료(황금)는 점수 대신 '확인 필요'", () => {
+    expect(MARKET["황금"].status).toBe("check");
+  });
+  it("가격: 조사한 가격이 없으면 '확인 필요', 비율 5단계", () => {
+    expect(item(sc("가을", "당귀", "영양"), "price")).toMatchObject({ score: null, status: "check" });
     expect(item(sc("가을", "작약", "미백(톤)"), "price").score).toBe(5); // 760/380 = 2배
     expect(item(sc("봄", "쑥"), "price").score).toBe(1);         // 240/380 = 0.63배
   });
@@ -74,8 +89,7 @@ describe("순서와 화면", () => {
     const html = scoreChartHtml(sc("가을", "당귀", "영양"), { title: "당귀 영양 라인 점수" });
     expect(html).toContain("근거 확보");
     expect(html).toContain("수요 확인 필요");
-    expect(html).toContain(">해당 없음</span>");
-    expect(html).toContain("수요 확인 전이라 4점까지만");
+    expect(html).toContain("화해 검색");
     expect(html).toContain('<span class="ev-scale-me">이 라인</span>');
   });
 });

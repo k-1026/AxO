@@ -5,6 +5,7 @@
    - 터치: 첫 터치는 서랍만 열고, 열린 서랍을 한 번 더 누르면 메인으로 가요.
    - 키보드: 약장에 초점을 두고 Enter/Space. */
 import { showView } from "../app.js";
+import openingClip from "./yakryeong-intro.mp4?url";
 
 /* 상단 5행 × 6열 = 작은 서랍 30개 (앞판에는 이름을 손잡이 양쪽에: 두 글자는 1+1, 세 글자는 1+2)
    약재 이름은 대한민국약전(KP 12)·약전외한약규격집(KHP) 이름 그대로 (한국한의학연구원 한약기원사전 확인, 2026-11-26) */
@@ -73,6 +74,44 @@ function playWoodDrawerSound() {
   } catch { /* 오디오 정책 제한 */ }
 }
 
+
+function playOpening(root, stage) {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+  const skip = document.createElement("button");
+  skip.type = "button";
+  skip.className = "yj-opening";
+  skip.setAttribute("aria-label", "인트로 건너뛰기");
+
+  const video = document.createElement("video");
+  video.muted = true;
+  video.playsInline = true;
+  video.setAttribute("aria-hidden", "true");
+  skip.appendChild(video);
+  stage.hidden = true;
+  root.prepend(skip);
+
+  let done = false;
+  const finish = () => {
+    if (done || !skip.isConnected) return;
+    done = true;
+    clearTimeout(deadline);
+    const restoreFocus = document.activeElement === skip;
+    video.pause();
+    stage.hidden = false;           // 약장을 먼저 보이게 하고
+    skip.classList.add("is-done");  // 영상은 그 위에서 천천히 걷혀요
+    setTimeout(() => skip.remove(), 650);
+    if (restoreFocus) stage.focus({ preventScroll: true });
+  };
+  // 인트로 영상(약 14초: 약전골목 → 약방 문 → 약장)이 끝나면 넘어가요. 영상이 멈춰도 이 시간 뒤에는 넘어가요
+  const deadline = setTimeout(finish, 18000);
+  skip.addEventListener("click", finish, { once: true });
+  video.addEventListener("ended", finish, { once: true });
+  video.addEventListener("error", finish, { once: true });
+  video.src = openingClip;
+  video.play().catch(finish);
+}
+
 export function initYakjang() {
   const root = document.createElement("div");
   root.className = "yj-intro";
@@ -91,7 +130,8 @@ export function initYakjang() {
         <div class="yakjang-legs" aria-hidden="true"><div class="yakjang-leg"></div><div class="yakjang-leg"></div><div class="yakjang-leg"></div><div class="yakjang-leg"></div></div>
         <div class="yakjang-floor-shadow" aria-hidden="true"></div>
       </div>
-    </div>`;
+    </div>
+    <p class="yj-hint" aria-hidden="true">서랍을 열어 출시기획실로 들어가세요</p>`;
   document.body.appendChild(root);
   document.body.style.overflow = "hidden"; // 인트로 동안 뒤 페이지가 스크롤되지 않게
 
@@ -115,7 +155,7 @@ export function initYakjang() {
   function enter() {
     if (leaving) return;
     leaving = true;
-    showView("home");
+    showView("launch");
     root.classList.add("is-leaving");
     setTimeout(() => {
       document.body.style.overflow = "";
@@ -149,4 +189,6 @@ export function initYakjang() {
   stage.addEventListener("keydown", e => {
     if (e.key === "Enter" || e.key === " ") { e.preventDefault(); enter(); }
   });
+
+  playOpening(root, stage);
 }
