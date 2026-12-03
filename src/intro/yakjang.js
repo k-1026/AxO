@@ -115,7 +115,7 @@ export function initYakjang() {
   function enter() {
     if (leaving) return;
     leaving = true;
-    showView("home");
+    showView("launch");
     root.classList.add("is-leaving");
     setTimeout(() => {
       document.body.style.overflow = "";
