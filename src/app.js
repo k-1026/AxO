@@ -1,3 +1,4 @@
+import { SEASON_ICONS } from "./config/season-icons.js";
 import { candidateCardsHtml } from "./candidate-cards.js";
 import { statNote, CONCERN_NOTE } from "./config/evidence-notes.js";
 import { seasonKeywords, seasonKeywordsHtml } from "./core/season-keywords.js";
@@ -33,7 +34,7 @@ export function productVisual() {
 /* ════════ 화면 ════════ */
 function renderSeasons() {
   const el = document.getElementById("seasons");
-  el.innerHTML = Object.keys(SEASONS).map(s => `<button class="season" role="tab" type="button" aria-selected="${s === season}" data-s="${s}">${SEASONS[s].icon} ${s}</button>`).join("");
+  el.innerHTML = Object.keys(SEASONS).map(s => `<button class="season" role="tab" type="button" aria-selected="${s === season}" data-s="${s}" style="--season-icon-color:${SEASON_ICONS[s].color};--season-icon-tint:${SEASON_ICONS[s].tint}"><span class="season-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">${SEASON_ICONS[s].paths}</svg></span><span>${s}</span></button>`).join("");
   el.querySelectorAll(".season").forEach(b => b.onclick = () => selectSeason(b.dataset.s));
 }
 function renderSeasonInfo() {

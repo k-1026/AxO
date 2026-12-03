@@ -58,10 +58,55 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .hero .in { max-width: 1280px; margin: 0 auto; padding: 34px 24px 26px; display: flex; flex-direction: column; gap: 18px; }
 .season-info { scroll-margin-top: 60px; }
 .hero h1 { font-family: var(--serif); font-size: clamp(1.9rem, 4vw, 2.8rem); font-weight: 700; letter-spacing: -.01em; }
-.seasons { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; padding: 18px 0; }
-/* 계절 버튼 글씨 = 위쪽 메뉴 글씨 크기 */
-.season { border: 1px solid var(--line); background: rgba(255,255,255,.7); border-radius: 999px; padding: 12px 28px; cursor: pointer; font-size: 1.1rem; font-weight: 700; color: var(--ink); display: flex; gap: .3em; align-items: center; }
-.season[aria-selected="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+.seasons {
+  --season-icon-size: clamp(48px, 4.8vw, 58px);
+  --season-icon-gap: clamp(24px, 4.5vw, 54px);
+  display: flex;
+  justify-content: center;
+  gap: var(--season-icon-gap);
+  padding: 18px 0;
+}
+.season {
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  min-width: var(--season-icon-size);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  font-size: .85rem;
+  font-weight: 650;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.season-icon {
+  display: grid;
+  place-items: center;
+  width: var(--season-icon-size);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--season-icon-tint);
+  color: var(--season-icon-color);
+  transition: background-color .2s ease, transform .2s ease;
+}
+.season-icon svg { width: 43%; height: 43%; }
+.season[aria-selected="true"] { color: var(--season-icon-color); }
+.season[aria-selected="true"] .season-icon {
+  outline: 1px solid currentColor;
+  outline-offset: 3px;
+}
+@media (hover: hover) {
+  .season:hover .season-icon {
+    transform: translateY(-2px);
+    background: color-mix(in srgb, var(--season-icon-tint) 91%, var(--season-icon-color));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .season-icon { transition: none; }
+  .season:hover .season-icon { transform: none; }
+}
 .round-note { margin: 0 0 10px; font-size: .85rem; color: var(--muted); }
 /* 계절별 피부 키워드 (트렌드 박스 아래) */
 .season-kw { grid-column: 1 / -1; margin: 4px 0 0 50px; }
@@ -162,8 +207,6 @@ th { color: var(--muted); font-weight: 500; font-size: .76rem; }
   .topbar .in { gap: 12px; padding: 10px 16px; flex-wrap: wrap; }
   .menu { order: 3; width: 100%; gap: 18px; }
   .hero .in, .main, .page { padding-left: 16px; padding-right: 16px; }
-  .seasons { gap: 8px; flex-wrap: nowrap; }
-  .season { padding: 10px 14px; font-size: 1rem; }
 }
 @media (prefers-reduced-motion: reduce) { .card { animation: none; } }
 
@@ -347,8 +390,6 @@ html, body { font-size: 16px; -webkit-font-smoothing: antialiased; }
 .hero { background: radial-gradient(120% 140% at 50% 0%, var(--hero1) 0%, var(--bg) 70%); }
 .hero-info { background: var(--bg); }
 .view-launch .main { background: var(--alt); max-width: none; padding-left: max(24px, calc((100vw - 1232px) / 2)); padding-right: max(24px, calc((100vw - 1232px) / 2)); }
-.season { background: #fff; border-color: transparent; box-shadow: 0 1px 3px rgba(80, 40, 20, .08); transition: background .3s, color .3s, box-shadow .3s; }
-.season:hover { box-shadow: 0 4px 14px rgba(80, 40, 20, .10); }
 .card { border: 0; border-radius: 22px; background: #fff; box-shadow: 0 1px 2px rgba(80, 40, 20, .05); transition: transform .3s cubic-bezier(0, 0, .5, 1), box-shadow .3s cubic-bezier(0, 0, .5, 1); }
 .card:hover { transform: translateY(-3px); box-shadow: 0 12px 30px rgba(80, 40, 20, .09); }
 .trend-bubble { border-color: transparent; background: var(--alt); }
