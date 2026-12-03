@@ -1,4 +1,5 @@
 import "./styles.css";
+import "./candidate-cards.css";
 import "./auth/auth.css";
 import "./chat/chat.css";
 import "./plan/plan.css";

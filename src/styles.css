@@ -382,38 +382,3 @@ html, body { font-size: 16px; -webkit-font-smoothing: antialiased; }
 .ev-chart { border: 0; background: var(--alt); border-radius: 22px; padding: 22px 24px; }
 .ev-why-list { background: #fff; border-color: transparent; }
 .btn-line { border-color: var(--line); background: #fff; }
-
-/* ---- 후보 카드 타일 (MEJ 2026-12-03): 크림색 카드 위 흰 접시에 약재를 담아 보여줘요. 접시는 천천히 떠 있어요 ----
-   애플 서비스 페이지의 '꽉 찬 타일'에서 움직임만 가져오고, 색은 우리 크림 바탕을 써요. */
-#results .cand-tile { position: relative; min-height: 380px; border: 0; border-radius: 26px; overflow: hidden; color: var(--ink); isolation: isolate; justify-content: flex-end;
-  background: linear-gradient(170deg, #FFFDFA 0%, color-mix(in srgb, var(--herb) 7%, #F6F0E7) 100%);
-  box-shadow: 0 1px 2px rgba(80, 40, 20, .05), inset 0 0 0 1px rgba(150, 120, 90, .16);
-  transition: transform .6s cubic-bezier(.2, .8, .2, 1), box-shadow .6s cubic-bezier(.2, .8, .2, 1); }
-#results .cand-tile:hover { transform: translateY(-6px); box-shadow: 0 24px 46px rgba(80, 50, 30, .14), inset 0 0 0 1px rgba(150, 120, 90, .2); }
-#results .cand-tile:active { transform: translateY(-2px) scale(.99); }
-#results .cand-tile .body { position: relative; z-index: 2; border-top: 0; padding: 0 26px 26px; background: none; gap: 6px; }
-#results .cand-tile .herb { color: var(--muted); font-weight: 600; }
-#results .cand-tile h3 { color: var(--ink); font-size: 1.4rem; }
-#results .cand-tile .price { color: var(--muted); }
-/* 접시 무대 */
-.cand-tile .ct-stage { position: absolute; z-index: 1; left: 0; right: 0; top: 20px; height: 232px; pointer-events: none; }
-.cand-tile .ct-plate { position: absolute; left: 50%; top: 8px; width: 214px; height: 214px; margin-left: -107px; border-radius: 50%;
-  background:
-    radial-gradient(circle at 50% 48%, #FFFFFF 0 58%, #F4F2EF 63%, #FDFCFB 68%, #FFFFFF 80%, #F0EDE8 100%);
-  box-shadow: 0 16px 28px rgba(70, 45, 30, .13), 0 2px 4px rgba(70, 45, 30, .08), inset 0 -3px 8px rgba(0, 0, 0, .04);
-  animation: ct-float 6s ease-in-out infinite; transition: transform .7s cubic-bezier(.2, .8, .2, 1); }
-.cand-tile .ct-food { position: absolute; inset: 7%; display: grid; place-items: center; transition: transform 1.2s cubic-bezier(.2, .8, .2, 1); }
-.cand-tile .ct-img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 4px 5px rgba(60, 35, 20, .25)); }
-.cand-tile .ct-draw { width: 100%; height: 100%; }
-.cand-tile .ct-shadow { position: absolute; left: 50%; top: 200px; width: 170px; height: 22px; margin-left: -85px; border-radius: 50%; background: radial-gradient(closest-side, rgba(70, 40, 25, .2), transparent); animation: ct-shadow 6s ease-in-out infinite; }
-.cand-tile:nth-child(2) .ct-plate, .cand-tile:nth-child(2) .ct-shadow { animation-delay: -2s; }
-.cand-tile:nth-child(3) .ct-plate, .cand-tile:nth-child(3) .ct-shadow { animation-delay: -4s; }
-.cand-tile:hover .ct-plate { transform: scale(1.04); }
-.cand-tile:hover .ct-food { transform: rotate(8deg) scale(1.04); }
-.cand-tile .ct-go { position: absolute; z-index: 3; top: 16px; right: 16px; font-size: .76rem; font-weight: 700; color: var(--ink); background: rgba(255, 255, 255, .85); backdrop-filter: blur(8px); border-radius: 999px; padding: 6px 12px;
-  opacity: 0; transform: translateY(-4px); transition: opacity .35s, transform .35s; }
-.cand-tile:hover .ct-go, .cand-tile:focus-visible .ct-go { opacity: 1; transform: none; }
-@keyframes ct-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -8px; } }
-@keyframes ct-shadow { 0%, 100% { transform: scaleX(1); opacity: 1; } 50% { transform: scaleX(.86); opacity: .65; } }
-@media (prefers-reduced-motion: reduce) { .cand-tile .ct-plate, .cand-tile .ct-shadow { animation: none; } #results .cand-tile, .cand-tile .ct-food, .cand-tile .ct-plate { transition: none; } }
-@media print { .cand-tile .ct-plate, .cand-tile .ct-shadow { animation: none; } }
