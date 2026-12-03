@@ -118,6 +118,7 @@ declare
   v_used   numeric;
   v_job    public.image_jobs;
   v_queued boolean := false;
+  v_exists boolean := false;
 begin
   if p_user is null or p_estimated is null or p_estimated <= 0 or p_attempt < 0 or p_idx not between 0 and 2 then
     return jsonb_build_object('status', 'not_found');
@@ -130,7 +131,9 @@ begin
   perform pg_advisory_xact_lock(hashtext('image_budget:' || v_day::text));
 
   select * into v_job from public.image_jobs where version_id = p_version_id and idx = p_idx and attempt = p_attempt;
-  if found and v_job.state <> 'released' then
+  -- found 는 다음 select 마다 바뀌어요. 같은 시도 줄이 있었는지는 여기서 따로 기억해요 (12/3 고침: 새 줄이 저장되지 않던 문제)
+  v_exists := found;
+  if v_exists and v_job.state <> 'released' then
     return jsonb_build_object('status', 'exists', 'job', to_jsonb(v_job));
   end if;
 
@@ -152,7 +155,7 @@ begin
     return jsonb_build_object('status', 'over_budget', 'used', v_used, 'cap', v_cap, 'queued', v_queued);
   end if;
 
-  if found then
+  if v_exists then
     update public.image_jobs set state = 'reserved', usage_day = v_day, estimated_neurons = p_estimated,
            product_manifest = coalesce(p_manifest, '[]'::jsonb), error_code = null, updated_at = now()
      where id = v_job.id returning * into v_job;
