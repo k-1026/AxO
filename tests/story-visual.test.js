@@ -397,6 +397,19 @@ describe("/api/plan-visual 전체 흐름", { timeout: 60000 }, () => {
   });
 });
 
+describe("제품 샘플 지시문 보강 (HSJ 12/3: 제품 4개 중 마스크 파우치가 겹쳐 3개로 잡힘)", () => {
+  const plan4 = { ...CONTENT.plan, products: [...CONTENT.plan.products, { type: "mask", name: "마스크", ml: 25 }] };
+  it("제품마다 따로 서고 겹치거나 뒤에 숨지 않음 · 제품 사이 흰 빈 띠 · 마지막에 개수 다시 세기", () => {
+    const t = samplePrompt({ plan: plan4, colors: COLORS });
+    expect(t).toMatch(/nothing is placed behind, in front of, on top of or leaning against another product/);
+    expect(t).toMatch(/clear strip of plain white background/);
+    expect(t).toContain("count the objects: exactly 4 separate products");
+  });
+  it("마스크는 혼자 똑바로 선 파우치", () => {
+    expect(samplePrompt({ plan: plan4, colors: COLORS })).toMatch(/mask \(25ml\) — flat sachet pouch standing upright by itself/);
+  });
+});
+
 describe("하루 예산 · 관리자 알림 · 대기열 (HSJ 12/3: 사용자별 한도 없음)", () => {
   const queueDeps = t => ({ ...t.deps, serviceClient: t.store.serviceClient });
   const err = async p => { try { await p; return null; } catch (e) { return e; } };
@@ -476,6 +489,13 @@ describe("하루 예산 · 관리자 알림 · 대기열 (HSJ 12/3: 사용자별
     expect(sql).toMatch(/grant execute on function public\.set_image_job_state_as\([^)]*\) to service_role;/);
     expect(sql).not.toMatch(/_as\([^)]*\) to authenticated/);
     expect(sql).not.toMatch(/grant execute on function public\._/);
+  });
+
+  it("SQL: 같은 시도 줄이 있었는지는 첫 select 직후에 기억해요 (found 는 다음 select 마다 바뀌어 새 줄이 저장되지 않던 문제, 12/3)", () => {
+    const sql = readFileSync(new URL("../supabase/migrations/2026-12-02_story_image_jobs.sql", import.meta.url), "utf8");
+    const body = sql.slice(sql.indexOf("function public._reserve_image_job"), sql.indexOf("revoke all on function public._reserve_image_job"));
+    expect(body).toMatch(/attempt = p_attempt;\s*(--[^\n]*\n\s*)?v_exists := found;/);
+    expect(body).not.toMatch(/\bif found\b/);
   });
 
   it("vercel.json: 대기열 Cron 은 예산 초기화(00:00 UTC) 뒤에 매일 한 번", () => {

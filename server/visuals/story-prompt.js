@@ -55,7 +55,7 @@ export const SAMPLE_BG = "#FFFFFF";
 /* 용기 모양 (제품 종류 → 일반적인 용기). 기획안의 종류 값 그대로 써요. */
 export const CONTAINER = {
   toner: "tall slim bottle", serum: "small dropper or pump bottle", cream: "short wide jar with lid", lotion: "pump bottle",
-  mist: "slim spray bottle", cleanser: "tube or pump bottle", eye: "small tube", pad: "flat round jar", mask: "flat pouch"
+  mist: "slim spray bottle", cleanser: "tube or pump bottle", eye: "small tube", pad: "flat round jar", mask: "flat sachet pouch standing upright by itself on its bottom edge, front facing the camera"
 };
 
 /* 글자를 부르는 요소: 빼거나 무지로 (세 지시문 공통) */
@@ -101,6 +101,9 @@ export function samplePrompt({ plan, colors }) {
     `Studio product photograph of an original skincare line: exactly ${list.length} products standing upright side by side in one row, in this order from left to right:`,
     items,
     "Keep the real relative heights between the products. Front view at eye level, every product fully visible from cap to base, all standing on the same baseline, evenly spaced with clear empty gaps between them, no overlapping, nothing cut off by the frame, products occupy the central area with wide margins.",
+    // HSJ 12/3: 제품 4개(마스크 파우치가 크림 병 뒤에 겹침) → 3개로 잡혀 못 쓴 결과 보강
+    "Every product stands alone as its own separate object: nothing is placed behind, in front of, on top of or leaning against another product, and no product hides part of another. Between every two neighboring products there is a clear strip of plain white background, about half a product wide, from the top of the frame down to the baseline.",
+    `Before finishing, count the objects: exactly ${list.length} separate products, one for each item in the list above, and no extra objects.`,
     `Background: one seamless, perfectly flat, solid pure white color (${SAMPLE_BG}) filling the whole frame. No floor line, no gradient, no shadows, no reflections, no props, no plants, no ingredients, no stand, no podium.`,
     "Even soft studio lighting, crisp clean edges, high detail, photorealistic materials.",
     "Design the containers only from the plan's concept and target audience below: shape, material, finish and mood should express them. The products of the line share one design language.",
