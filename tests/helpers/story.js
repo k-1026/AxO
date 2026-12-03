@@ -28,18 +28,22 @@ export function guideBackground(kind, mode) {
   return encodePng(drawGuide(spec, guideOf(kind, kind === "packaging" ? spec.mode : undefined)));
 }
 
-/** 가짜 저장소: plan-images 파일·image_jobs·예산 예약·plan_images 를 메모리에서 흉내 내요 (DB 함수 규칙과 같은 순서) */
-export function memoryStoryStore({ budget = 3000, userBudget = 3000, content }) {
-  const files = new Map(), jobs = [], images = [];
-  let seq = 0;
+/** 가짜 저장소: plan-images 파일·image_jobs·예산 예약·plan_images·관리자 알림·대기열을 메모리에서 흉내 내요 (DB 함수 규칙과 같은 순서)
+ *  앱 전체 하루 예산 하나만 있어요 (사용자별 한도 없음). state.budget 으로 바꿀 수 있어요. */
+export function memoryStoryStore({ budget = 3000, content }) {
+  const files = new Map(), jobs = [], images = [], queue = [], alerts = [];
+  const state = { budget, versionId: "v1" };
+  let seq = 0, qseq = 0, tick = 0;
+  const stamp = () => new Date(Date.UTC(2026, 11, 3, 0, 0, tick++)).toISOString();
   const T = ["reserved>released", "reserved>generating", "generating>failed", "generating>uncertain", "generating>background_saved",
     "background_saved>done", "background_saved>composite_failed", "background_saved>background_saved", "composite_failed>background_saved", "composite_failed>composite_failed", "background_saved>unusable", "composite_failed>unusable"];
   const live = () => jobs.filter(j => j.state !== "released");
   return {
-    files, jobs, images,
+    files, jobs, images, queue, alerts, state,
     userClient: () => ({}), getUser: async () => ({ id: "u1" }),
+    serviceClient: userId => ({ actAs: userId ?? null }),
     getPlan: async () => ({ id: "p1", season: "여름", herb: "어성초", purpose: "모공·피지" }),
-    getVersion: async () => ({ id: "v1", version_no: 1, content, images: images.map(i => ({ ...i })) }),
+    getVersion: async () => ({ id: state.versionId, version_no: 1, content, images: images.map(i => ({ ...i })) }),
     listVersionNos: async () => [1],
     signedUrls: async (_c, paths) => Object.fromEntries(paths.map(p => [p, `https://signed/${p}`])),
     async readFile(_c, p) { if (!files.has(p)) throw Object.assign(new Error("not found"), { status: 404 }); return files.get(p); },
@@ -52,12 +56,18 @@ export function memoryStoryStore({ budget = 3000, userBudget = 3000, content }) 
     },
     async imageJobs(_c, versionId, idx) { return jobs.filter(j => j.version_id === versionId && j.idx === idx).sort((a, b) => b.attempt - a.attempt).map(j => ({ ...j })); },
     async sampleJob(_c, _planId, outputPath) { const j = jobs.find(x => x.idx === 0 && x.state === "done" && x.output_path === outputPath); return j ? { ...j } : null; },
-    async reserveImageJob(_c, { versionId, idx, attempt, estimated, cap, manifest }) {
+    async reserveImageJob(c0, { versionId, idx, attempt, estimated, cap, manifest, regenerate = false }) {
       const ex = jobs.find(j => j.version_id === versionId && j.idx === idx && j.attempt === attempt);
       if (ex && ex.state !== "released") return { status: "exists", job: { ...ex } };
-      const c = Math.min(budget, cap), used = live().reduce((a, j) => a + j.estimated_neurons, 0);
-      if (used + estimated > c) return { status: "over_budget", used, cap: c };
-      if (used + estimated > userBudget) return { status: "over_user_budget", used, cap: userBudget };
+      const c = Math.min(state.budget, cap), used = live().reduce((a, j) => a + j.estimated_neurons, 0);
+      if (used + estimated > c) {
+        const a = alerts.find(x => x.usage_day === "2026-12-03");
+        if (a) Object.assign(a, { cap: c, used, blocked_count: a.blocked_count + 1 }); else alerts.push({ usage_day: "2026-12-03", cap: c, used, blocked_count: 1 });
+        const enqueue = !c0?.actAs; // Cron(서비스)이 부르면 다시 넣지 않아요
+        if (enqueue && !queue.some(q => q.version_id === versionId && q.idx === idx && ["waiting", "running"].includes(q.state)))
+          queue.push({ id: `q${++qseq}`, user_id: "u1", plan_id: "p1", version_id: versionId, idx, regenerate, state: "waiting", tries: 0, last_error: null, created_at: stamp(), updated_at: stamp() });
+        return { status: "over_budget", used, cap: c, queued: enqueue };
+      }
       const now = new Date().toISOString();
       const job = { id: `job${++seq}`, version_id: versionId, idx, attempt, state: "reserved", estimated_neurons: estimated, actual_neurons: null, product_manifest: manifest, created_at: now, updated_at: now };
       jobs.push(job);
@@ -70,6 +80,15 @@ export function memoryStoryStore({ budget = 3000, userBudget = 3000, content }) 
         f.background_path ? { background_path: f.background_path } : {}, f.output_path ? { output_path: f.output_path } : {},
         { error_code: ["failed", "uncertain", "composite_failed", "unusable"].includes(to) ? f.error_code : null }, f.checks ? { checks: f.checks } : {});
       return { ...j };
+    },
+    async queuedImages(_c, versionId) { return [...new Set(queue.filter(q => q.version_id === versionId && ["waiting", "running"].includes(q.state)).map(q => q.idx))].sort(); },
+    async requeueStale(_db, olderThanIso) { for (const q of queue) if (q.state === "running" && q.updated_at < olderThanIso) q.state = "waiting"; },
+    async waitingQueue(_db, limit = 50) { return queue.filter(q => q.state === "waiting").sort((a, b) => a.created_at.localeCompare(b.created_at) || a.idx - b.idx).slice(0, limit).map(q => ({ ...q })); },
+    async setQueueState(_db, id, from, to, { error = null, tries } = {}) {
+      const q = queue.find(x => x.id === id);
+      if (!q || q.state !== from) return null;
+      Object.assign(q, { state: to, last_error: error, updated_at: stamp() }, tries != null ? { tries } : {});
+      return { ...q };
     }
   };
 }

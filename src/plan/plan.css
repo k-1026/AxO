@@ -84,6 +84,7 @@
 .my-empty .btn-line { margin-top: 8px; }
 /* 스토리 이미지 (패키징 4:3 · 팝업 3:4) 는 잘리지 않게 전체를 보여 줘요 */
 .my-story img { object-fit: contain; }
+.my-queued { position: absolute; left: 8px; right: 8px; bottom: 8px; margin: 0; font-size: .78rem; background: rgba(255,255,255,.92); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; }
 .my-regen { position: absolute; right: 8px; bottom: 8px; font: inherit; font-size: .78rem; background: rgba(255,255,255,.92); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; cursor: pointer; }
 .my-scn-body { padding: 12px 14px 16px; }
 .my-scn-body h4 { margin: 0 0 4px; }
@@ -151,7 +152,7 @@
   @page { size: A4; margin: 14mm 12mm; }
   html, body { background: #fff !important; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .topbar, .site-footer, .yj-intro, .auth-dialog, .my-side, .my-back, .my-notice, .my-tools, .my-regen, .my-empty button, .my-old { display: none !important; }
+  .topbar, .site-footer, .yj-intro, .auth-dialog, .my-side, .my-back, .my-notice, .my-tools, .my-regen, .my-queued, .my-empty button, .my-old { display: none !important; }
   .view:not(#view-my) { display: none !important; }
   .my-layout { display: block; }
   .my-main { max-width: none; }

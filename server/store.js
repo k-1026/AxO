@@ -1,4 +1,5 @@
 /* 기획안 저장소: 사용자 로그인 토큰으로 Supabase를 불러요. 서비스 키는 쓰지 않아서 RLS가 그대로 적용돼요.
+ * (예외: 이미지 대기열 Cron 만 serviceClientFor 로 서비스 키를 써요 — 아래 '이미지 대기열' 참고)
  * userClient 말고는 모두 client를 첫 인자로 받아요 (테스트에서 가짜 client를 넣을 수 있게). */
 import { createClient } from "@supabase/supabase-js";
 
@@ -222,7 +223,17 @@ export async function entitlements(client) {
 
 /* ── 스토리 비주얼 에이전트 (제품 샘플 → 패키징 → 팝업, Cloudflare) 작업 기록·파일 ──────────────
    supabase/migrations/2026-12-02_story_image_jobs.sql 의 표·함수를 써요 (적용 전에는 CLOUDFLARE_IMAGE_ENABLED 를 켜지 않아요).
-   모두 사용자 로그인 토큰(client)으로 불러서 RLS·소유권 검사가 그대로 적용돼요. 서비스 키는 쓰지 않아요. */
+   버튼으로 만들 때는 사용자 로그인 토큰(client)으로 불러서 RLS·소유권 검사가 그대로 적용돼요.
+   예외: 대기열 처리 Cron(api/image-queue.js)만 serviceClientFor 로 대기열 줄의 주인 대신 불러요 (*_as 함수, service_role 전용). */
+
+/** 대기열 처리용 서비스 클라이언트. actAs = 대기열 줄의 주인 (예약·상태 바꾸기를 그 사용자로 기록해요). 서버 Cron 에서만 써요. */
+export function serviceClientFor(env, userId) {
+  const url = env.SUPABASE_URL || env.VITE_SUPABASE_URL;
+  if (!url || !env.SUPABASE_SERVICE_ROLE_KEY) throw new StoreError("서버 설정(환경변수)이 빠졌어요.");
+  const client = createClient(url, env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+  client.actAs = userId ?? null;
+  return client;
+}
 
 /** 그 버전·이미지 번호의 작업 기록 (시도 번호 큰 순) */
 export async function imageJobs(client, versionId, idx) {
@@ -242,18 +253,21 @@ export async function sampleJob(client, planId, outputPath) {
 }
 
 /** 예산 확인 + 예약 (DB 함수가 잠금 안에서 한 번에). → {status, job?, used?, cap?} */
-export async function reserveImageJob(client, { versionId, idx, attempt, estimated, cap, manifest }) {
-  const data = check(await client.rpc("reserve_image_job", {
-    p_version_id: versionId, p_idx: idx, p_attempt: attempt, p_estimated: estimated, p_cap: cap, p_manifest: manifest
-  }), "이미지 예산 예약").data;
+/*  예산을 넘으면 관리자 알림(image_budget_alerts)을 남기고, 버튼으로 부른 경우 대기열(image_queue)에 넣어요 → {status:"over_budget", queued:true} */
+export async function reserveImageJob(client, { versionId, idx, attempt, estimated, cap, manifest, regenerate = false }) {
+  const args = { p_version_id: versionId, p_idx: idx, p_attempt: attempt, p_estimated: estimated, p_cap: cap, p_manifest: manifest };
+  const data = check(client.actAs
+    ? await client.rpc("reserve_image_job_as", { p_user: client.actAs, ...args })
+    : await client.rpc("reserve_image_job", { ...args, p_regenerate: regenerate }), "이미지 예산 예약").data;
   return data ?? { status: "not_found" };
 }
 
 /** 상태 바꾸기 (지금 상태가 from 일 때만). 바뀐 줄 또는 null */
 export async function setImageJobState(client, jobId, from, to, { background_path = null, output_path = null, error_code = null, checks = null } = {}) {
-  const data = check(await client.rpc("set_image_job_state", {
-    p_job_id: jobId, p_from: from, p_to: to, p_background_path: background_path, p_output_path: output_path, p_error_code: error_code, p_checks: checks
-  }), "이미지 작업 상태 저장").data;
+  const args = { p_job_id: jobId, p_from: from, p_to: to, p_background_path: background_path, p_output_path: output_path, p_error_code: error_code, p_checks: checks };
+  const data = check(client.actAs
+    ? await client.rpc("set_image_job_state_as", { p_user: client.actAs, ...args })
+    : await client.rpc("set_image_job_state", args), "이미지 작업 상태 저장").data;
   return data && data.id ? data : null;
 }
 
@@ -278,4 +292,36 @@ export async function saveStoryImage(client, versionId, idx, path, bytes) {
   check(await client.storage.from(BUCKET).upload(path, bytes, { contentType: "image/png", upsert: true }), "이미지 업로드");
   check(await client.from("plan_images").upsert({ version_id: versionId, idx, path }, { onConflict: "version_id,idx" }), "이미지 경로 저장");
   return path;
+}
+
+/* ── 이미지 대기열 (하루 예산이 다 차서 못 만든 이미지 · HSJ 12/3) ──────────────── */
+
+/** 그 버전에서 대기 중인 이미지 번호 [idx…] (사용자 client, 본인 줄만 보여요) */
+export async function queuedImages(client, versionId) {
+  const rows = check(
+    await client.from("image_queue").select("idx").eq("version_id", versionId).in("state", ["waiting", "running"]),
+    "이미지 대기열 조회"
+  ).data ?? [];
+  return [...new Set(rows.map(r => r.idx))].sort();
+}
+
+/** (Cron·서비스 client) 오래 멈춘 running 줄을 다시 waiting 으로 (함수가 중간에 끊긴 경우) */
+export async function requeueStale(db, olderThanIso) {
+  check(await db.from("image_queue").update({ state: "waiting", updated_at: new Date().toISOString() }).eq("state", "running").lt("updated_at", olderThanIso), "대기열 되돌리기");
+}
+
+/** (Cron·서비스 client) 대기 중인 줄, 먼저 들어온 순서 · 같은 시각이면 이미지 번호 순 */
+export async function waitingQueue(db, limit = 50) {
+  return check(
+    await db.from("image_queue").select("*").eq("state", "waiting").order("created_at", { ascending: true }).order("idx", { ascending: true }).limit(limit),
+    "대기열 읽기"
+  ).data ?? [];
+}
+
+/** (Cron·서비스 client) 줄 하나 상태 바꾸기 (지금 상태가 from 일 때만). 바뀐 줄 또는 null */
+export async function setQueueState(db, id, from, to, { error = null, tries } = {}) {
+  const patch = { state: to, updated_at: new Date().toISOString(), last_error: error };
+  if (tries != null) patch.tries = tries;
+  const rows = check(await db.from("image_queue").update(patch).eq("id", id).eq("state", from).select("*"), "대기열 상태 저장").data ?? [];
+  return rows[0] ?? null;
 }

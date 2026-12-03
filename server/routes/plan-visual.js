@@ -1,5 +1,6 @@
 /* POST /api/plan-visual: {plan_id, version_no?, idx(0 제품 샘플 · 1 제품 패키징 · 2 브랜드 팝업), regenerate?} → {idx, url, usage, warnings}
-   스토리 비주얼 에이전트(server/visuals/story-agent.js). 버튼을 눌렀을 때만 불려요 (자동 생성 없음).
+   스토리 비주얼 에이전트(server/visuals/story-agent.js). 버튼을 눌렀을 때 불려요.
+   하루 예산이 다 차면 429 + 대기열에 넣고, 예산이 초기화된 뒤 Cron(api/image-queue.js)이 자동으로 만들어요 (HSJ 12/3).
    - CLOUDFLARE_IMAGE_ENABLED=true 가 아니면 아무것도 읽거나 만들지 않고 503.
    - 최신 버전에서만 만들어요. 이미 있으면(다시 만들기가 아니면) 그대로 돌려줘서 두 번 만들지 않아요.
    - 실패해도 Gemini·다른 유료 모델로 바꾸지 않아요. */

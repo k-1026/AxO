@@ -15,12 +15,19 @@
     },
     "api/trend-collect.js": {
       "maxDuration": 300
+    },
+    "api/image-queue.js": {
+      "maxDuration": 300
     }
   },
   "crons": [
     {
       "path": "/api/trend-collect",
       "schedule": "0 0 * * *"
+    },
+    {
+      "path": "/api/image-queue",
+      "schedule": "10 0 * * *"
     }
   ]
 }

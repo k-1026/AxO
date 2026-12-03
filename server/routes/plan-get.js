@@ -61,6 +61,9 @@ export default async function planGet(body, { token, deps, env = {} }) {
   const urls = await store.signedUrls(client, paths.filter(Boolean));
   const image_urls = paths.map(p => (p && urls[p]) || null);
   const { images, ...v } = version;
+  /* 하루 예산이 다 차서 대기 중인 이미지 번호 (켜져 있을 때만 · 표가 아직 없으면 빈 목록) */
+  let image_queued = [];
+  if (storyOn(env) && store.queuedImages) { try { image_queued = await store.queuedImages(client, version.id); } catch { image_queued = []; } }
   return {
     plan: { id: plan.id, season: plan.season, herb: plan.herb, purpose: plan.purpose },
     version: { ...v, content: publicContent(v.content) },
@@ -69,6 +72,7 @@ export default async function planGet(body, { token, deps, env = {} }) {
     image_urls,
     image_layout: story ? "story" : "legacy",
     /* 이미지 만들기 버튼을 보여 줄지 (관리자 설정이 켜져 있을 때만, 기본 꺼짐) */
-    visual_on: storyOn(env)
+    visual_on: storyOn(env),
+    image_queued
   };
 }

@@ -106,6 +106,9 @@ async function loadCutouts({ client, planId, version, store }) {
   return { tag: parseStoryPath(samplePath).tag, cutouts, crops };
 }
 
+export const OVER_BUDGET_QUEUED = "내일 오전 9시 이후 자동으로 이미지가 만들어져요.";
+export const OVER_BUDGET = "오늘 이미지 예산이 다 차서 만들지 않았어요. 내일 오전 9시 이후 다시 만들어요.";
+
 /**
  * 한 장 만들기. idx: 0 제품 샘플 · 1 제품 패키징 · 2 브랜드 팝업. regenerate: 새 시도.
  * → { path, job_id, usage, warnings, checks, reused }
@@ -154,9 +157,9 @@ export async function runStoryImage({ client, user, planId, version, idx, regene
       : popupPrompt({ spec, plan: content.plan, colors, design: popDesign, packaging: packDesign?.description });
     const estimated = estimateNeurons(spec, refs);
     if (decision.action === "new") {
-      const r = await store.reserveImageJob(client, { versionId: version.id, idx, attempt, estimated, cap: appDailyCap(env), manifest });
-      if (r.status === "over_budget") throw new HttpError(429, `오늘 이 앱의 이미지 예산(자체 추정 ${r.cap} Neurons)을 넘어 만들지 않았어요. 내일(오전 9시, 00:00 UTC) 다시 시도해 주세요.`, { code: "over_budget" });
-      if (r.status === "over_user_budget") throw new HttpError(429, "오늘 내 이미지 생성 한도를 넘어 만들지 않았어요. 내일 다시 시도해 주세요.", { code: "over_user_budget" });
+      const r = await store.reserveImageJob(client, { versionId: version.id, idx, attempt, estimated, cap: appDailyCap(env), manifest, regenerate: !!regenerate });
+      // 앱 전체 하루 예산만 봐요 (사용자별 한도 없음, HSJ 12/3). 다 차면 DB 가 관리자 알림을 남기고 대기열에 넣어요.
+      if (r.status === "over_budget") throw new HttpError(429, r.queued ? OVER_BUDGET_QUEUED : OVER_BUDGET, { code: "over_budget", queued: !!r.queued });
       if (r.status === "exists") throw new HttpError(409, "이미지를 만들고 있어요. 잠시 후 다시 확인해 주세요.");
       if (r.status !== "reserved" || !r.job) throw new HttpError(404, "기획안 버전을 찾지 못했어요.");
       job = r.job;

@@ -14,6 +14,9 @@ import { CloudflareImageError } from "../server/llm/cloudflare.js";
 import planVisual from "../server/routes/plan-visual.js";
 import planGet from "../server/routes/plan-get.js";
 import { sampleImage, samplePng, SAMPLE_RECTS, guideBackground, memoryStoryStore, solid } from "./helpers/story.js";
+import { processQueue } from "../server/visuals/image-queue.js";
+import { OVER_BUDGET_QUEUED } from "../server/visuals/story-agent.js";
+import { readFileSync } from "node:fs";
 
 const CONTENT = {
   season: "여름", herb: "어성초", purpose: "모공·피지",
@@ -391,5 +394,93 @@ describe("/api/plan-visual 전체 흐름", { timeout: 60000 }, () => {
   it("지난 버전에서는 만들지 않아요 (409)", async () => {
     const t = setup();
     expect(await status(t.call({ idx: 0, version_no: 2 }))).toBe(409);
+  });
+});
+
+describe("하루 예산 · 관리자 알림 · 대기열 (HSJ 12/3: 사용자별 한도 없음)", () => {
+  const queueDeps = t => ({ ...t.deps, serviceClient: t.store.serviceClient });
+  const err = async p => { try { await p; return null; } catch (e) { return e; } };
+
+  it("예산이 다 차면 만들지 않고(429) 관리자 알림을 남기고 대기열에 넣어요", async () => {
+    const t = setup({ budget: 50 });
+    const e = await err(t.call({ idx: 0 }));
+    expect(e.status).toBe(429);
+    expect(e.message).toBe(OVER_BUDGET_QUEUED);
+    expect(e.extra).toMatchObject({ code: "over_budget", queued: true });
+    expect(t.deps.generateImage).not.toHaveBeenCalled();
+    expect(t.store.alerts).toEqual([expect.objectContaining({ usage_day: "2026-12-03", cap: 50, blocked_count: 1 })]);
+    expect(t.store.queue).toEqual([expect.objectContaining({ version_id: "v1", idx: 0, state: "waiting", regenerate: false })]);
+  });
+
+  it("여러 번 눌러도 대기열은 한 줄, 알림은 막힌 횟수만 늘어요", async () => {
+    const t = setup({ budget: 50 });
+    await err(t.call({ idx: 0 }));
+    await err(t.call({ idx: 0 }));
+    expect(t.store.queue).toHaveLength(1);
+    expect(t.store.alerts[0].blocked_count).toBe(2);
+  });
+
+  it("기획안 화면에 대기 중인 이미지 번호를 보내요", async () => {
+    const t = setup({ budget: 50 });
+    await err(t.call({ idx: 0 }));
+    const r = await planGet({ plan_id: "p1" }, { token: "t", env: ENV, deps: { ...t.deps, store: { ...t.store, listVersionNos: async () => [1] } } });
+    expect(r.image_queued).toEqual([0]);
+  });
+
+  it("예산이 초기화되면 Cron 이 대기열을 먼저 들어온 순서대로 만들어요", async () => {
+    const t = setup({ budget: 50 });
+    await err(t.call({ idx: 0 }));
+    t.store.state.budget = 3000;
+    const r = await processQueue({ env: ENV, deps: queueDeps(t) });
+    expect(r).toMatchObject({ seen: 1, done: 1, failed: 0, stopped: null });
+    expect(t.store.queue[0].state).toBe("done");
+    expect(t.store.images.map(i => i.idx)).toEqual([0]);
+    expect(t.deps.generateImage).toHaveBeenCalledTimes(1);
+  });
+
+  it("Cron 도 예산이 다 차면 멈추고 줄은 다음 날로 넘겨요 (다시 넣거나 시도 횟수를 늘리지 않아요)", async () => {
+    const t = setup({ budget: 50 });
+    await err(t.call({ idx: 0 }));
+    const r = await processQueue({ env: ENV, deps: queueDeps(t) });
+    expect(r.stopped).toBe("budget");
+    expect(t.store.queue).toHaveLength(1);
+    expect(t.store.queue[0]).toMatchObject({ state: "waiting", tries: 0 });
+    expect(t.deps.generateImage).not.toHaveBeenCalled();
+  });
+
+  it("최신 버전이 아니게 된 줄은 만들지 않고 cancelled", async () => {
+    const t = setup({ budget: 50 });
+    await err(t.call({ idx: 0 }));
+    t.store.state.budget = 3000;
+    t.store.state.versionId = "v2";
+    const r = await processQueue({ env: ENV, deps: queueDeps(t) });
+    expect(r.cancelled).toBe(1);
+    expect(t.deps.generateImage).not.toHaveBeenCalled();
+  });
+
+  it("이미지 생성이 꺼져 있으면 Cron 은 아무것도 하지 않아요", async () => {
+    const t = setup({ budget: 50 });
+    const r = await processQueue({ env: { ...ENV, CLOUDFLARE_IMAGE_ENABLED: "false" }, deps: queueDeps(t) });
+    expect(r).toEqual({ skipped: "off" });
+  });
+
+  it("SQL: 사용자별 한도 없음 · 알림·대기열 표 · 서비스 전용 함수", () => {
+    const sql = readFileSync(new URL("../supabase/migrations/2026-12-02_story_image_jobs.sql", import.meta.url), "utf8");
+    expect(sql).not.toMatch(/user_daily_neurons\s+numeric/);
+    expect(sql).not.toContain("over_user_budget");
+    expect(sql).toMatch(/drop column if exists user_daily_neurons/);
+    expect(sql).toMatch(/create table if not exists public\.image_budget_alerts/);
+    expect(sql).toMatch(/create table if not exists public\.image_queue/);
+    expect(sql).toMatch(/revoke all on public\.image_budget_alerts from anon, authenticated;/);
+    expect(sql).toMatch(/grant execute on function public\.reserve_image_job_as\([^)]*\) to service_role;/);
+    expect(sql).toMatch(/grant execute on function public\.set_image_job_state_as\([^)]*\) to service_role;/);
+    expect(sql).not.toMatch(/_as\([^)]*\) to authenticated/);
+    expect(sql).not.toMatch(/grant execute on function public\._/);
+  });
+
+  it("vercel.json: 대기열 Cron 은 예산 초기화(00:00 UTC) 뒤에 매일 한 번", () => {
+    const v = JSON.parse(readFileSync(new URL("../vercel.json", import.meta.url), "utf8"));
+    expect(v.crons).toContainEqual({ path: "/api/image-queue", schedule: "10 0 * * *" });
+    expect(v.functions["api/image-queue.js"].maxDuration).toBe(300);
   });
 });

@@ -112,7 +112,7 @@
 | 이미지 API | 없음(12/2 삭제) | `POST /api/plan-visual` `{plan_id, version_no, idx(0~2), regenerate?}` — 장마다 따로 요청(Vercel 300초 제한 대비). idx 1·2는 idx 0(제품 샘플)이 있어야 만들 수 있음 |
 | 저장 | `plan_images`(idx 0~2)·비공개 저장소 `plan-images` 남아 있음 | 그대로 사용. 오려 낸 제품 PNG·받은 배경도 같은 저장소의 내 폴더에 보관(재사용) |
 | 작업 기록·예산 | 없음 | 새 표(작업 상태·자체 추정 사용량·중복 방지)와 DB 함수 — **마이그레이션 파일만 만들고 적용은 별도 승인** |
-| 화면 (`src/plan/my.js`) | 이미지 칸 '준비 중', 제품 이미지 칸 '준비 중' | 제품 이미지 칸(주의사항 아래)에 idx 0, 패키징·팝업 칸에 idx 1·2. **버튼으로만** 생성(자동 생성 없음) |
+| 화면 (`src/plan/my.js`) | 이미지 칸 '준비 중', 제품 이미지 칸 '준비 중' | 제품 이미지 칸(주의사항 아래)에 idx 0, 패키징·팝업 칸에 idx 1·2. 버튼으로 생성. 하루 예산이 다 차면 '대기 중'으로 두고 예산 초기화 뒤 자동 생성 (§34, HSJ 12/3) |
 | 수정 챗봇 | 이미지 안 만듦 | 콘셉트·타깃·제품이 바뀐 새 버전은 이미지가 비고, 사용자가 다시 만든다 |
 | 설정 | — | `IMAGE_ENGINE=cloudflare`, `CLOUDFLARE_IMAGE_ENABLED`(기본 꺼짐), `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_DAILY_NEURON_BUDGET`. 키는 서버에서만 |
 
@@ -353,3 +353,14 @@
 - 칸 수 지시 후 1회 생성 (HSJ 12/3): 칸 3개에 제품 3개, 빈 칸 없음. 펌프·스프레이 머리가 샘플과 더 비슷해짐. 아쉬움: 가운데 칸 뒤쪽이 두 겹 둥근 모양으로 어색함, 뚜껑이 상자에 붙은 것과 왼쪽에 따로 놓인 것이 함께 보임, 상자 오른쪽이 화면 끝에 조금 잘림.
 - 보완 (HSJ 12/3): 칸은 제품 모양을 따른 홈 하나씩(두 겹·겹친 홈 금지), 뚜껑은 상자 뒤에 붙은 하나만(따로 놓인 뚜껑·두 번째 상자 금지), 열린 뚜껑까지 상자 전체가 여백을 두고 화면 안에.
 - 보완 후 1회 생성 (HSJ 12/3): 뚜껑은 상자 뒤에 붙은 하나만(해결), 칸은 깔끔한 홈 모양. 새 문제: 빈 둥근 홈이 다시 하나 생김, 상자 밖 왼쪽에 펌프 병이 하나 더 서 있고 상자 안 왼쪽 병은 펌프 대신 뚜껑, 열린 뚜껑 윗부분이 화면 위 끝에 잘림. 모델이 개수·화면 안 지시를 매번 같게 지키지는 않음.
+
+## 34. 하루 예산 · 관리자 알림 · 대기열 (HSJ 12/3)
+
+- HSJ 결정: 사용자별 하루 한도·기획안 건수 제한은 두지 않음. 앱 전체 하루 최대 Neurons 하나만 두고 관리자가 SQL 로 바꿈 (`update public.image_budget_config set daily_neurons = … where id;`). 서버 환경변수 `CLOUDFLARE_DAILY_NEURON_BUDGET` 은 더 낮게만 바꿀 수 있음.
+- 예산이 다 차면: 그날 이미지 생성을 막고(429, "내일 오전 9시 이후 자동으로 이미지가 만들어져요." (HSJ 12/3 문구)), Supabase `image_budget_alerts` 에 그날 한 줄을 남김 (cap·used·처음/마지막 막힌 시각·막힌 횟수). 관리자는 Supabase 대시보드 Table Editor 에서 확인. 사이트 배너·메일은 없음.
+- 막힌 이미지는 `image_queue` 에 들어감 (같은 버전·같은 이미지는 대기 줄 하나). 화면은 그 칸을 '대기 중'으로 보여 줌 (`/api/plan-get` 의 `image_queued`).
+- 자동 생성: Vercel Cron `/api/image-queue` 가 매일 00:10 UTC(오전 9시 10분, 예산 초기화 00:00 UTC 뒤)에 먼저 들어온 순서대로 그날 예산 안에서 만듦. 예산이 다시 차거나 Cloudflare 한도(429)에 걸리면 멈추고 남은 줄은 다음 날로. 최신 버전이 아니게 된 줄은 cancelled. 시간 한도 240초 (maxDuration 300초).
+- 이전 규칙 '버튼으로만 생성, 자동 생성 없음'을 바꿈 (HSJ 승인 12/3). 자동 생성은 대기열에 들어간 이미지만 해당.
+- 보안: Cron 은 `CRON_SECRET` Bearer 가 맞을 때만 실행. 로그인 사용자가 없어 `SUPABASE_SERVICE_ROLE_KEY` 로 대기열 줄의 주인 대신 기록함 — `reserve_image_job_as`·`set_image_job_state_as` 는 service_role 에만 실행 권한. 공통 본체(`_reserve_image_job`·`_set_image_job_state`)는 누구에게도 실행 권한을 주지 않음. 알림 표는 anon·authenticated 접근 없음, 대기열 표는 본인 줄 읽기만.
+- 적용 전 상태: 마이그레이션(`supabase/migrations/2026-12-02_story_image_jobs.sql`)은 아직 적용하지 않음. `CLOUDFLARE_IMAGE_ENABLED=true` 가 아니면 Cron 도 아무것도 하지 않음.
+
