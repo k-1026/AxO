@@ -132,6 +132,10 @@ export function packagingPrompt({ plan, colors, design }) {
     `The set holds exactly ${COUNT_WORD[list.length] || "several"} products, one in each cavity, in the same order as in the reference from left to right: ${items}. Keep their relative sizes as in the reference.`,
     // HSJ 12/3: 상자 칸 수 = 제품 수 (방법 A 첫 결과에 빈 칸이 하나 더 나옴)
     `The insert has exactly ${COUNT_WORD[list.length] || "as many"} cavities — the same number as the products — and every cavity holds a product: no empty cavities, no extra slots, no spare compartments.`,
+    // HSJ 12/3 (칸 수 수정 뒤 결과): 뚜껑 둘, 가운데 칸 두 겹 모양, 상자가 화면 끝에 잘림 → 아래 세 문장
+    "Each cavity is ONE clean recess that follows its own product's outline exactly — a single simple shape per product, no doubled, overlapping or merged recesses, no extra hollows behind the products.",
+    "The box has only ONE lid, hinged to the back of the box and lifted open behind it; no separate loose lid, no second box or lid lying beside it.",
+    "The whole box, including its open lid, is fully inside the frame with a comfortable margin on every side; nothing of the box is cut off by the image edges.",
     PACK_STYLING,
     PACK_HERO,
     colorLine(colors) + " The box's outside uses the accent shade; the inside, insert and cloth use the light body and background tones.",

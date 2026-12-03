@@ -82,6 +82,10 @@ describe("지시문: 기획안 내용만 · 원료색 · 글자 없음", () => {
     expect(pk).toMatch(/The insert has exactly three cavities — the same number as the products — and every cavity holds a product: no empty cavities/);
     const pk2 = packagingPrompt({ plan: { ...CONTENT.plan, products: CONTENT.plan.products.slice(0, 2) }, colors: COLORS, design: CONTENT.designs[0] });
     expect(pk2).toMatch(/exactly two products/); expect(pk2).toMatch(/The insert has exactly two cavities/);
+    // HSJ 12/3: 칸은 제품 모양 하나씩 · 뚜껑은 상자에 붙은 하나만 · 상자 전체가 화면 안에
+    expect(pk).toMatch(/Each cavity is ONE clean recess that follows its own product's outline exactly/); expect(pk).toMatch(/no doubled, overlapping or merged recesses/);
+    expect(pk).toMatch(/The box has only ONE lid, hinged to the back of the box/); expect(pk).toMatch(/no separate loose lid/);
+    expect(pk).toMatch(/The whole box, including its open lid, is fully inside the frame/); expect(pk).toMatch(/nothing of the box is cut off by the image edges/);
     expect(pk).toMatch(/leaf shadows/); expect(pk).toMatch(/The products are the hero/);
     expect(pk).not.toMatch(/composited|Do not draw any cosmetic products|LAYOUT GUIDE/);
     const pkLines = pk.split("\n");
