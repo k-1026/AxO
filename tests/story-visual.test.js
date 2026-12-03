@@ -64,17 +64,28 @@ describe("지시문: 기획안 내용만 · 원료색 · 글자 없음", () => {
     const pk = packagingPrompt({ spec: specFor("packaging", "inside"), plan: CONTENT.plan, colors: COLORS, design: CONTENT.designs[0] });
     const pp = popupPrompt({ spec: specFor("popup"), plan: CONTENT.plan, colors: COLORS, design: CONTENT.designs[1], packaging: CONTENT.designs[0].description });
     for (const t of [pk, pp]) {
-      expect(t).toMatch(t === pk ? /Do not draw any cosmetic products/ : /NO cosmetic products anywhere in the store/);
+      if (t === pp) expect(t).toMatch(/NO cosmetic products anywhere in the store/);
       expect(t).toMatch(/signboards/); expect(t).toMatch(/newspapers/); expect(t).toMatch(/price tags/); expect(t).toMatch(/receipts/);
       expect(t).toContain(COLORS.cap);
-      expect(t).toMatch(/LAYOUT GUIDE/);
+      expect(t).toMatch(t === pk ? /reference image \(input_image_0\)/ : /LAYOUT GUIDE/);
       expect(t).not.toContain(CONTENT.plan.key_claims[0]);
     }
     expect(pk).toContain(CONTENT.designs[0].description);
     expect(pp).toContain(CONTENT.designs[1].description);
     expect(pp).toContain(CONTENT.designs[0].description); // 패키징과 이어지게
-    expect(pk).toMatch(/satin drawstring pouch/); expect(pk).toMatch(/tinted tissue paper/); expect(pk).toMatch(/described, not copied/);
-    expect(pk).toMatch(/deeper-shade ribbon/); expect(pk).not.toMatch(/contrasting/);
+    // 패키징 방법 A (HSJ 12/3): 제품 샘플을 참고 사진으로, 모델이 상자 칸에 담긴 제품까지 그림 · 숫자 없이 글로
+    expect(pk.startsWith("A wide landscape photograph. A premium skincare gift set photograph, seen from slightly above at an angle.")).toBe(true);
+    expect(pk).toMatch(/fitted molded insert with a separate cavity shaped for each product/);
+    expect(pk).toMatch(/the same container shapes, cap colors and body colors as in the reference, with no labels, no logos and no text/);
+    expect(pk).toMatch(/do not copy its white background/); expect(pk).toMatch(/exactly three products/);
+    // HSJ 12/3: 상자 칸 수 = 제품 수, 빈 칸 없음
+    expect(pk).toMatch(/The insert has exactly three cavities — the same number as the products — and every cavity holds a product: no empty cavities/);
+    const pk2 = packagingPrompt({ plan: { ...CONTENT.plan, products: CONTENT.plan.products.slice(0, 2) }, colors: COLORS, design: CONTENT.designs[0] });
+    expect(pk2).toMatch(/exactly two products/); expect(pk2).toMatch(/The insert has exactly two cavities/);
+    expect(pk).toMatch(/leaf shadows/); expect(pk).toMatch(/The products are the hero/);
+    expect(pk).not.toMatch(/composited|Do not draw any cosmetic products|LAYOUT GUIDE/);
+    const pkLines = pk.split("\n");
+    expect(pkLines.slice(0, -1).join(" ").replace(/#[0-9A-F]{6}/gi, "").replace(/input_image_0/g, "")).not.toMatch(/\d/);
     // 15차 (HSJ 12/2): 지시문 속 숫자 없음 (크기·위치는 안내 그림에만). JSON 데이터·색 코드·입력 이미지 이름만 예외
     const lines = pp.split("\n");
     const body = lines.slice(0, -1).join(" ").replace(/#[0-9A-F]{6}/gi, "").replace("input_image_0", "");
@@ -284,12 +295,12 @@ describe("/api/plan-visual 전체 흐름", { timeout: 60000 }, () => {
 
     const r1 = await t.call({ idx: 1 });
     req = t.deps.generateImage.mock.calls[1][0];
-    expect([req.width, req.height, req.images.length]).toEqual([1920, 1440, 1]); // 자리 안내 그림만
+    expect([req.width, req.height, req.images.length]).toEqual([1920, 1440, 1]); // 제품 샘플 참고 사진 1장 (HSJ 12/3 방법 A)
+    expect(req.images[0].name).toBe("product-sample.png");
     expect(req.prompt).not.toContain("solid pure white");
     const pack = t.store.jobs.find(j => j.idx === 1);
     expect(pack.state).toBe("done");
-    expect(pack.checks.checks.every(c => c.ok)).toBe(true);
-    expect(pack.checks.checks.find(c => c.name.startsWith("제품 불투명 픽셀")).ok).toBe(true);
+    expect(pack.checks.products_composited).toBe(false); expect(pack.checks.mode).toBe("reference");
     expect(pack.checks.sample).toBe(parseStoryPath(sample.output_path).tag);
     expect(decodeImage(t.store.files.get(pack.output_path)).width).toBe(1920);
 
