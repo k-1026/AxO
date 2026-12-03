@@ -68,6 +68,14 @@ describe("지시문: 기획안 내용만 · 원료색 · 글자 없음", () => {
     expect(Object.keys(PRODUCT_SHAPE).sort()).toEqual(["cleanser", "cream", "eye", "lotion", "mask", "mist", "pad", "serum", "toner"]);
     for (const v of Object.values(PRODUCT_SHAPE)) expect(v).toMatch(/ — no /);
   });
+  it("6종 시험 뒤 HSJ 결정 (12/3): 클렌저 광택 뚜껑 · 크림 봉긋한 둥근 뚜껑 · 마스크 강조색 파우치 · 아이 뚜껑이 바닥에 닿은 튜브·얇고 길쭉한 토출구", () => {
+    expect(PRODUCT_SHAPE.cleanser).toMatch(/same glossy finish as the caps of the other products/);
+    expect(PRODUCT_SHAPE.cream).toMatch(/top swells upward into a gentle, plump dome/); expect(PRODUCT_SHAPE.cream).toMatch(/not flat/);
+    expect(PRODUCT_SHAPE.eye).toMatch(/at the BOTTOM the tube narrows into a thin, elongated nozzle/); expect(PRODUCT_SHAPE.eye).toMatch(/nothing points upward/); expect(PRODUCT_SHAPE.eye).toMatch(/one fifth of the tube's height/);
+    expect(PRODUCT_SHAPE.mask).toMatch(/whole pouch is colored in this line's accent color/);
+    expect(PRODUCT_SHAPE.eye).toMatch(/cap rests on the floor/);
+    expect(PRODUCT_SHAPE.eye).not.toMatch(/pointed/);
+  });
   it("패키징·팝업: 제품을 그리지 않고, 간판·책·가격표 등 글자 요소를 빼고, 기획안 디자인 설명을 데이터로", () => {
     const pk = packagingPrompt({ spec: specFor("packaging", "inside"), plan: CONTENT.plan, colors: COLORS, design: CONTENT.designs[0] });
     const pp = popupPrompt({ spec: specFor("popup"), plan: CONTENT.plan, colors: COLORS, design: CONTENT.designs[1], packaging: CONTENT.designs[0].description });

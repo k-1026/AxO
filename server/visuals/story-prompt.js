@@ -90,18 +90,22 @@ export function validColors(c) {
 
 /* ① 제품 샘플: 제품당 1장 (HSJ 12/3 설계 §35). 한 장에 여러 개를 그리면 개수·겹침·뚜껑 색이 흔들려서,
    제품마다 지시문 1개로 따로 만들고(같은 seed) 코드로 모아요. 문장은 12/3 2차 시험 그대로 (뚜껑 금속 느낌 그대로, 디자인 문장 추가 안 함).
-   모양 문장: 무엇이 달렸고 무엇이 없는지. toner·serum·cream 은 시험 완료, 나머지 6종은 실제 시험 전. */
+   모양 문장: 무엇이 달렸고 무엇이 없는지. 9종 실제 시험 (12/3): toner·serum·lotion·mist·pad 는 그대로, cream·cleanser·eye·mask 는 HSJ 결정으로 고침. 고친 뒤 시험: cleanser·mask 는 이 정도로 충분 (HSJ), cream 뚜껑 봉긋 (시험 통과) · eye 토출구 아래쪽·몸통 1/5 (시험 통과). 9종 확정 (HSJ 12/3). */
 export const PRODUCT_SIZE = { width: 512, height: 1024 };
 export const PRODUCT_SHAPE = {
   toner: "a tall slim cylindrical bottle with a simple screw cap on top — no spray head, no pump, no dropper",
   serum: "a small short bottle with a dropper cap: a rubber squeeze bulb on top of a short collar — no spray head, no pump",
-  cream: "a wide, low, round jar much wider than it is tall, with a wide flat screw lid — no spray head, no pump, no dropper",
+  // HSJ 12/3 (6종 시험 뒤): 크림은 패드 단지와 구분되게 뚜껑의 둥근 느낌을 강조 → (고친 뒤 시험) 뚜껑 윗부분이 봉긋 올라온 둥근 모양
+  cream: "a wide, low, round jar much wider than it is tall, with a rounded screw lid whose top swells upward into a gentle, plump dome, so the top of the lid is clearly raised and curved, not flat — no spray head, no pump, no dropper",
   lotion: "a medium-height bottle with a pump head on top: a short pump nozzle pointing sideways — no spray head, no dropper",
   mist: "a tall slim bottle with a fine-mist spray head and a short nozzle on top — no pump, no dropper",
-  cleanser: "a soft squeeze tube standing upright on its flat screw cap, the crimped flat end at the top — no pump, no spray head",
-  eye: "a small slim squeeze tube standing upright on its cap, with a slender pointed applicator tip — no pump, no spray head",
+  // HSJ 12/3: 시험에서 뚜껑이 투명으로 나옴 → 다른 제품과 같은 광택 뚜껑
+  cleanser: "a soft squeeze tube standing upright on its flat screw cap, the crimped flat end at the top; the cap has the same glossy finish as the caps of the other products in this line — no pump, no spray head",
+  // HSJ 12/3: 작은 병처럼 나옴 → 뚜껑이 바닥에 닿은 튜브형 → 토출구 얇고 길쭉하게 → (시험: 토출구가 위로 감) 토출구는 아래쪽, 몸통의 1/5 정도
+  eye: "a small slim squeeze tube standing upside down on its cap: the flat crimped seal is at the very TOP and nothing points upward; at the BOTTOM the tube narrows into a thin, elongated nozzle covered by a slim, narrow cap, and that cap rests on the floor; the nozzle and cap together are short, about one fifth of the tube's height — no pump, no spray head, no dropper",
   pad: "a wide, low, round jar with a wide flat screw lid, a little taller than a cream jar — no pump, no spray head, no dropper",
-  mask: "a flat rectangular sachet pouch standing upright by itself on its bottom edge, front facing the camera, with a small tear notch at the top corner — no cap, no bottle"
+  // HSJ 12/3: 거의 흰 크림색으로 나옴 → 파우치 자체를 콘셉트 강조색(뚜껑 색)으로
+  mask: "a flat rectangular sachet pouch standing upright by itself on its bottom edge, front facing the camera, with a small tear notch at the top corner; the whole pouch is colored in this line's accent color, the same color as the caps of the line — no cap, no bottle"
 };
 export const designSheet = c => `Shared design of this line (identical on every product of the line): cap or lid in glossy ${c.cap}; container body in softly frosted translucent glass tinted ${c.main}; visible contents tinted ${c.liquid}; smooth rounded minimal shapes; the same cap finish and the same body material on every product.`;
 
