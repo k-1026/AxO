@@ -170,7 +170,8 @@ function storySlot(i) {
   return `<div class="my-empty"><p>${esc(STORY_KINDS[i])} 이미지가 아직 없어요.</p><button class="btn-line" type="button" data-visual="${i}">이미지 만들기</button></div>`;
 }
 /* 이미지 자동 생성 (HSJ 12/4): 기획안 글을 다 쓰면 버튼 없이 제품 샘플 → 패키징 → 팝업을 차례로 만들어요.
-   - 이미지가 없는 칸만 만들고, 한 장이 끝날 때마다 기획안을 다시 불러 이미지가 하나씩 나타나요.
+   - 이미지가 없는 칸만 만들고, 한 장이 끝날 때마다 그 칸에만 이미지가 나타나요.
+     기획안을 읽는 중이니까 화면 전체를 다시 불러오지 않아요('불러오는 중' 화면·스크롤 이동 없음, HSJ 12/4).
    - 대기열에 들어갔거나(하루 예산) 멈췄거나 실패하면 거기서 멈추고, 칸에 지금처럼 이유와 [다시 만들기]가 보여요.
    - 다른 기획안·버전으로 옮기면 멈춰요. 관리자 설정이 꺼져 있거나 최신 버전이 아니면 아무것도 하지 않아요.
    - 브라우저가 차례로 부르는 방식이라 탭을 닫으면 남은 이미지는 만들지 않아요 (다시 열면 [이미지 만들기] 버튼). */
@@ -187,21 +188,43 @@ export async function autoVisuals(planId) {
       if (vis.queued.includes(idx) || vis.stopped[idx]) return;
       auto.idx = idx;
       refreshStorySlots();
+      let r;
       try {
-        await callApi("/api/plan-visual", { plan_id: planId, version_no: versionNo, idx, regenerate: false });
+        r = await callApi("/api/plan-visual", { plan_id: planId, version_no: versionNo, idx, regenerate: false });
       } catch (e) {
         const why = e instanceof AuthRequired ? "로그인이 만료됐어요. 다시 로그인해 주세요." : (e.message || "이미지를 만들지 못했어요. 잠시 후 다시 시도해 주세요.");
         auto = null;
-        if (here()) await openPlan(planId, versionNo, [why]);
+        if (!here()) return;
+        showNotice(why);
+        await refreshVis(planId, versionNo, here); // 대기열·멈춤 상태를 받아 칸에 보여 줘요
         return;
       }
       if (!here()) return;
-      await openPlan(planId, versionNo);
+      if (r?.url) { vis.urls[idx] = r.url; delete vis.stopped[idx]; }
+      else await refreshVis(planId, versionNo, here);
     }
   } finally {
     if (auto?.planId === planId) auto = null;
     if (here()) refreshStorySlots(); // 멈춘 뒤 기다리던 칸은 원래 모습([이미지 만들기] 등)으로
   }
+}
+/* 이미지 상태(주소·대기열·멈춤)만 조용히 다시 받아요. 화면 전체는 다시 그리지 않아요. 못 받아도 그대로 둬요. */
+async function refreshVis(planId, versionNo, here) {
+  try {
+    const d = await callApi("/api/plan-get", { plan_id: planId, version_no: versionNo });
+    if (!here()) return;
+    if (d.image_layout === "story") vis.urls = d.image_urls || [];
+    vis.queued = Array.isArray(d.image_queued) ? d.image_queued : [];
+    vis.stopped = d.image_stopped && typeof d.image_stopped === "object" ? d.image_stopped : {};
+  } catch { /* 칸은 지금 상태 그대로 */ }
+}
+/* 기획안 위 안내 칸에 문구를 보여 줘요 (없으면 [← 목록] 바로 아래에 만들어요) */
+function showNotice(text) {
+  const main = root().querySelector(".my-main");
+  if (!main) return;
+  let box = main.querySelector(".my-notice");
+  if (!box) { main.querySelector(".my-back")?.insertAdjacentHTML("afterend", `<div class="my-notice" role="status"></div>`); box = main.querySelector(".my-notice"); }
+  if (box) box.innerHTML = `<p>${esc(text)}</p>`;
 }
 /* 이미지 칸 3개만 지금 상태로 다시 그려요 (기획안 전체를 다시 불러오지 않아요) */
 function refreshStorySlots() {
@@ -215,13 +238,20 @@ async function makeVisual(btn, idx, regenerate) {
   const slot = btn.closest("[data-slot]");
   root().querySelectorAll("[data-visual]").forEach(b => { b.disabled = true; });
   slot.innerHTML = `<div class="my-empty"><span class="my-spin" aria-hidden="true"></span><p>이미지를 만드는 중이에요 (30초~1분)…</p></div>`;
+  /* 끝나면 화면 전체를 다시 불러오지 않고 이미지 칸만 바꿔요 ('불러오는 중' 화면·스크롤 이동 없음, HSJ 12/4) */
+  const here = () => root().dataset.plan === planId && root().dataset.version === String(versionNo);
   try {
-    await callApi("/api/plan-visual", { plan_id: planId, version_no: versionNo, idx, regenerate });
-    if (root().dataset.plan === planId) await openPlan(planId, versionNo);
+    const r = await callApi("/api/plan-visual", { plan_id: planId, version_no: versionNo, idx, regenerate });
+    if (!here()) return;
+    if (r?.url) { vis.urls[idx] = r.url; delete vis.stopped[idx]; }
+    if (regenerate && idx === 0) vis.urls = [vis.urls[0]]; // 새 제품 샘플이면 지금 패키징·팝업은 숨겨져요
   } catch (e) {
     const why = e instanceof AuthRequired ? "로그인이 만료됐어요. 다시 로그인해 주세요." : (e.message || "이미지를 만들지 못했어요. 잠시 후 다시 시도해 주세요.");
-    if (root().dataset.plan === planId) await openPlan(planId, versionNo, [why]);
+    if (!here()) return;
+    showNotice(why);
   }
+  await refreshVis(planId, versionNo, here); // 서버 기준 이미지·대기열·멈춤 상태로 맞춰요
+  if (here()) refreshStorySlots();
 }
 
 const scenarioBody = s => `<div class="my-scn-body">

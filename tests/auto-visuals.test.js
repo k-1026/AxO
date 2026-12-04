@@ -6,13 +6,24 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 /* 진짜 브라우저처럼 dataset 값은 늘 문자열로 저장해요 */
 const dataset = () => new Proxy({}, { set(t, k, v) { t[k] = String(v); return true; } });
 const slotEl = idx => ({ dataset: { story: String(idx) }, innerHTML: "" });
+/* 기획안 본문(.my-main): 위쪽 안내 칸(.my-notice)만 흉내 내요 */
+const main = {
+  notice: null,
+  querySelector(sel) {
+    if (sel === ".my-notice") return main.notice;
+    if (sel === ".my-back") return { insertAdjacentHTML() { main.notice = { innerHTML: "" }; } };
+    return null;
+  },
+  querySelectorAll: () => []
+};
 const root = {
-  dataset: dataset(), html: "", slots: [],
-  set innerHTML(v) { this.html = v; this.slots = [...v.matchAll(/data-story="(\d)"/g)].map(m => slotEl(Number(m[1]))); },
+  dataset: dataset(), html: "", slots: [], renders: 0,
+  set innerHTML(v) { this.html = v; this.renders += 1; main.notice = null; this.slots = [...v.matchAll(/data-story="(\d)"/g)].map(m => slotEl(Number(m[1]))); },
   get innerHTML() { return this.html; },
-  querySelector: sel => (sel === ".my-side" ? { innerHTML: "", appendChild() {} } : null),
+  querySelector: sel => (sel === ".my-side" ? { innerHTML: "", appendChild() {} } : sel === ".my-main" ? main : null),
   querySelectorAll(sel) { return sel === "[data-story]" ? root.slots : []; },
-  addEventListener() {}
+  handlers: {},
+  addEventListener(type, fn) { this.handlers[type] = fn; }
 };
 vi.stubGlobal("document", { querySelector: sel => (sel === "#view-my .page" ? root : null), getElementById: () => null, addEventListener() {} });
 vi.stubGlobal("window", { addEventListener() {}, confirm: () => true, __myLinesResize: true });
@@ -52,12 +63,13 @@ vi.mock("../src/lib/supabase.js", () => {
 vi.mock("../src/app.js", () => ({ productVisual: () => "", evidenceChartFor: () => "", pickError: () => "" }));
 vi.mock("../src/chat/chat.js", () => ({ mountEditChat: () => ({}) }));
 
-const { openPlan, autoVisuals } = await import("../src/plan/my.js");
+const { openPlan, autoVisuals, initMy } = await import("../src/plan/my.js");
+initMy();
 const { ApiError } = await import("../src/plan/api.js");
 
 beforeEach(() => {
   Object.assign(server, { urls: [], queued: [], stopped: {}, visualOn: true, versions: [1], latest: 1, calls: [], onVisual: null });
-  root.dataset = dataset(); root.innerHTML = "";
+  root.dataset = dataset(); root.innerHTML = ""; root.renders = 0;
 });
 const start = async (id = "p1") => { await openPlan(id); await autoVisuals(id); };
 
@@ -65,8 +77,17 @@ describe("이미지 자동 생성", () => {
   it("제품 샘플 → 패키징 → 팝업 순서로 3장을 만들어요", async () => {
     await start();
     expect(server.calls).toEqual([0, 1, 2]);
-    expect(root.html).toContain("https://img/2.png");
-    expect(root.html).not.toContain("자동으로 만들어요");
+    const slots = root.slots.map(s => s.innerHTML);
+    [0, 1, 2].forEach(i => expect(slots[i]).toContain(`https://img/${i}.png`));
+    expect(slots.join("")).not.toContain("자동으로 만들어요");
+  });
+
+  it("이미지가 생겨도 화면 전체를 다시 그리지 않아요 ('불러오는 중' 화면 없이 이미지 칸만 바뀌어요)", async () => {
+    await openPlan("p1");
+    const rendersAfterOpen = root.renders;
+    await autoVisuals("p1");
+    expect(root.renders).toBe(rendersAfterOpen);
+    expect(root.html).not.toContain("불러오는 중");
   });
 
   it("이미 있는 이미지는 건너뛰어요", async () => {
@@ -90,8 +111,9 @@ describe("이미지 자동 생성", () => {
     server.onVisual = ({ idx }) => { if (idx === 1) { server.queued = [1]; throw new ApiError("하루 예산을 다 써서 대기열에 넣었어요.", 429); } };
     await start();
     expect(server.calls).toEqual([0, 1]);
-    expect(root.html).toContain("하루 예산을 다 써서 대기열에 넣었어요.");
-    expect(root.html).toContain("대기 중이에요");
+    expect(main.notice.innerHTML).toContain("하루 예산을 다 써서 대기열에 넣었어요.");
+    expect(root.slots.find(s => s.dataset.story === "1").innerHTML).toContain("대기 중이에요");
+    expect(root.slots.find(s => s.dataset.story === "0").innerHTML).toContain("https://img/0.png");
     expect(root.slots.map(s => s.innerHTML).join("")).not.toContain("자동으로 만들어요");
   });
 
@@ -120,5 +142,38 @@ describe("이미지 자동 생성", () => {
     await openPlan("p1", 1);
     await autoVisuals("p1");
     expect(server.calls).toEqual([]);
+  });
+});
+
+/* 사용자가 직접 누르는 [이미지 만들기]·[다시 만들기]도 화면 전체를 다시 그리지 않아요 (HSJ 12/4) */
+const flush = () => new Promise(r => setTimeout(r, 0));
+async function press(idx, regen = false) {
+  const slot = root.slots.find(s => s.dataset.story === String(idx));
+  const btn = { dataset: { visual: String(idx), ...(regen ? { regen: "1" } : {}) }, closest: sel => (sel === "button" ? btn : slot) };
+  root.handlers.click({ target: { closest: () => btn } });
+  for (let i = 0; i < 20; i++) await flush();
+  return slot;
+}
+
+describe("버튼으로 만드는 이미지", () => {
+  it("[이미지 만들기]: 그 칸에만 이미지가 나오고 '불러오는 중' 화면이 없어요", async () => {
+    server.urls = ["https://img/old0.png"];
+    await openPlan("p1");
+    const rendersAfterOpen = root.renders;
+    const slot = await press(1);
+    expect(server.calls).toEqual([1]);
+    expect(slot.innerHTML).toContain("https://img/1.png");
+    expect(root.renders).toBe(rendersAfterOpen);
+  });
+
+  it("실패하면 위 안내 칸에 이유를 보여 주고, 화면 전체는 그대로예요", async () => {
+    server.urls = ["https://img/old0.png"];
+    server.onVisual = () => { server.stopped = { 2: "받은 이미지를 저장하지 못했어요." }; throw new ApiError("이미지를 만들지 못했어요.", 502); };
+    await openPlan("p1");
+    const rendersAfterOpen = root.renders;
+    const slot = await press(2);
+    expect(main.notice.innerHTML).toContain("이미지를 만들지 못했어요.");
+    expect(slot.innerHTML).toContain("다시 만들기");
+    expect(root.renders).toBe(rendersAfterOpen);
   });
 });
