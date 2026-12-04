@@ -255,8 +255,8 @@ th { color: var(--muted); font-weight: 500; font-size: .76rem; }
 .color-trend:empty { display: none; }
 .ct-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
 .ct-h { flex: 0 0 auto; font-size: .74rem; font-weight: 700; color: var(--accent); }
-.ct-coy { display: inline-flex; align-items: center; gap: 6px; }
-.ct-coy small { color: var(--muted); font-size: .72rem; }
+.ct-chips em.ct-coy { display: inline-flex; align-items: center; gap: 5px; border-color: color-mix(in srgb, var(--accent) 45%, transparent); background: #fff; }
+.ct-chips em.ct-coy b { font-weight: 700; }
 .ct-swatch { display: inline-block; width: 16px; height: 16px; border-radius: 50%; border: 1px solid rgba(0,0,0,.12); }
 .ct-chips { display: flex; flex-wrap: wrap; gap: 4px; }
 .ct-chips em { font-style: normal; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,.7); }

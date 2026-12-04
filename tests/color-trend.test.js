@@ -5,7 +5,7 @@ describe("컬러 트렌드 줄", () => {
   it("올해의 색과 계절별 리포트(봄·여름 S/S, 가을·겨울 A/W)를 보여 줘요", () => {
     const winter = colorTrendHtml("겨울");
     expect(winter).toContain("Aqua Splash");
-    expect(winter).toContain("PANTONE 14-4812");
+    expect(winter).toContain("올해의 색 2027 · 14-4812");
     expect(winter).toContain("A/W 2026/27");
     expect(winter).toContain("Muted Clay");
     const summer = colorTrendHtml("여름");
