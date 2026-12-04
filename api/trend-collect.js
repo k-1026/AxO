@@ -2,7 +2,7 @@
    - Vercel Cron 은 Authorization: Bearer {CRON_SECRET} 을 붙여 보내요. 값이 맞을 때만 실행해서, 남이 불러 AI 한도를 쓰지 못하게 해요.
    - 저장은 beauty_trend_snapshots 에 쓰기 권한이 있는 SUPABASE_SERVICE_ROLE_KEY 로만 해요. 이 키는 Vercel 환경변수에만 있고 브라우저로 가지 않아요. */
 import { createClient } from "@supabase/supabase-js";
-import { generateJson } from "../server/llm/gemini.js";
+import { generateJson, searchGrounded } from "../server/llm/gemini.js";
 import { collectTrends } from "../server/trends/collect.js";
 import { collectSearchKeywords, naverKeysFrom } from "../server/trends/naver-keywords.js";
 
@@ -32,6 +32,8 @@ export default async function handler(req, res) {
         const r = await fetch(u, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(30000) });
         return { status: r.status, bytes: r.ok ? new Uint8Array(await r.arrayBuffer()) : new Uint8Array() };
       },
+      // 팬톤 컬러 트렌드는 리서치 에이전트와 같은 Google 검색으로 찾아요 (RESEARCH_SEARCH=off 면 끔)
+      ...(env.RESEARCH_SEARCH === "off" ? {} : { search: prompt => searchGrounded(prompt, { apiKey: env.GEMINI_API_KEY, model: env.GEMINI_SEARCH_MODEL || env.GEMINI_MODEL }) }),
       generate: (prompt, schema, opts) => generateJson(prompt, schema, { apiKey: env.GEMINI_API_KEY, model: env.GEMINI_MODEL, files: opts?.files }),
       loadLatest: async () => {
         const { data, error } = await db.from("beauty_trend_snapshots").select("payload").order("updated_at", { ascending: false }).limit(1);

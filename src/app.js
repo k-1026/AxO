@@ -1,10 +1,12 @@
 import { SEASON_PICKER } from "./config/season-picker.js";
 import { candidateCardsHtml } from "./candidate-cards.js";
 import { statNote, CONCERN_NOTE } from "./config/evidence-notes.js";
+import { climateHypothesis } from "./core/climate-hypothesis.js";
+import { colorTrendHtml, colorsFromSnapshot } from "./core/color-trend.js";
 import { seasonKeywords, seasonKeywordsHtml } from "./core/season-keywords.js";
 import { TREND_SOURCE_LIST, TREND_SOURCE_TIERS } from "./config/trend-sources.js";
 import {
-  COMBO_KW, SEASON_TREND_NOTES, qty, unitOf, productOptions
+  COMBO_KW, qty, unitOf, productOptions
 } from "./config/rules.js";
 import { evidenceChartHtml } from "./core/evidence.js";
 import { TREND_EASY, TREND_WHY } from "./config/trend-easy.js";
@@ -56,7 +58,8 @@ async function selectSeason(s) {
 }
 
 function trendComment(s, data, now = Date.now()) {
-  const note = SEASON_TREND_NOTES[s];
+  const hyp = climateHypothesis(s, coreData().SEASONS || {}) || { line: "", source: "" };
+  const note = { tip: "" };
   const age = data && (now - Date.parse(data.collectedAt)) / 864e5;
   const fresh = data && Number.isFinite(age) && age >= 0 && age <= 30;
   const available = new Set(buildCandidates(coreData(), s).map(l => l.herb));
@@ -75,8 +78,8 @@ function trendComment(s, data, now = Date.now()) {
     tip: note.tip,
     source: `네이버 데이터랩 · ${data.collectedAt} 수집 · 최근 4주 / 이전 12주 · 비교 기준 1.2배 이상 상승`
   };
-  return { status: `${s} 시즌 뷰티 트렌드 흐름`, line: note.line, tip: note.tip,
-    source: `${s} 시즌에 꾸준히 이어지는 뷰티 트렌드 흐름이에요(기후는 참고). ${s} 트렌드 기사가 모이면 최신 기사 기반으로 자동으로 바뀌어요.` };
+  /* 기사도 검색 자료도 없을 때: 기후 통계로 세운 가설이라고 솔직하게 (MEJ 2026-12-04) */
+  return { status: "기사 없음 · 기후 통계 기반 가설", line: hyp.line, tip: note.tip, head: hyp.head, source: hyp.source };
 }
 document.addEventListener("click", e => { if (e.target && e.target.id === "beauty-refresh") refreshBeautyTrends(); });
 async function refreshBeautyTrends() {
@@ -134,7 +137,10 @@ function hotTrends(s) {
     title: String(i.title || "").trim(), url: i.url || "", easy: trendBrief(i), why: trendWhy(i) });
   const seasonSlides = bySeason.sort(byDate).slice(0, 5).map(i => slide(i, `🔥 ${s} 시즌 트렌드`));
   const generalSlides = general.sort(byDate).slice(0, Math.max(0, 5 - seasonSlides.length)).map(i => slide(i, "🔥 뷰티 업계 트렌드"));
-  return [...seasonSlides, ...generalSlides].filter(x => x.easy);
+  const picked = [...seasonSlides, ...generalSlides].filter(x => x.easy);
+  if (picked.length) return picked;
+  /* 그 계절 기사도, 계절과 상관없는 기사도 없으면 다른 계절로 분류된 기사라도 최신순으로 보여 줘요 (링크·출처 그대로) */
+  return items.sort(byDate).slice(0, 3).map(i => slide(i, `🔥 최신 업계 기사 · ${s} 관련 기사 없음`)).filter(x => x.easy);
 }
 
 /* 트렌드 박스는 보도처럼 사실을 그대로 전해요 (MEJ 2026-12-04): 기사 제목 + 브리핑 1~2문장.
@@ -164,7 +170,7 @@ function showTrendSlide(i) {
   const link = (text, mark) => sl.url
     ? `<a class="trend-link" href="${esc(sl.url)}" target="_blank" rel="noopener noreferrer" title="${esc(sl.meta || "원문")} 기사 원문 보기">${esc(text)}${mark ? `<span class="trend-link-mark" aria-hidden="true">${mark}</span>` : ""}</a>`
     : esc(text);
-  lineEl.innerHTML = `<span class="trend-kind">${esc(sl.easy ? sl.head : "뷰티 업계 트렌드")}${sl.meta ? `<span class="trend-meta-src">${esc(sl.meta)}</span>` : ""}</span>`
+  lineEl.innerHTML = `<span class="trend-kind">${esc(sl.head || "뷰티 업계 트렌드")}${sl.meta ? `<span class="trend-meta-src">${esc(sl.meta)}</span>` : ""}</span>`
     + (sl.title ? `<strong class="trend-headline">${link(sl.title, " ↗")}</strong>` : "")
     + sentences.map((t, n) => `<span class="trend-main">${link(t, n === sentences.length - 1 && sl.url ? " ↗" : "")}</span>`).join("")
     + (sl.why ? `<span class="trend-why"><b>시사점</b>${esc(sl.why)}</span>` : "");
@@ -199,7 +205,10 @@ function renderTrendComment() {
   document.getElementById("trend-status").textContent = comment.status;
   const line = comment.line.replace(/올리브영의\s*|장업신문의\s*/g, "").replace(/올리브영은\s*/g, "관련 콘텐츠에서는 ").replace(/장업신문은\s*/g, "관련 기사에서는 ");
   const hot = hotTrends(season);
-  startTrendTicker(hot.length ? hot : [{ line }]);
+  startTrendTicker(hot.length ? hot : [{ line, head: comment.head }]);
+  const colorEl = document.getElementById("color-trend");
+  const found = colorsFromSnapshot(BEAUTY_TRENDS && BEAUTY_TRENDS.colors);
+  if (colorEl) colorEl.innerHTML = found ? colorTrendHtml(season, found.coy, found.bySeason) : colorTrendHtml(season);
   renderSeasonKeywords();
   document.getElementById("trend-source").textContent = comment.source;
   const evHtml = (comment.evidence || []).map(item => `<a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer" title="${esc(item.title)}">${esc(item.source)} · ${esc(item.publishedAt)} · ${esc(item.kind || "자료")} ↗</a>`).join("");

@@ -8,6 +8,7 @@ import { matchesSeason, seasonGuide } from "../../src/core/trend-season.js";
 import { SEASONS as SEASON_DATA } from "../../src/data/fallback.js";
 import { TREND_SOURCE_LIST } from "../../src/config/trend-sources.js";
 import { parseOliveyoungPress, parseHwahaeRanking, pageText } from "./readers.js";
+import { researchColors } from "./colors.js";
 
 /* 매일 읽는 출처 (기사·보도자료·랭킹) / 보고서 출처 (바뀌었을 때만 요약) */
 export const FEEDS = TREND_SOURCE_LIST.filter(s => s.tier === "daily" && !s.optional).map(s => ({ id: s.id, source: s.name, kind: s.kind, url: s.feed.url, reader: s.feed.kind }));
@@ -343,12 +344,15 @@ export async function collectTrends(deps) {
   // 기사 고르기도 보고서 요약·키워드 수집과 동시에 불러요
   const list = candidates.sort((a, b) => (b.publishedAt || "").localeCompare(a.publishedAt || "")).slice(0, MAX_CANDIDATES);
   const picksP = list.length ? Promise.resolve(deps.generate(buildPickPrompt(list), PICK_SCHEMA)).then(raw => cleanPicks(raw, list)) : Promise.resolve([]);
-  const [reportChecks, sk, picks] = await Promise.all([Promise.all(reportSlots), searchP, picksP]);
+  /* 컬러 트렌드(팬톤): 7일에 한 번 웹 검색. 실패해도 수집은 계속하고 이전 값을 써요 */
+  const colorsP = researchColors({ search: deps.search, generate: deps.generate, prev: prev?.colors, now })
+    .catch(e => { console.warn("[trend-collect] 컬러 트렌드 검색 실패, 이전 값 유지:", e?.message || e); return null; });
+  const [reportChecks, sk, picks, colors] = await Promise.all([Promise.all(reportSlots), searchP, picksP, colorsP]);
   checks.push(...reportChecks.filter(Boolean));
   if (sk) checks.push(sk.check);
   const searchKeywords = sk?.data ?? null;
   const anyChecked = checks.some(c => c.status === "checked");
-  if (!picks.length && !reportsUpdated && !anyChecked && !searchKeywords) return { saved: false, picked: 0, candidates: list.length, checks, reportsUpdated };
+  if (!picks.length && !reportsUpdated && !anyChecked && !searchKeywords && !colors) return { saved: false, picked: 0, candidates: list.length, checks, reportsUpdated };
   // 계절 인사이트: 오늘 고른 기사 + 남아 있는 기사 중 그 계절 기사만 근거로 새로 만들어요 (기사가 있는 계절만, AI 1번 더)
   let insights = {};
   if (picks.length) {
@@ -359,6 +363,8 @@ export async function collectTrends(deps) {
     }
   }
   const payload = mergeSnapshot(prev, picks, checks, now, insights, reports, searchKeywords);
+  const keptColors = colors || prev?.colors;
+  if (keptColors) payload.colors = keptColors;
   await deps.save(payload);
-  return { saved: true, picked: picks.length, candidates: list.length, checks, reportsUpdated };
+  return { saved: true, picked: picks.length, candidates: list.length, checks, reportsUpdated, colorsUpdated: Boolean(colors) };
 }
