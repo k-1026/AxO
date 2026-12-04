@@ -1,0 +1,645 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HerbHub 설계도</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --pink:#FFC6E6; --pink-d:#E9579F; --lime:#F0FA6E; --ink:#2B2B2B; --sub:#5A5A5A;
+  --gray:#F4F4F6; --mid:#CDCDCD; --line:#E2E2E6; --white:#FFFFFF;
+  --code:#DDEBFF; --code-d:#2F6BD8; --ai:#FFE3F2; --ai-d:#D2468F; --img:#FFF6C9; --img-d:#B68A00;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#E9E9EE;color:var(--ink);font-family:'Noto Sans KR','Malgun Gothic',sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+@page{size:A4 landscape;margin:0}
+.page{width:297mm;height:210mm;margin:10mm auto;background:var(--white);position:relative;overflow:hidden;padding:13mm 15mm 12mm;display:flex;flex-direction:column}
+@media print{html,body{background:#fff}.page{margin:0;page-break-after:always;break-after:page}.page:last-child{page-break-after:auto}}
+@media screen and (max-width:1150px){.page{transform-origin:top left}}
+
+/* header */
+.hd{display:flex;align-items:flex-end;justify-content:space-between;border-bottom:2.5px solid var(--ink);padding-bottom:3.2mm;margin-bottom:5mm}
+.hd .no{font-family:'Archivo Black',sans-serif;font-size:10pt;background:var(--ink);color:var(--lime);padding:1mm 3mm;border-radius:20px;margin-right:3mm}
+.hd h1{font-family:'Black Han Sans',sans-serif;font-weight:400;font-size:21pt;letter-spacing:-.3px;display:flex;align-items:center}
+.hd h1 em{margin-left:1.6mm;font-style:normal;background:linear-gradient(transparent 58%,var(--lime) 58%);padding:0 1mm}
+.hd .meta{font-size:8pt;color:var(--sub);text-align:right;line-height:1.5}
+.lead{font-size:9.5pt;color:var(--sub);margin:-2mm 0 4mm}
+.ft{position:absolute;left:15mm;right:15mm;bottom:5.5mm;display:flex;justify-content:space-between;font-size:7pt;color:#8a8a8a}
+.ft b{color:var(--ink)}
+
+/* generic */
+.box{border:1.4px solid var(--ink);border-radius:9px;padding:3mm 3.5mm;background:#fff}
+.box h4{font-size:9.5pt;font-weight:900;margin-bottom:1.2mm}
+.box p,.box li{font-size:8pt;line-height:1.5;color:#333}
+.box ul{list-style:none}
+.box li::before{content:"· ";color:var(--pink-d);font-weight:900}
+.tag{display:inline-block;font-size:6.8pt;font-weight:700;padding:.4mm 2mm;border-radius:20px;margin-right:1mm;vertical-align:middle}
+.t-code{background:var(--code);color:var(--code-d)}
+.t-ai{background:var(--ai);color:var(--ai-d)}
+.t-img{background:var(--img);color:var(--img-d)}
+.t-user{background:var(--lime);color:#5b6200}
+.t-db{background:#E4F6EC;color:#1E8A4C}
+.t-tbd{background:#EEE;color:#666;border:1px dashed #999}
+.src{font-size:6.8pt;color:#8a8a8a;margin-top:1.2mm}
+.mono{font-family:Consolas,'D2Coding',monospace;font-size:7.4pt}
+.arrow{display:flex;align-items:center;justify-content:center;color:var(--ink);font-weight:900;font-size:13pt}
+.label{font-size:7.5pt;font-weight:900;letter-spacing:1.5px;color:var(--pink-d);margin-bottom:1.5mm}
+
+/* page 1 cover */
+.cover{background:var(--pink);padding:0}
+.cover .cv{padding:22mm 24mm 18mm;height:100%;display:flex;flex-direction:column}
+.cover .kicker{font-family:'Archivo Black',sans-serif;font-size:12pt;letter-spacing:2.5px}
+.cover h1{font-family:'Black Han Sans',sans-serif;font-weight:400;font-size:68pt;line-height:1.08;margin:12mm 0 0}
+.cover h1 span{background:var(--lime);padding:0 3mm}
+.cover .cv-foot{margin-top:auto;border-top:2.5px solid var(--ink);padding-top:4mm}
+.cover .team{font-size:13pt;font-weight:900}
+.cover .src{font-size:8pt;color:var(--sub);margin-top:1.5mm}
+
+/* toc page */
+.toc-page{flex:1;display:flex;align-items:center;justify-content:center}
+.toc{width:100%;max-width:220mm}
+.toc ol{list-style:none;counter-reset:t -1}
+.toc li{counter-increment:t;display:flex;align-items:center;gap:6mm;padding:3.6mm 2mm;border-bottom:1.2px dashed var(--mid);font-size:14pt;font-weight:900}
+.toc li:last-child{border-bottom:2.5px solid var(--ink)}
+.toc li::before{content:counter(t,decimal-leading-zero);font-family:'Archivo Black',sans-serif;color:var(--pink-d);font-size:18pt;width:14mm}
+.toc li small{display:block;color:var(--sub);font-size:9pt;font-weight:500;margin-top:.6mm}
+.legend{margin-top:6mm;display:flex;flex-wrap:wrap;gap:1.5mm;align-items:center}
+.legend .lg-t{font-size:7.5pt;font-weight:900;letter-spacing:1px;margin-right:2mm}
+
+/* intro page */
+.intro{flex:1;display:grid;grid-template-columns:1.15fr 1fr;gap:8mm;align-items:center}
+.intro-one{font-size:15.5pt;font-weight:700;line-height:1.65;letter-spacing:-.3px;word-break:keep-all}
+.intro-one b{background:linear-gradient(transparent 60%,var(--lime) 60%)}
+.intro-3{display:grid;grid-template-columns:repeat(3,1fr);gap:2.5mm;margin:7mm 0 4mm}
+.intro-3 p{font-size:8.6pt}
+.facts{display:grid;grid-template-columns:1fr;gap:3.5mm}
+.fact{background:var(--pink);border:1.6px solid var(--ink);border-radius:11px;padding:4mm 5mm}
+.fact b{display:block;font-family:'Archivo Black','Noto Sans KR',sans-serif;font-size:8pt;color:var(--ink);letter-spacing:1px}
+.fact span{display:block;font-size:13pt;font-weight:900;margin-top:1mm}
+.fact small{display:block;font-size:7.8pt;color:#444;margin-top:1mm}
+
+/* page 2 system */
+.sys{display:grid;grid-template-columns:44mm 10mm 1fr 10mm 62mm;gap:0;flex:1}
+.col{display:flex;flex-direction:column;gap:3mm}
+.zone{border:1.6px dashed var(--ink);border-radius:12px;padding:3mm;position:relative}
+.zone>.zt{position:absolute;top:-3mm;left:4mm;background:#fff;padding:0 1.5mm;font-size:7.5pt;font-weight:900;letter-spacing:1px}
+.vcenter{display:flex;flex-direction:column;justify-content:center}
+.user{background:var(--lime)}
+.bigarrow{display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:6.6pt;color:var(--sub);text-align:center;gap:1mm}
+.bigarrow i{font-style:normal;font-size:15pt;color:var(--ink);line-height:1}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:2.5mm}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:2.5mm}
+.api{font-family:Consolas,monospace;font-size:7.2pt;background:var(--gray);border-radius:5px;padding:1.2mm 2mm;margin-top:1mm;display:block}
+.ext .box{border-color:#888}
+.note-strip{margin-top:3mm;background:var(--ink);color:#fff;border-radius:9px;padding:2.6mm 4mm;font-size:8pt;line-height:1.5}
+.note-strip b{color:var(--lime)}
+
+/* page 3 flow */
+.flow{display:grid;grid-template-columns:repeat(9,1fr);gap:1.8mm;margin-top:2mm}
+.st{border:1.4px solid var(--ink);border-radius:9px;padding:2.3mm 2mm;min-height:31mm;display:flex;flex-direction:column;position:relative;background:#fff}
+.st .n{font-family:'Archivo Black',sans-serif;font-size:13pt;line-height:1}
+.st h5{font-size:8.3pt;font-weight:900;margin:1.5mm 0 1mm;line-height:1.3}
+.st p{font-size:7pt;color:#444;line-height:1.45}
+.st .tag{margin-top:auto;align-self:flex-start}
+.st.new::after{content:"11/19 이후";position:absolute;top:-2.6mm;right:1.5mm;background:var(--pink-d);color:#fff;font-size:5.8pt;font-weight:700;padding:.3mm 1.4mm;border-radius:10px}
+.st.user{background:#FAFDD9}
+.st.ai{background:#FFF4FA}
+.lanes{margin-top:5mm;display:grid;grid-template-columns:1fr 1fr 1fr;gap:3mm}
+
+/* page 4 pipeline */
+.pipe{display:grid;grid-template-columns:repeat(9,1fr);gap:1.6mm;align-items:stretch}
+.pp{border-radius:9px;padding:2.3mm 2mm;border:1.4px solid;min-height:40mm;display:flex;flex-direction:column}
+.pp .n{font-family:'Archivo Black',sans-serif;font-size:12pt;line-height:1}
+.pp .who{font-size:6.6pt;font-weight:900;margin-top:1mm;letter-spacing:.3px}
+.pp h5{font-size:8.2pt;font-weight:900;margin:1mm 0;line-height:1.3}
+.pp p{font-size:6.9pt;line-height:1.45;color:#333}
+.pp .f{margin-top:auto;font-family:Consolas,monospace;font-size:6.2pt;color:#666;padding-top:1.2mm;word-break:break-all}
+.pp.code{background:#F2F7FF;border-color:var(--code-d)} .pp.code .who{color:var(--code-d)}
+.pp.ai{background:#FFF3F9;border-color:var(--ai-d)} .pp.ai .who{color:var(--ai-d)}
+.pp.img{background:#FFFBE6;border-color:var(--img-d)} .pp.img .who{color:var(--img-d)}
+.loop{position:relative;height:9mm;margin:1mm 0 2mm}
+.loop svg{position:absolute;inset:0;width:100%;height:100%}
+.loop span{position:absolute;left:39%;top:3.2mm;font-size:7pt;font-weight:900;color:var(--ai-d);background:#fff;padding:0 1.5mm}
+.split{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:3mm;margin-top:1mm}
+table{border-collapse:collapse;width:100%}
+th,td{font-size:7.4pt;text-align:left;padding:1.3mm 1.8mm;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.4}
+th{background:var(--gray);font-weight:900;font-size:7.2pt}
+
+/* page 5 edit+trend */
+.two{display:grid;grid-template-columns:1.15fr 1fr;gap:5mm;flex:1}
+.vflow{display:flex;flex-direction:column;gap:1.6mm}
+.vrow{display:grid;grid-template-columns:23mm 1fr;gap:2mm;align-items:stretch}
+.vrow .k{border-radius:7px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:7.6pt;font-weight:900;padding:1mm}
+.vrow .v{border:1.2px solid var(--line);border-radius:7px;padding:1.8mm 2.4mm;font-size:7.6pt;line-height:1.45}
+.k.u{background:var(--lime)} .k.a{background:var(--ai);color:var(--ai-d)} .k.c{background:var(--code);color:var(--code-d)} .k.d{background:#E4F6EC;color:#1E8A4C}
+.scope{display:grid;grid-template-columns:repeat(3,1fr);gap:2mm;margin-top:1.5mm}
+.scope div{border:1.2px solid var(--ink);border-radius:7px;padding:1.6mm 2mm;font-size:7.2pt;line-height:1.4}
+.scope b{display:block;font-size:8pt}
+
+/* page 6 data */
+.erd{display:grid;grid-template-columns:repeat(4,1fr);gap:2.5mm}
+.tbl{border:1.4px solid var(--ink);border-radius:8px;overflow:hidden;background:#fff}
+.tbl .th{font-size:7.6pt;font-weight:900;padding:1.3mm 2mm;display:flex;justify-content:space-between;align-items:center}
+.tbl .tb{font-size:6.9pt;padding:1.4mm 2mm;line-height:1.45;color:#444;font-family:Consolas,'Noto Sans KR',monospace}
+.th.pub{background:#E4F6EC} .th.own{background:var(--pink)} .th.sys{background:var(--code)}
+.lock{font-size:6pt;font-weight:700;padding:.2mm 1.4mm;border-radius:10px;background:#fff;border:1px solid var(--ink)}
+.sec{display:grid;grid-template-columns:repeat(4,1fr);gap:2.5mm;margin-top:4mm}
+.sec .box{background:#FAFAFB}
+.sec .box h4::before{content:"■ ";color:var(--pink-d)}
+
+/* page 7 dev workflow */
+.dev{display:grid;grid-template-columns:1.1fr 1fr;gap:5mm}
+.agents4{display:grid;grid-template-columns:1fr 1fr;gap:2.2mm;margin-top:2mm}
+.diff td:first-child{font-weight:700;white-space:nowrap}
+.st-ok{color:#1E8A4C;font-weight:900}.st-chg{color:var(--pink-d);font-weight:900}.st-tbd{color:#8a6d00;font-weight:900}
+
+/* ---- 설계서 4종 ---- */
+.docno{font-family:'Archivo Black',sans-serif;font-size:9pt;background:var(--pink);color:var(--ink);border:1.4px solid var(--ink);padding:.8mm 2.6mm;border-radius:20px;margin-right:2.5mm}
+.part{background:var(--ink);color:#fff;padding:0;justify-content:center}
+.part .in{padding:0 22mm}
+.part .k{font-family:'Archivo Black',sans-serif;color:var(--lime);font-size:13pt;letter-spacing:2px}
+.part h2{font-family:'Black Han Sans',sans-serif;font-weight:400;font-size:40pt;margin:5mm 0 4mm}
+.part p{font-size:11pt;color:#ddd;line-height:1.6}
+.part ul{margin-top:7mm;list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:3mm 8mm}
+.part li{font-size:10pt;border-top:1px solid #555;padding-top:2mm;color:#eee}
+.part li b{color:var(--lime);font-family:'Archivo Black',sans-serif;margin-right:2mm}
+.spec{width:100%;border-collapse:collapse}
+.spec th,.spec td{font-size:7.3pt;padding:1.25mm 1.8mm;border:1px solid var(--line);vertical-align:top;line-height:1.42;text-align:left}
+.spec th{background:var(--gray);font-weight:900}
+.spec td.c{text-align:center;white-space:nowrap}
+.spec .m{font-family:Consolas,monospace;font-size:7pt}
+.layer{display:grid;grid-template-columns:34mm 1fr;gap:2mm;margin-bottom:2mm}
+.layer .lk{border-radius:8px;background:var(--ink);color:var(--lime);font-weight:900;font-size:8.5pt;display:flex;align-items:center;justify-content:center;text-align:center;padding:2mm}
+.layer .lv{display:flex;gap:2mm;flex-wrap:nowrap}
+.node{flex:1;border:1.3px solid var(--ink);border-radius:8px;padding:1.8mm 2.2mm;background:#fff;font-size:7.4pt;line-height:1.4}
+.node b{display:block;font-size:8.2pt;margin-bottom:.6mm}
+.node .m{font-family:Consolas,monospace;font-size:6.8pt;color:#555}
+.node.ai{background:#FFF3F9;border-color:var(--ai-d)} .node.db{background:#EEF9F2;border-color:#1E8A4C} .node.img{background:#FFFBE6;border-color:var(--img-d)} .node.ext{border-style:dashed}
+.flowdown{font-size:7.2pt;color:var(--sub);text-align:center;margin:-.6mm 0 1.2mm 36mm}
+/* IA */
+.ia{display:grid;grid-template-columns:repeat(5,1fr);gap:3mm;margin-top:3mm}
+.ia .top{grid-column:1/-1;display:flex;align-items:center;gap:3mm;border:1.6px solid var(--ink);border-radius:10px;padding:2.4mm 3.5mm;background:var(--lime);font-size:8.5pt;font-weight:900}
+.ia .top span{font-weight:400;font-size:7.6pt}
+.iac{border:1.4px solid var(--ink);border-radius:10px;overflow:hidden;background:#fff}
+.iac h4{background:var(--pink);font-size:9pt;padding:2mm 3mm;border-bottom:1.4px solid var(--ink)}
+.iac h4 small{display:block;font-size:6.6pt;font-weight:400;font-family:Consolas,monospace}
+.iac ul{list-style:none;padding:2mm 3mm}
+.iac li{font-size:7.4pt;line-height:1.45;padding:.8mm 0 .8mm 3mm;border-bottom:1px dashed #ddd;position:relative}
+.iac li:last-child{border:0}
+.iac li::before{content:'';position:absolute;left:0;top:2.6mm;width:1.4mm;height:1.4mm;background:var(--ink);border-radius:50%}
+.iac li.sub{padding-left:6mm;color:#555}
+.iac li.sub::before{left:3mm;background:#999}
+/* 플로우차트 */
+.fc-svg{width:100%;height:auto;display:block}
+/* ERD */
+.erd-svg{width:100%;height:auto;display:block;margin-top:1mm}
+/* 테이블 정의서 */
+.tgrid{display:grid;grid-template-columns:1fr 1fr;gap:3mm;align-items:start}
+.tgrid.three{grid-template-columns:1fr 1fr 1fr}
+.tdef{border:1.2px solid var(--ink);border-radius:7px;overflow:hidden;break-inside:avoid}
+.tdh{display:flex;align-items:baseline;gap:2mm;background:var(--gray);padding:1.3mm 2mm;border-bottom:1px solid var(--ink)}
+.tdh b{font-family:Consolas,monospace;font-size:8.2pt}
+.tdh span{font-size:7.4pt;font-weight:700}
+.tdh em{margin-left:auto;font-style:normal;font-size:6.4pt;color:#1E8A4C;font-weight:700}
+.tdef table{width:100%;border-collapse:collapse}
+.tdef th,.tdef td{font-size:6.3pt;padding:.55mm 1.3mm;border-bottom:1px solid #EEE;text-align:left;vertical-align:top;line-height:1.3}
+.tdef th{font-size:6pt;color:#666;font-weight:700}
+.tdef .cn{font-family:Consolas,monospace;font-weight:700;white-space:nowrap}
+.tdef .ct{font-family:Consolas,monospace;color:#2F6BD8;white-space:nowrap}
+.tdef .ck{font-family:Consolas,monospace;color:#D2468F;font-size:5.8pt;white-space:nowrap}
+.tdef .cnull{text-align:center}
+.tdef .cx{display:block;color:#888;font-size:5.6pt;font-family:Consolas,monospace;word-break:break-all}
+.tcons{font-family:Consolas,monospace;font-size:5.8pt;color:#666;padding:.6mm 1.6mm;border-top:1px dashed #ddd;background:#FAFAFA}
+.apibox{border:1.3px solid var(--ink);border-radius:8px;overflow:hidden;break-inside:avoid;background:#fff}
+.apibox .ah{display:flex;gap:2mm;align-items:center;background:var(--gray);padding:1.3mm 2.2mm;border-bottom:1px solid var(--ink)}
+.apibox .meth{font-family:Consolas,monospace;font-weight:900;font-size:7pt;background:var(--ink);color:var(--lime);border-radius:4px;padding:.3mm 1.6mm}
+.apibox .meth.get{background:#2F6BD8;color:#fff}
+.apibox .path{font-family:Consolas,monospace;font-weight:900;font-size:8pt}
+.apibox .auth{margin-left:auto;font-size:6.4pt;font-weight:700;color:#D2468F}
+.apibox .ab{display:grid;grid-template-columns:1fr 1fr;gap:0}
+.apibox .ab div{padding:1.4mm 2.2mm;font-size:6.7pt;line-height:1.45}
+.apibox .ab div+div{border-left:1px dashed #ddd}
+.apibox .ab b{display:block;font-size:6.4pt;color:#888;margin-bottom:.5mm}
+.apibox code{font-family:Consolas,monospace;font-size:6.5pt;white-space:pre-wrap;word-break:break-all;display:block}
+.apibox .err{grid-column:1/-1;border-top:1px dashed #ddd;font-size:6.4pt!important;color:#555}
+.apigrid{display:grid;grid-template-columns:1fr 1fr;gap:2.6mm}
+
+/* ---- v4 목차 ---- */
+.toc2{display:grid;grid-template-columns:1fr 1fr;gap:0 12mm;margin-top:2mm}
+.toc2 .tpart{grid-column:span 1;border-top:2.5px solid var(--ink);padding-top:2mm;margin-top:3mm}
+.toc2 .pt{display:flex;align-items:baseline;gap:3mm;font-family:'Black Han Sans',sans-serif;font-size:14pt;font-weight:400}
+.toc2 .pt i{font-style:normal;font-family:'Archivo Black',sans-serif;color:var(--pink-d);font-size:12pt;width:9mm}
+.toc2 .pt small{font-family:'Noto Sans KR',sans-serif;font-size:7.5pt;color:var(--sub);margin-left:auto}
+.toc2 ul{list-style:none;margin:1.2mm 0 0 12mm}
+.toc2 li{display:flex;gap:2mm;font-size:9pt;padding:.9mm 0;border-bottom:1px dashed #ddd}
+.toc2 li b{font-family:'Archivo Black',sans-serif;font-size:8pt;width:9mm;color:var(--ink)}
+.toc2 li span{margin-left:auto;font-family:'Archivo Black',sans-serif;font-size:8pt;color:var(--sub)}
+.plan3{display:grid;grid-template-columns:repeat(3,1fr);gap:3mm;margin-top:2mm}
+.plan3 .box h4 span{float:right;font-family:'Archivo Black',sans-serif}
+</style>
+</head>
+<body>
+<section class="page cover">
+  <div class="cv">
+    <div class="kicker">AxO TEAM · SYSTEM DESIGN · v5 (설계서 통합본)</div>
+    <h1>HerbHub<br><span>출시 기획실</span><br>설계도</h1>
+    <div class="cv-foot">
+      <p class="team">팀 AxO</p>
+      <p class="src">AX Native 최종 데모데이 · 2026-12-04</p>
+    </div>
+  </div>
+</section>
+
+<section class="page">
+  <div class="hd"><h1>목<em>차</em></h1><div class="meta">CONTENTS · 설계도 v3 + 설계서 4종을 겹치는 내용 없이 합친 최신본<br>기준: main 브랜치 7d380a8 (2026-12-03)</div></div>
+  <div class="toc2"><div class='tpart'><div class='pt'><i>00</i>서비스 소개<small>무엇을 하는 서비스인가 · 설계 원칙</small></div><ul><li><b>0</b>출시 기획실 서비스 소개<span>3</span></li></ul></div><div class='tpart'><div class='pt'><i>01</i>시스템 아키텍처<small>서버 · 네트워크 · 외부 연계 · 기술 스택</small></div><ul><li><b>1-1</b>시스템 구성도<span>4</span></li><li><b>1-2</b>기술 스택 · 네트워크 · 보안<span>5</span></li></ul></div><div class='tpart'><div class='pt'><i>02</i>에이전트 · 운영 설계<small>AI와 코드가 나눠 맡는 일 · 비용 통제</small></div><ul><li><b>2-1</b>기획 에이전트 파이프라인<span>6</span></li><li><b>2-2</b>수정 · 이미지 · 트렌드 에이전트<span>7</span></li><li><b>2-3</b>요금제 · 비용 통제<span>8</span></li></ul></div><div class='tpart'><div class='pt'><i>03</i>화면설계서<small>IA · 플로우차트 · 화면별 UI와 동작</small></div><ul><li><b>3-1</b>IA (메뉴 구조)<span>9</span></li><li><b>3-2</b>플로우차트<span>10</span></li><li><b>3-3</b>화면별 UI와 동작<span>11</span></li></ul></div><div class='tpart'><div class='pt'><i>04</i>DB 설계서<small>ERD · 테이블 정의서 19개</small></div><ul><li><b>4-1</b>ERD<span>12</span></li><li><b>4-2</b>테이블 정의서 (1) 원료<span>13</span></li><li><b>4-3</b>테이블 정의서 (2) 트렌드 · 사용자<span>14</span></li><li><b>4-4</b>테이블 정의서 (3) 기획안 · 접근 통제<span>15</span></li><li><b>4-5</b>테이블 정의서 (4) 이미지 작업<span>16</span></li></ul></div><div class='tpart'><div class='pt'><i>05</i>인터페이스(API) 설계서<small>내 · 외부 연계 목록 · 요청 · 응답 명세</small></div><ul><li><b>5-1</b>연계 목록<span>17</span></li><li><b>5-2</b>요청 · 응답 명세<span>18</span></li></ul></div><div class='tpart'><div class='pt'><i>06</i>개발 워크플로우 · 변경 이력<small>팀 AI 워크플로우 · 설계 변경 · 미정 항목</small></div><ul><li><b>6</b>개발 AI 워크플로우 · 설계 변경 이력<span>19</span></li></ul></div></div>
+  <div class="legend" style="margin-top:4mm"><span class="lg-t">색 구분</span><span class="tag t-user">사용자 화면</span><span class="tag t-code">코드 (규칙 · 계산)</span><span class="tag t-ai">AI (Gemini 글 · 검색 · Groq)</span><span class="tag t-img">AI 이미지 (Cloudflare FLUX)</span><span class="tag t-db">저장 (Supabase)</span><span class="tag t-tbd">미정</span></div>
+  <div class="ft"><span><b>HerbHub 출시 기획실 설계도</b> · 팀 AxO</span><span></span><span>2</span></div>
+</section>
+<section class="page">
+  <div class="hd"><h1><span class="no">0</span>출시 기획실 <em>서비스 소개</em></h1><div class="meta">HerbHub 출시 기획실은 무엇을 하는 서비스인가<br>근거: index.html · src/ · server/ · vercel.json</div></div>
+  <div class="intro">
+    <div class="intro-l">
+      <p class="intro-one">계절을 고르면 쓸 수 있는 한방 원료로 만든 라인 후보를 받고, 후보 하나로 <b>기획안 · 제품 패키징 · 팝업 디자인</b>까지 만들어 <b>버전으로 고쳐 가는</b> 웹 서비스</p>
+      <div class="intro-3">
+        <div class="box"><div class="label">누가</div><p>다음 시즌 제품을 준비하는 신생 한방뷰티 브랜드 기획자(BM)</p></div>
+        <div class="box"><div class="label">넣는 것</div><p>계절 하나 → 추천 후보 3개 중 고르고, 출시할 제품 구성 체크</p></div>
+        <div class="box"><div class="label">받는 것</div><p>기획안 · 웹 리서치 근거 · 네이버 수요 · 이미지 3장(제품 샘플 · 패키징 · 팝업)</p></div>
+      </div>
+      <div class="note-strip"><b>설계 원칙</b> — ① 점수 · 용량 · 정가 같은 숫자는 코드 값만, AI는 글만 쓴다 ② API 키는 서버 환경변수에만, 브라우저로 보내지 않는다 ③ 서버는 사용자 토큰으로 DB를 불러 RLS가 그대로 적용된다 (Cron 2개만 서비스 키) ④ AI 대기 시간은 함수 제한(300초)보다 짧게 ⑤ 이미지는 Cloudflare 한 곳만, 실패해도 유료 모델로 바꾸지 않는다 ⑥ AI가 만든 글은 코드 규칙 + AI 검토를 거쳐 저장되고, 수정은 미리보기 후 적용할 때만 새 버전</div>
+    </div>
+    <div class="facts">
+      <div class="fact"><b>배포</b><span>cosmeticai.vercel.app</span><small>Vercel · 서버 함수 7개 · 매일 Cron 2개 (트렌드 수집 · 이미지 대기열)</small></div>
+      <div class="fact"><b>저장소</b><span>github.com/k-1026/AxO</span><small>main(앱) · research(조사) · presentation(발표)</small></div>
+      <div class="fact"><b>기술</b><span>Vite + JS · Vercel 함수 · Supabase</span><small>Postgres 19개 테이블 · RLS · 카카오 · 이메일 로그인</small></div>
+      <div class="fact"><b>AI</b><span>Gemini (글 · 검색) · Groq · Cloudflare (이미지)</span><small>API 키는 서버 환경변수에만 · 브라우저로 보내지 않음</small></div>
+    </div>
+  </div>
+  <div class="ft"><span><b>HerbHub 출시 기획실 설계도</b> · 팀 AxO</span><span>근거: main 7d380a8 (2026-12-03) · vercel.json · package.json · server/llm/</span><span>3</span></div>
+</section>
+<section class="page">
+  <div class='hd'><h1><span class="no">1-1</span>시스템 <em>구성도</em></h1><div class='meta'>서버 · 네트워크 · 외부 연계 전체 구성<br>근거: vercel.json · api/ · server/ · src/lib/supabase.js</div></div>
+  <div class="layer"><div class="lk">사용자<br>브라우저</div><div class="lv">
+    <div class="node"><b>index.html (한 페이지 앱)</b>홈(인트로 영상 · 약장) · 출시 기획실 · 요금제 · 마이 기획실 · 로그인 창<div class="m">src/main.js · app.js · plan/ · chat/ · auth/</div></div>
+    <div class="node"><b>privacy.html</b>개인정보 처리방침<div class="m">src/privacy/</div></div>
+    <div class="node"><b>브라우저가 가진 값</b>Supabase URL · anon 키 · 로그인 토큰만 (AI 키 없음)<div class="m">VITE_SUPABASE_URL · VITE_SUPABASE_ANON_KEY</div></div>
+  </div></div>
+  <div class="flowdown">↓ HTTPS · 정적 파일은 Vercel CDN · API 는 <b>Authorization: Bearer 로그인 토큰</b> · 공개 자료는 anon 키로 Supabase 직접 읽기</div>
+  <div class="layer"><div class="lk">Vercel<br>(호스팅 · 서버 함수)</div><div class="lv">
+    <div class="node"><b>정적 배포</b>Vite 빌드 결과 · cosmeticai.vercel.app<div class="m">vite.config.js</div></div>
+    <div class="node ai"><b>서버 함수 5개 (POST)</b>/api/plan · /api/plan-get · /api/plan-visual · /api/plan-edit/preview · /apply<div class="m">api/*.js → server/routes/ · 최대 300초 (plan-get 60초)</div></div>
+    <div class="node"><b>Cron 함수 2개 (GET)</b>/api/trend-collect 매일 00:00 UTC · /api/image-queue 매일 00:10 UTC<div class="m">Bearer CRON_SECRET 이 맞을 때만 실행</div></div>
+    <div class="node"><b>공통 계층</b>server/http.js(오류 → HTTP 코드) · limits.js(요금제) · store.js(DB) · llm/ · visuals/<div class="m">키는 Vercel 환경변수에만</div></div>
+  </div></div>
+  <div class="flowdown">↓ 사용자 토큰으로 DB 호출 → RLS 그대로 적용 (Cron 2개만 서비스 키) · AI · 외부 API 는 서버에서만 호출</div>
+  <div class="layer"><div class="lk">데이터<br>(Supabase)</div><div class="lv">
+    <div class="node db"><b>Postgres</b>테이블 19개 (공개 9 · 사용자 6 · 이미지 작업 4) · RLS · DB 함수(reserve_image_job 등)<div class="m">supabase/schema.sql · migrations/</div></div>
+    <div class="node db"><b>Auth</b>카카오 OAuth · 이메일 + 비밀번호<div class="m">src/auth/auth.js</div></div>
+    <div class="node db"><b>Storage</b>plan-images 비공개 버킷 · 폴더 첫 칸 = 사용자 id · 서명된 URL 로 보여 줌<div class="m">store.js signedUrls</div></div>
+  </div></div>
+  <div class="layer"><div class="lk">외부 AI</div><div class="lv">
+    <div class="node ai"><b>Google Gemini</b>글 gemini-3.8-flash + 대체 5개 · Google 검색(grounding) · 빠른 모델 3.5-flash-lite</div>
+    <div class="node ai"><b>Groq</b>openai/gpt-oss-120b · 단순 작업 먼저 (20초 · 실패 시 Gemini)</div>
+    <div class="node img"><b>Cloudflare Workers AI</b>FLUX.2 klein 4B · 이미지 3장 · 기본 꺼짐 · 앱 하루 9,500 Neurons</div>
+  </div></div>
+  <div class="layer"><div class="lk">외부 데이터</div><div class="lv">
+    <div class="node ext"><b>네이버 데이터랩</b>검색어 트렌드 · API HUB 먼저 → 개발자센터</div>
+    <div class="node ext"><b>네이버 검색광고</b>키워드도구 · 계절 키워드 (키 3개일 때)</div>
+    <div class="node ext"><b>트렌드 출처 12곳</b>뷰티 매체 RSS · 올리브영 뉴스룸 · 화해 · 보고서 6곳</div>
+  </div></div>
+  <div class='ft'><span><b>HerbHub 출시 기획실 설계도</b> · 팀 AxO</span><span>근거: vercel.json · api/ · server/http.js · server/llm/ · server/visuals/ · server/demand/ · server/trends/</span><span>4</span></div>
+</section>
+<section class="page">
+  <div class='hd'><h1><span class="no">1-2</span>기술 스택 · <em>네트워크 · 보안</em></h1><div class='meta'>무엇으로 만들었고, 요청이 어떤 길로 오가는가<br>근거: package.json · vercel.json · .env.example</div></div>
+  <div class="grid2" style="gap:4mm;align-items:start">
+    <div>
+      <div class="label">기술 스택</div>
+      <table class="spec">
+        <tr><th>구분</th><th>기술 (버전)</th><th>쓰는 곳</th></tr>
+        <tr><td>프론트엔드</td><td>Vite ^5.4.10 · 순수 JavaScript · CSS</td><td>한 페이지 앱, 화면 전환은 data-view 버튼 (src/app.js showView)</td></tr>
+        <tr><td>서버</td><td>Vercel Serverless Functions (Node.js)</td><td>api/*.js 7개 → server/routes · 시간 제한 300초</td></tr>
+        <tr><td>예약 작업</td><td>Vercel Cron 2개</td><td>트렌드 수집 00:00 UTC · 이미지 대기열 00:10 UTC</td></tr>
+        <tr><td>DB · 인증 · 파일</td><td>Supabase (Postgres · Auth · Storage) · supabase-js ^2.45.4</td><td>테이블 19개 · RLS · 카카오 / 이메일 로그인 · plan-images 버킷</td></tr>
+        <tr><td>글 AI</td><td>Google Gemini API (gemini-3.8-flash · 대체 5개)</td><td>작성 · 검토 · 디자인 설명 · 수정 · 트렌드 요약 (JSON 응답만)</td></tr>
+        <tr><td>검색 AI</td><td>Gemini Google 검색 grounding</td><td>리서치 에이전트 · 출처 등급은 코드가 도메인으로</td></tr>
+        <tr><td>빠른 AI</td><td>Groq openai/gpt-oss-120b → gemini-3.5-flash-lite</td><td>근거 메모 · 리서치 사실 정리</td></tr>
+        <tr><td>이미지 AI</td><td>Cloudflare Workers AI · FLUX.2 klein 4B</td><td>제품 샘플 · 패키징 · 팝업 (합성: pngjs ^7 · jpeg-js ^0.4)</td></tr>
+        <tr><td>외부 데이터</td><td>네이버 데이터랩 · 네이버 검색광고 · RSS</td><td>수요 · 계절 키워드 · 뷰티 트렌드</td></tr>
+        <tr><td>테스트</td><td>vitest ^2.1.9 · tests/ 24개 파일 · 338개</td><td>npm test</td></tr>
+        <tr><td>개발 도구</td><td>Claude Code · GitHub (main · research · presentation)</td><td>설계서 → 구현 계획 → 코드 + 테스트</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="label">네트워크 · 보안 경계</div>
+      <table class="spec">
+        <tr><th>구간</th><th>방식</th><th>보호</th></tr>
+        <tr><td>브라우저 → Vercel</td><td>HTTPS · POST JSON</td><td>로그인 토큰(Bearer) 필수 · 없으면 401 · POST 아니면 405</td></tr>
+        <tr><td>브라우저 → Supabase</td><td>supabase-js (anon 키)</td><td>공개 자료 읽기만 · 본인 자료는 RLS</td></tr>
+        <tr><td>서버 → Supabase</td><td>사용자 토큰으로 만든 클라이언트</td><td>서버도 RLS 적용 · 서비스 키는 Cron 2개만</td></tr>
+        <tr><td>Vercel Cron → 서버</td><td>GET + Bearer CRON_SECRET</td><td>값이 다르면 401 (남이 불러 AI 한도를 쓰지 못하게)</td></tr>
+        <tr><td>서버 → AI · 외부 API</td><td>HTTPS · 키는 헤더로</td><td>키는 환경변수에만 · 응답은 코드가 형식 · 금지 표현 다시 확인</td></tr>
+        <tr><td>이미지 파일</td><td>Storage 비공개 버킷</td><td>본인 폴더만 · 서명된 URL 로만 보여 줌</td></tr>
+      </table>
+      <div class="label" style="margin-top:3mm">환경변수 (이름만 · 값은 Vercel 에만)</div>
+      <table class="spec">
+        <tr><th>쓰는 곳</th><th>변수</th></tr>
+        <tr><td>브라우저</td><td class="m">VITE_SUPABASE_URL · VITE_SUPABASE_ANON_KEY · VITE_PRIVACY_CONTACT</td></tr>
+        <tr><td>서버 AI</td><td class="m">GEMINI_API_KEY · GEMINI_MODEL · GEMINI_FAST_MODEL · GROQ_API_KEY · GROQ_MODEL · RESEARCH_SEARCH</td></tr>
+        <tr><td>서버 이미지</td><td class="m">IMAGE_ENGINE · CLOUDFLARE_IMAGE_ENABLED · CLOUDFLARE_ACCOUNT_ID · CLOUDFLARE_API_TOKEN · CLOUDFLARE_DAILY_NEURON_BUDGET</td></tr>
+        <tr><td>서버 데이터</td><td class="m">네이버 Client ID · Secret · 검색광고 키 3개 · SUPABASE_SERVICE_ROLE_KEY · CRON_SECRET</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class='ft'><span><b>HerbHub 출시 기획실 설계도</b> · 팀 AxO</span><span>근거: package.json · vercel.json · .env.example · server/http.js · api/trend-collect.js · api/image-queue.js</span><span>5</span></div>
+</section>
+<section class="page">
+  <div class="hd"><h1><span class="no">2-1</span>기획 에이전트 <em>파이프라인</em></h1><div class="meta">후보 하나 → 웹 리서치 · 수요 → 기획안 + 디자인 설명 → 버전 1 → 이미지 3장<br>근거: server/orchestrator.js · server/agents/*.js · server/visuals/</div></div>
+  <p class="lead">총괄(<span class="mono">runPlanPipeline</span>)이 아래 순서로 부릅니다. <b>리서치와 수요 조회(2)</b>, <b>검증(5·6)과 디자인(7)</b>은 순서가 필요 없어 동시에 실행하고, 이미지(10)는 저장 뒤 버튼으로 따로 만듭니다.</p>
+
+  <div class="pipe" style="grid-template-columns:repeat(10,1fr)">
+    <div class="pp code"><span class="n">1</span><span class="who">코드 · 후보 생성</span><h5>후보 다시 계산</h5><p>계절 + 원료 + 목적으로 점수 · 라인 구성 · 가격을 서버에서 재계산</p><span class="f">research.js pickCandidate</span></div>
+    <div class="pp ai"><span class="n">2</span><span class="who">AI 검색 + 네이버 (동시)</span><h5>웹 리서치 · 수요</h5><p>Gemini Google 검색 → 사실만 뽑고 출처 번호 필수. 공신력은 코드가 도메인으로 판단 · 데이터랩 관심도</p><span class="f">web-research.js · naver-datalab.js</span></div>
+    <div class="pp ai"><span class="n">3</span><span class="who">Groq → Gemini 빠른 모델</span><h5>근거 메모</h5><p>저장된 자료 + 리서치 결과를 최대 5줄로 정리</p><span class="f">research.js · fast</span></div>
+    <div class="pp ai"><span class="n">4</span><span class="who">AI · 작성</span><h5>기획안 작성</h5><p>콘셉트 · 타깃 · 핵심 문구 · 제품별 역할. 숫자는 쓰지 않음</p><span class="f">writer.js</span></div>
+    <div class="pp code"><span class="n">5</span><span class="who">코드 · 검증</span><h5>규칙 대조</h5><p>금지 표현 · 숫자 · 후보 밖 원료 · 제품 목록 · 기능성 안내</p><span class="f">verifier.js checkRules</span></div>
+    <div class="pp ai"><span class="n">6</span><span class="who">AI · 검증</span><h5>표현 · 근거 검토</h5><p>의약품 오인 · 자료에 없는 효능 · 계절 불일치. 5·6 모두 통과해야 승인</p><span class="f">verifier.js</span></div>
+    <div class="pp ai"><span class="n">7</span><span class="who">AI · 디자인 (검증과 동시)</span><h5>디자인 설명 2종</h5><p>패키징 · 오프라인 팝업 글 설명. 다시 쓰이면 버리고 새로 시작</p><span class="f">designer.js</span></div>
+    <div class="pp code"><span class="n">8</span><span class="who">코드 · 검증</span><h5>문구 대조</h5><p>금지 표현이 든 문장은 빼고 검토 의견에 남김</p><span class="f">stripBanned</span></div>
+    <div class="pp code"><span class="n">9</span><span class="who">코드 · 총괄</span><h5>버전 1 저장</h5><p>리서치 · 수요도 함께 저장 → 마이 기획실로 이동</p><span class="f">store.js createPlan</span></div>
+    <div class="pp img"><span class="n">10</span><span class="who">스토리 비주얼 (버튼)</span><h5>이미지 3장</h5><p>제품 샘플 → 패키징(샘플을 참고) → 약전골목 팝업. Cloudflare FLUX</p><span class="f">/api/plan-visual · story-agent.js</span></div>
+  </div>
+  <div class="loop">
+    <svg viewBox="0 0 1000 40" preserveAspectRatio="none"><path d="M 550 2 L 550 22 L 350 22 L 350 4" fill="none" stroke="#D2468F" stroke-width="2.2" stroke-dasharray="6 4"/><path d="M 344 10 L 350 2 L 356 10" fill="none" stroke="#D2468F" stroke-width="2.2"/></svg>
+    <span>↩ 고칠 점이 있으면 4번으로 1회 재작성 (MAX_REVISIONS = 1) · 그래도 남은 의견은 기록하고 계속</span>
+  </div>
+
+  <div class="split">
+    <div class="box"><div class="label">5번 코드 규칙 — AI 없이 확인</div>
+      <table>
+        <tr><th>규칙</th><th>걸리면</th></tr>
+        <tr><td>광고 금지 표현 (치료 · 염증 · 재생 · 혈액순환 등, 띄어쓰기 우회 차단)</td><td>고칠 점 → 재작성</td></tr>
+        <tr><td>가격 · 용량 숫자가 후보 값과 다름 / % 숫자가 근거 메모에 없음</td><td>고칠 점</td></tr>
+        <tr><td>후보가 아닌 다른 원료 이름 등장</td><td>고칠 점</td></tr>
+        <tr><td>제품 목록 ≠ 고른 제품 (이름 · 용량 · 정가 · 상태)</td><td>고칠 점</td></tr>
+        <tr><td>미백(톤) 라인인데 "기능성 보고 필요" 안내 없음</td><td>고칠 점</td></tr>
+        <tr><td>ml당 정가가 가격 범위 밖</td><td>의견으로만</td></tr>
+      </table>
+    </div>
+    <div class="box"><div class="label">왜 코드와 AI를 나눴나</div>
+      <ul><li><b>실패로 보는 것</b>: 의약품식 효능 표현이 저장됨 · AI가 점수 · 가격을 새로 만듦 · 남의 기획안 접근 · 키가 브라우저로 나감</li><li>숫자는 저장할 때 코드가 후보 값을 붙임 → AI가 틀릴 여지 제거</li><li>AI 응답은 모두 JSON 형식으로 받고 코드가 형식을 다시 확인</li></ul>
+      <p class="src">docs/superpowers/specs/2026-11-23-launch-agents-design.md 2절 · 6절</p></div>
+    <div class="box"><div class="label">속도 · 안정성</div>
+      <ul><li>1건당 AI 호출 6회(검색 · 사실 정리 · 근거 메모 · 작성 · 검토 · 디자인), 다시 쓰면 8회</li><li>리서치 실패 · 네이버 키 없음이어도 저장된 자료로 계속하고 원인을 기록</li><li>수요 조회는 리서치와 동시 · 검증과 디자인도 동시 (12/3)</li><li>기본 모델은 12초만 기다리고, 붐비면(503 · 429) 대체 모델로 넘어가 5분간 건너뜀</li><li>호출 1회 최대 60초, 재시도 포함 110초 &lt; 함수 제한 300초</li><li>단계 · AI 호출별 걸린 시간을 서버 로그에 기록</li></ul></div>
+  </div>
+  <div class="ft"><span><b>HerbHub 출시 기획실 설계도</b> · 팀 AxO</span><span>근거: server/orchestrator.js · server/agents/ · server/demand/ · server/visuals/ · server/llm/</span><span>6</span></div>
+</section>
+<section class="page">
+  <div class="hd"><h1><span class="no">2-2</span>수정 · 이미지 · <em>트렌드 에이전트</em></h1><div class="meta">수정은 "미리보기 후 적용" · 이미지는 버튼으로 1장씩 · 트렌드는 매일 Cron<br>근거: server/agents/editor.js · redesign.js · server/visuals/ · server/trends/</div></div>
+
+  <div class="two">
+    <div>
+      <div class="label">A. 기획안 수정 — 미리보기 → 적용 = 새 버전</div>
+      <div class="vflow">
+        <div class="vrow"><div class="k u">기획자</div><div class="v">마이 기획실 챗봇에 평소 말투로 요청. 예: "타깃을 20대 직장인으로 바꿔 줘"</div></div>
+        <div class="vrow"><div class="k a">수정 에이전트</div><div class="v">속뜻을 먼저 정리(understanding)한 뒤 수정 범위를 판단하고 "바꿀 내용" 제안을 만듦. <b>저장하지 않음</b>
+          <div class="scope"><div><b>문구</b>그 부분만 바꿈</div><div><b>방향</b>기획안 · 디자인 전체 다시 쓰기</div><div><b>질문</b>고칠 것 없이 답만</div></div></div></div>
+        <div class="vrow"><div class="k a">방향 재설계</div><div class="v">타깃 · 사용 상황 · 가격 방향이 바뀌면 8개 항목(콘셉트 · 제품 특징 · 제형/원료 이유 · 용량/구성 · 핵심 문구 · 패키징 · 팝업 · 제품 이미지)을 <b>변경 / 유지</b>로 하나씩 판단. 근거는 <b>자료 / 기획 가설 / 확인 필요</b>로 구분 (MEJ 11/30)</div></div>
+        <div class="vrow"><div class="k c">코드</div><div class="v">제안에서 글만 AI 것을 쓰고, 제품 이름 · 용량 · 정가는 코드 값으로 다시 채움. 용량은 사용자 말, 정가는 코드 계산</div></div>
+        <div class="vrow"><div class="k u">기획자</div><div class="v">미리보기에서 무엇을 → 어떻게 바뀌는지 확인 → <b>적용 / 취소</b></div></div>
+        <div class="vrow"><div class="k c">코드 검증</div><div class="v">적용 시 2-1의 규칙 대조를 다시 통과해야 저장 (재설계 글 포함 금지 표현 · 지어낸 가격 확인)</div></div>
+        <div class="vrow"><div class="k d">저장</div><div class="v">새 버전 번호로 저장, 지난 버전 보관. 이미지는 최신 버전에서 다시 만들기 가능. 수정 횟수 제한 없음 (MEJ 12/2 결정)</div></div>
+      </div>
+      <p class="src">설계서 4절: 요청 즉시 새 버전을 만드는 방식(B)은 원치 않는 수정이 버전으로 남아 제외 · API: /api/plan-edit/preview → /api/plan-edit/apply</p>
+    </div>
+
+    <div>
+      <div class="label">B. 트렌드 서브에이전트 — 매일 1회 자동 수집</div>
+      <div class="vflow">
+        <div class="vrow"><div class="k c">Cron</div><div class="v">Vercel Cron <span class="mono">0 0 * * *</span> (UTC 0시 = 한국 9시) → <span class="mono">/api/trend-collect</span></div></div>
+        <div class="vrow"><div class="k c">읽기</div><div class="v"><b>매일</b>: 국내 뷰티 매체 RSS · 올리브영 뉴스룸 · 화해 급상승 랭킹<br><b>보고서</b>: 내용이 바뀌었을 때만 읽음<br>출처끼리는 상관없어서 <b>동시에</b> 읽음 · 스킨케어 · 기초 관련 기사만 골라 기사 번호로 고정 id 부여</div></div>
+        <div class="vrow"><div class="k a">AI 정리</div><div class="v">보고서 요약 · 기사 고르기를 <b>동시에</b> 실행 → 계절별 인사이트. 계절 인사이트는 <b>그 계절 기사만</b> 근거로 사용</div></div>
+        <div class="vrow"><div class="k c">코드 검증</div><div class="v">없는 기사 id · 빈 설명 · 금지 표현이 든 항목은 버림</div></div>
+        <div class="vrow"><div class="k d">저장</div><div class="v"><span class="mono">beauty_trend_snapshots</span> · <span class="mono">herb_trend_snapshots</span> 최신 1행을 화면이 읽음</div></div>
+      </div>
+      <div class="box" style="margin-top:3mm;border-color:var(--img-d);background:#FFFBE6"><h4>C. 스토리 비주얼 에이전트 — 이미지 3장 (HSJ 12/2~12/3)</h4><ul>
+        <li><b>제품 샘플</b>: 제품마다 지시문 1개 · 같은 seed로 동시 생성 → 1개씩 오려 모음</li>
+        <li><b>제품 패키징</b>: 제품 샘플 사진 + 제품 수만큼 칸을 그린 안내 그림을 함께 보내 상자 칸에 담긴 모습</li>
+        <li><b>브랜드 팝업</b>: 대구 약전골목 거리의 팝업 외관 · 패키징 · 오브제로 꾸밈 · 콘셉트 색이 너무 연하면 코드가 외관 색을 한 단계 진하게 보정</li>
+        <li>엔진: Cloudflare Workers AI FLUX.2 klein 4B 한 곳만 · <span class="mono">CLOUDFLARE_IMAGE_ENABLED=true</span>일 때만 동작(기본 꺼짐)</li>
+        <li>앱 하루 예산(기본 9,500 Neurons)이 차면 대기열 → 매일 00:10 UTC Cron이 자동 생성</li></ul></div>
+    </div>
+  </div>
+  <div class="ft"><span><b>HerbHub 출시 기획실 설계도</b> · 팀 AxO</span><span>근거: server/agents/editor.js · redesign.js · server/visuals/story-agent.js · layout-guide.js · src/core/palette.js · jobs.js · image-queue.js · server/trends/collect.js · vercel.json</span><span>7</span></div>
+</section>
+<section class="page">
+  <div class="hd"><h1><span class="no">2-3</span>요금제 · <em>비용 통제</em></h1><div class="meta">누가 얼마나 쓸 수 있고, AI 비용이 넘치지 않게 무엇으로 막나<br>근거: server/limits.js · index.html (요금제) · server/visuals/jobs.js · image-queue.js</div></div>
+  <div class="label">요금제와 처리 상한 (server/limits.js · 요금제 화면)</div>
+  <div class="plan3">
+    <div class="box"><h4>무료 체험 <span>₩0</span></h4><ul><li>계정당 평생 1건 (LIMITS.free = 1)</li><li>전체 결과 · HTML · PDF</li></ul></div>
+    <div class="box"><h4>건당 이용 <span>₩14,900</span></h4><ul><li>이용권 1장당 1건 (LIMITS.single = 1)</li><li>정기결제 없음</li></ul></div>
+    <div class="box" style="background:#FFF4FA"><h4>월 구독 <span>₩29,000</span></h4><ul><li>매월 20건 (LIMITS.monthly = 20)</li><li>매월 자동 갱신</li></ul></div>
+  </div>
+  <table class="spec" style="margin-top:3mm">
+    <tr><th style="width:42mm">항목</th><th>지금 규칙</th><th style="width:60mm">넘으면</th></tr>
+    <tr><td>기획안 만들기</td><td>요금제 건수 안에서 · 만들기 전과 저장 전에 두 번 확인 · 테스트 계정(unlimited)은 제한 없음</td><td>402 응답 + 요금제 안내 (LimitError)</td></tr>
+    <tr><td>기획안 수정</td><td>횟수 제한 없음 (MEJ 12/2 결정, 이전 5회)</td><td>—</td></tr>
+    <tr><td>PDF · HTML 저장</td><td>버전마다 한 번 (plan_downloads 기본키)</td><td>[저장함] 표시, 두 번째 저장은 막힘</td></tr>
+    <tr><td>이미지 만들기</td><td>사용자별 한도 없음 · 앱 전체 하루 예산 9,500 Neurons (Cloudflare 계정 무료량 10,000 중 500 여유)</td><td>429 + 대기열 + 관리자 알림 → 다음 날 00:10 UTC Cron 이 자동 생성</td></tr>
+    <tr><td>결제</td><td>아직 연동 전 — 이용권은 관리자가 entitlements 에 직접 넣음</td><td>—</td></tr>
+  </table>
+  <div class="grid2" style="gap:3mm;margin-top:3mm">
+    <div class="box"><h4>AI 비용 · 장애 대응</h4><ul><li>Gemini 모델별 무료 한도를 대체 모델 5개로 분산 · 붐비면(503 · 429) 5분간 건너뜀</li><li>단순 작업은 Groq 무료 모델 먼저, 20초 넘으면 Gemini 빠른 모델</li><li>리서치 실패 · 네이버 키 없음이어도 저장된 자료로 계속하고 원인을 기록</li><li>이미지 저장 연결 오류는 2번까지 다시 올림 · 멈춘 이미지는 이유와 [다시 만들기]</li></ul></div>
+    <div class="box"><h4>아직 없는 것</h4><ul><li>기획안 1건당 실제 AI 비용 실측값 → 월 20건 · ₩29,000 재계산 필요</li><li>결제 연동 · 별도 보안 점검 리포트</li><li>개인정보: 로그인 정보는 Supabase Auth 가 관리, 서비스 테이블에는 user_id 만 · 처리방침은 privacy.html</li></ul></div>
+  </div>
+  <div class="ft"><span><b>HerbHub 출시 기획실 설계도</b> · 팀 AxO</span><span>근거: server/limits.js · index.html · server/visuals/jobs.js · image-queue.js · server/llm/</span><span>8</span></div>
+</section>
+<section class="page">
+  <div class='hd'><h1><span class="no">3-1</span><em>IA (메뉴 구조)</em></h1><div class='meta'>한 페이지 앱 · 상단 메뉴 3개 + 로고 · 창(dialog) 3개<br>근거: index.html · src/app.js showView · src/plan/my.js</div></div>
+  <div class="ia">
+    <div class="top">상단 헤더 <span>로고(→ 홈) · 출시 기획실 · 요금제 · 마이 기획실 · 로그인 / 로그아웃</span></div>
+    <div class="iac"><h4>홈<small>view-home</small></h4><ul>
+      <li>입장 인트로 영상 (약 13초, 소리 없음)</li><li class="sub">약전골목 → 약방 문 → 서랍</li>
+      <li>약장 화면</li><li class="sub">"서랍을 열어 출시기획실로 들어가세요"</li><li>서랍 클릭 → 출시 기획실</li></ul></div>
+    <div class="iac"><h4>출시 기획실<small>view-launch</small></h4><ul>
+      <li>계절 선택 (봄 · 여름 · 가을 · 겨울)</li><li>계절 정보: 기후 이슈 · 피부 고민</li><li>실시간 뷰티 트렌드 · 근거 보기</li>
+      <li>계절 피부 키워드</li><li>추천 후보 3개 카드 · 재추천</li><li class="sub">후보 상세 창 (점수 8기준 · 제품 구성 체크)</li><li class="sub">기획안 만들기 → 대기 창</li></ul></div>
+    <div class="iac"><h4>요금제<small>view-pricing</small></h4><ul>
+      <li>무료 체험 · 계정당 1회</li><li>건당 이용 · ₩14,900 / 건</li><li>월 구독 · ₩29,000 / 월 · 20회</li><li>공통: 전체 결과 · HTML · PDF</li><li>기획안 수정 횟수 제한 없음</li></ul></div>
+    <div class="iac"><h4>마이 기획실<small>view-my</small></h4><ul>
+      <li>기획안 목록</li><li>기획안 상세</li>
+      <li class="sub">콘셉트 · 타깃 · 핵심 문구</li><li class="sub">수치로 보는 근거 · 근거 보기</li><li class="sub">제품 구성 · 주의사항</li>
+      <li class="sub">제품 이미지 · 패키징 · 팝업 (이미지 만들기)</li><li class="sub">리서치 자료 · 수요</li>
+      <li>옆 칸: 수정 챗봇 · 버전 목록</li><li>저장 메뉴: PDF · HTML (버전당 1회)</li></ul></div>
+    <div class="iac"><h4>창 · 별도 페이지<small>dialog · privacy.html</small></h4><ul>
+      <li>로그인 창 (#auth)</li><li class="sub">카카오 로그인 · 이메일 로그인 / 가입</li>
+      <li>후보 상세 창 (#detail)</li><li>기획안 대기 창 (#plan-wait)</li><li>개인정보 처리방침 (privacy.html)</li></ul></div>
+  </div>
+  <div class="note-strip" style="margin-top:4mm"><b>로그인 경계</b> — 홈 · 출시 기획실(후보 상세까지) · 요금제는 로그인 없이 볼 수 있고, <b>기획안 만들기 · 마이 기획실 · 수정 · 이미지 · 저장</b>은 로그인 후에만 동작합니다.</div>
+  <div class='ft'><span><b>HerbHub 출시 기획실 설계도</b> · 팀 AxO</span><span>근거: index.html · src/app.js · src/intro/yakjang.js · src/plan/create.js · src/plan/my.js · src/auth/auth.js</span><span>9</span></div>
+</section>
+<section class="page">
+  <div class='hd'><h1><span class="no">3-2</span>화면 <em>플로우차트</em></h1><div class='meta'>계절 선택부터 기획안 저장 · 수정 · 이미지 · 내려받기까지<br>근거: src/app.js · src/plan/create.js · server/routes/*.js</div></div>
+  <svg viewBox='0 0 1000 440' class='fc-svg' xmlns='http://www.w3.org/2000/svg'><defs><marker id='ah' markerWidth='7' markerHeight='7' refX='6' refY='3.5' orient='auto'><path d='M0,0 L7,3.5 L0,7 z' fill='#2B2B2B'/></marker></defs><style>.ft1{font:700 8.6px 'Noto Sans KR',sans-serif} .ft2{font:700 8.2px 'Noto Sans KR',sans-serif;fill:#2B2B2B} .fl{font:400 7.4px 'Noto Sans KR',sans-serif;fill:#555}</style><rect x='10' y='30' width='70' height='30' rx='14' fill='#2B2B2B' stroke='#2B2B2B' stroke-width='1.1'/><text x='45.0' y='43.0' text-anchor='middle' class='ft1' fill='#fff'>시작</text><text x='45.0' y='54.0' text-anchor='middle' class='ft1' fill='#fff'>사이트 열기</text><path d='M80 45 L100 45' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><rect x='100' y='28' width='90' height='34' rx='6' fill='#FAFDD9' stroke='#2B2B2B' stroke-width='1.1'/><text x='145.0' y='43.0' text-anchor='middle' class='ft1' fill='#2B2B2B'>홈</text><text x='145.0' y='54.0' text-anchor='middle' class='ft1' fill='#2B2B2B'>인트로 영상 · 약장</text><path d='M190 45 L210 45' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><rect x='210' y='28' width='90' height='34' rx='6' fill='#FAFDD9' stroke='#2B2B2B' stroke-width='1.1'/><text x='255.0' y='43.0' text-anchor='middle' class='ft1' fill='#2B2B2B'>출시 기획실</text><text x='255.0' y='54.0' text-anchor='middle' class='ft1' fill='#2B2B2B'>계절 선택</text><path d='M300 45 L320 45' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><rect x='320' y='28' width='95' height='34' rx='6' fill='#fff' stroke='#2B2B2B' stroke-width='1.1'/><text x='367.5' y='43.0' text-anchor='middle' class='ft1' fill='#2B2B2B'>기후 이슈 · 트렌드</text><text x='367.5' y='54.0' text-anchor='middle' class='ft1' fill='#2B2B2B'>후보 3개 (코드 점수)</text><path d='M415 45 L435 45' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><polygon points='480,23.0 525.0,45 480,67.0 435.0,45' fill='#FFF6C9' stroke='#2B2B2B' stroke-width='1.1'/><text x='480' y='43.5' text-anchor='middle' class='ft2'>마음에</text><text x='480' y='53.5' text-anchor='middle' class='ft2'>드나?</text><path d='M480 23 L480 10 L367 10 L367 28' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><text x='385' y='7' class='fl'>아니오 → 재추천</text><path d='M525 45 L545 45' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><text x='528' y='40' class='fl'>예</text><rect x='545' y='28' width='95' height='34' rx='6' fill='#FAFDD9' stroke='#2B2B2B' stroke-width='1.1'/><text x='592.5' y='43.0' text-anchor='middle' class='ft1' fill='#2B2B2B'>후보 상세 창</text><text x='592.5' y='54.0' text-anchor='middle' class='ft1' fill='#2B2B2B'>제품 구성 체크</text><path d='M640 45 L660 45' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><polygon points='705,23.0 750.0,45 705,67.0 660.0,45' fill='#FFF6C9' stroke='#2B2B2B' stroke-width='1.1'/><text x='705' y='43.5' text-anchor='middle' class='ft2'>로그인</text><text x='705' y='53.5' text-anchor='middle' class='ft2'>했나?</text><path d='M705 67 L705 92' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><text x='709' y='82' class='fl'>아니오</text><rect x='660' y='92' width='90' height='30' rx='6' fill='#FAFDD9' stroke='#2B2B2B' stroke-width='1.1'/><text x='705.0' y='105.0' text-anchor='middle' class='ft1' fill='#2B2B2B'>로그인 창</text><text x='705.0' y='116.0' text-anchor='middle' class='ft1' fill='#2B2B2B'>카카오 · 이메일</text><path d='M660 107 L640 107 L640 75 L688 58' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><path d='M750 45 L770 45' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><text x='753' y='40' class='fl'>예</text><polygon points='815,23.0 860.0,45 815,67.0 770.0,45' fill='#FFF6C9' stroke='#2B2B2B' stroke-width='1.1'/><text x='815' y='43.5' text-anchor='middle' class='ft2'>이용권</text><text x='815' y='53.5' text-anchor='middle' class='ft2'>남았나?</text><path d='M815 67 L815 92' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><text x='819' y='82' class='fl'>아니오 (402)</text><rect x='770' y='92' width='90' height='30' rx='6' fill='#fff' stroke='#2B2B2B' stroke-width='1.1'/><text x='815.0' y='110.5' text-anchor='middle' class='ft1' fill='#2B2B2B'>요금제 안내</text><path d='M860 45 L880 45' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><text x='863' y='40' class='fl'>예</text><rect x='880' y='28' width='105' height='34' rx='6' fill='#FFF3F9' stroke='#2B2B2B' stroke-width='1.1'/><text x='932.5' y='43.0' text-anchor='middle' class='ft1' fill='#2B2B2B'>기획안 만들기</text><text x='932.5' y='54.0' text-anchor='middle' class='ft1' fill='#2B2B2B'>POST /api/plan</text><path d='M932 62 L932 150' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><rect x='860' y='150' width='125' height='46' rx='6' fill='#FFF3F9' stroke='#2B2B2B' stroke-width='1.1'/><text x='922.5' y='165.5' text-anchor='middle' class='ft1' fill='#2B2B2B'>서버: 후보 재계산 →</text><text x='922.5' y='176.5' text-anchor='middle' class='ft1' fill='#2B2B2B'>리서치 · 수요(동시) →</text><text x='922.5' y='187.5' text-anchor='middle' class='ft1' fill='#2B2B2B'>근거 메모 → 작성</text><path d='M860 173 L835 173' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><rect x='720' y='150' width='115' height='46' rx='6' fill='#FFF3F9' stroke='#2B2B2B' stroke-width='1.1'/><text x='777.5' y='171.0' text-anchor='middle' class='ft1' fill='#2B2B2B'>코드 규칙 + AI 검토</text><text x='777.5' y='182.0' text-anchor='middle' class='ft1' fill='#2B2B2B'>· 디자인 설명(동시)</text><path d='M720 173 L700 173' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><polygon points='650,148.0 700.0,173 650,198.0 600.0,173' fill='#FFF6C9' stroke='#2B2B2B' stroke-width='1.1'/><text x='650' y='176.5' text-anchor='middle' class='ft2'>통과?</text><path d='M650 148 L650 135 L777 135 L777 150' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><text x='655' y='131' class='fl'>아니오 → 1회 다시 작성 (그래도 남은 의견은 기록)</text><path d='M600 173 L580 173' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><text x='584' y='167' class='fl'>예</text><rect x='470' y='156' width='110' height='34' rx='6' fill='#EEF9F2' stroke='#2B2B2B' stroke-width='1.1'/><text x='525.0' y='171.0' text-anchor='middle' class='ft1' fill='#2B2B2B'>버전 1 저장</text><text x='525.0' y='182.0' text-anchor='middle' class='ft1' fill='#2B2B2B'>plans · plan_versions</text><path d='M470 173 L450 173' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><rect x='330' y='156' width='120' height='34' rx='6' fill='#FAFDD9' stroke='#2B2B2B' stroke-width='1.1'/><text x='390.0' y='171.0' text-anchor='middle' class='ft1' fill='#2B2B2B'>마이 기획실</text><text x='390.0' y='182.0' text-anchor='middle' class='ft1' fill='#2B2B2B'>기획안 상세 보기</text><path d='M390 190 L390 212 L120 212 L120 235' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><path d='M390 212 L500 212 L500 235' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><path d='M500 212 L830 212 L830 235' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><rect x='60' y='235' width='120' height='30' rx='6' fill='#FAFDD9' stroke='#2B2B2B' stroke-width='1.1'/><text x='120.0' y='253.5' text-anchor='middle' class='ft1' fill='#2B2B2B'>챗봇에 수정 요청</text><path d='M120 265 L120 280' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><rect x='60' y='280' width='120' height='32' rx='6' fill='#FFF3F9' stroke='#2B2B2B' stroke-width='1.1'/><text x='120.0' y='294.0' text-anchor='middle' class='ft1' fill='#2B2B2B'>미리보기</text><text x='120.0' y='305.0' text-anchor='middle' class='ft1' fill='#2B2B2B'>POST /plan-edit/preview</text><path d='M120 312 L120 327' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><polygon points='120,328.0 168.0,350 120,372.0 72.0,350' fill='#FFF6C9' stroke='#2B2B2B' stroke-width='1.1'/><text x='120' y='353.5' text-anchor='middle' class='ft2'>적용?</text><path d='M72 350 L40 350 L40 250 L60 250' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><text x='26' y='300' class='fl'>취소</text><path d='M168 350 L192 350' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><text x='170' y='344' class='fl'>적용</text><polygon points='237,328.0 282.0,350 237,372.0 192.0,350' fill='#FFF6C9' stroke='#2B2B2B' stroke-width='1.1'/><text x='237' y='348.5' text-anchor='middle' class='ft2'>검증</text><text x='237' y='358.5' text-anchor='middle' class='ft2'>통과?</text><path d='M237 372 L237 395' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><text x='241' y='387' class='fl'>아니오 (422)</text><rect x='192' y='395' width='90' height='26' rx='6' fill='#fff' stroke='#2B2B2B' stroke-width='1.1'/><text x='237.0' y='411.5' text-anchor='middle' class='ft1' fill='#2B2B2B'>고칠 점 안내</text><path d='M282 350 L306 350' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><text x='287' y='344' class='fl'>예</text><rect x='306' y='333' width='100' height='34' rx='6' fill='#EEF9F2' stroke='#2B2B2B' stroke-width='1.1'/><text x='356.0' y='348.0' text-anchor='middle' class='ft1' fill='#2B2B2B'>새 버전 저장</text><text x='356.0' y='359.0' text-anchor='middle' class='ft1' fill='#2B2B2B'>POST /apply</text><rect x='440' y='235' width='120' height='30' rx='6' fill='#FAFDD9' stroke='#2B2B2B' stroke-width='1.1'/><text x='500.0' y='253.5' text-anchor='middle' class='ft1' fill='#2B2B2B'>[이미지 만들기] 클릭</text><path d='M500 265 L500 280' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><polygon points='500,280.0 548.0,302 500,324.0 452.0,302' fill='#FFF6C9' stroke='#2B2B2B' stroke-width='1.1'/><text x='500' y='300.5' text-anchor='middle' class='ft2'>이미지</text><text x='500' y='310.5' text-anchor='middle' class='ft2'>켜져 있나?</text><path d='M548 302 L612 302' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><text x='556' y='296' class='fl'>아니오 (503)</text><rect x='612' y='288' width='76' height='28' rx='6' fill='#fff' stroke='#2B2B2B' stroke-width='1.1'/><text x='650.0' y='305.5' text-anchor='middle' class='ft1' fill='#2B2B2B'>버튼 숨김</text><path d='M500 324 L500 345' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><text x='504' y='338' class='fl'>예</text><polygon points='500,346.0 548.0,368 500,390.0 452.0,368' fill='#FFF6C9' stroke='#2B2B2B' stroke-width='1.1'/><text x='500' y='366.5' text-anchor='middle' class='ft2'>하루 예산</text><text x='500' y='376.5' text-anchor='middle' class='ft2'>남았나?</text><path d='M548 368 L612 368' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><text x='556' y='362' class='fl'>아니오 (429)</text><rect x='612' y='352' width='100' height='34' rx='6' fill='#fff' stroke='#2B2B2B' stroke-width='1.1'/><text x='662.0' y='367.0' text-anchor='middle' class='ft1' fill='#2B2B2B'>대기열 · 관리자 알림</text><text x='662.0' y='378.0' text-anchor='middle' class='ft1' fill='#2B2B2B'>다음 날 Cron 생성</text><path d='M500 390 L500 405' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><text x='504' y='401' class='fl'>예</text><rect x='440' y='405' width='120' height='30' rx='6' fill='#EEF9F2' stroke='#2B2B2B' stroke-width='1.1'/><text x='500.0' y='423.5' text-anchor='middle' class='ft1' fill='#2B2B2B'>Cloudflare 생성 → 저장</text><rect x='770' y='235' width='120' height='30' rx='6' fill='#FAFDD9' stroke='#2B2B2B' stroke-width='1.1'/><text x='830.0' y='253.5' text-anchor='middle' class='ft1' fill='#2B2B2B'>저장 메뉴 (PDF · HTML)</text><path d='M830 265 L830 280' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><polygon points='830,280.0 880.0,302 830,324.0 780.0,302' fill='#FFF6C9' stroke='#2B2B2B' stroke-width='1.1'/><text x='830' y='300.5' text-anchor='middle' class='ft2'>이 버전</text><text x='830' y='310.5' text-anchor='middle' class='ft2'>처음 저장?</text><path d='M880 302 L904 302' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><text x='882' y='296' class='fl'>아니오</text><rect x='904' y='288' width='82' height='28' rx='6' fill='#fff' stroke='#2B2B2B' stroke-width='1.1'/><text x='945.0' y='305.5' text-anchor='middle' class='ft1' fill='#2B2B2B'>[저장함] 표시</text><path d='M830 324 L830 345' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><text x='834' y='338' class='fl'>예</text><rect x='770' y='345' width='120' height='34' rx='6' fill='#EEF9F2' stroke='#2B2B2B' stroke-width='1.1'/><text x='830.0' y='360.0' text-anchor='middle' class='ft1' fill='#2B2B2B'>파일 내려받기</text><text x='830.0' y='371.0' text-anchor='middle' class='ft1' fill='#2B2B2B'>plan_downloads 기록</text><rect x='760' y='415' width='12' height='9' fill='#FAFDD9' stroke='#2B2B2B'/><text x='776' y='423' class='fl'>사용자 화면</text><rect x='840' y='415' width='12' height='9' fill='#FFF3F9' stroke='#2B2B2B'/><text x='856' y='423' class='fl'>서버 · AI</text><rect x='760' y='430' width='12' height='9' fill='#EEF9F2' stroke='#2B2B2B'/><text x='776' y='438' class='fl'>저장</text><polygon points='846,429 852,434 846,439 840,434' fill='#FFF6C9' stroke='#2B2B2B'/><text x='856' y='438' class='fl'>판단</text></svg>
+  <div class='ft'><span><b>HerbHub 출시 기획실 설계도</b> · 팀 AxO</span><span>근거: src/app.js · src/plan/create.js · src/plan/my.js · server/routes/plan.js · plan-edit.js · plan-visual.js</span><span>10</span></div>
+</section>
+<section class="page">
+  <div class='hd'><h1><span class="no">3-3</span>화면별 <em>UI와 동작</em></h1><div class='meta'>화면 id · 주요 UI · 사용자 동작 · 부르는 API<br>근거: index.html · src/</div></div>
+  <table class="spec">
+    <tr><th style="width:15mm">화면 id</th><th style="width:28mm">화면</th><th>주요 UI</th><th>사용자 동작 → 결과</th><th style="width:40mm">데이터 · API</th></tr>
+    <tr><td class="c m">SCR-01</td><td>홈 · 인트로</td><td>전체 화면 인트로 영상 · 약장 · 서랍 안내 문구</td><td>영상이 끝나면 약장 → 서랍 클릭 → 출시 기획실로 이동</td><td>src/intro/yakjang.js · yakryeong-intro.mp4</td></tr>
+    <tr><td class="c m">SCR-02</td><td>출시 기획실 · 계절</td><td>계절 아이콘 버튼 4개 · 계절 정보 · 뷰티 트렌드(새로 고침) · 근거 보기 · 계절 피부 키워드</td><td>계절 클릭 → 기후 이슈 · 피부 고민 · 트렌드 · 키워드가 바뀌고 후보 3개를 다시 계산</td><td>Supabase 공개 테이블 (seasons · season_issues · beauty_trend_snapshots …) · 연결 실패 시 src/data/fallback.js</td></tr>
+    <tr><td class="c m">SCR-03</td><td>추천 후보 카드</td><td>후보 3개 카드 (원료 접시 이미지 · 목적 · 기능성 여부 · 점수) · 재추천 버튼</td><td>재추천 → 안 본 후보 먼저, 다 보면 처음부터 다시 + 안내 문구 · 카드 클릭 → 상세 창</td><td>src/core/score.js · candidates.js · recommendation_history (로그인 시)</td></tr>
+    <tr><td class="c m">DLG-01</td><td>후보 상세 창</td><td>순위 · 원료 이름 · 8기준 점수와 근거 · 제품 구성 체크 표 · [기획안 만들기]</td><td>제품을 체크하고 [기획안 만들기] → 로그인 안 했으면 로그인 창, 했으면 대기 창</td><td>#detail · src/plan/create.js</td></tr>
+    <tr><td class="c m">DLG-02</td><td>기획안 대기 창</td><td>"기획안을 만들고 있어요" · 진행 표시</td><td>완료 → 마이 기획실 상세로 자동 이동 · 실패 → 오류 문구 (402 이용권 · 502 AI 형식)</td><td>POST /api/plan</td></tr>
+    <tr><td class="c m">DLG-03</td><td>로그인 창</td><td>카카오 로그인 · 이메일 + 비밀번호 로그인 / 가입</td><td>로그인 성공 → 원래 하려던 동작 계속</td><td>Supabase Auth (signInWithOAuth kakao · signInWithPassword)</td></tr>
+    <tr><td class="c m">SCR-04</td><td>요금제</td><td>무료 체험 · 건당 ₩14,900 · 월 ₩29,000 카드 3장</td><td>시작 버튼 → 결제 연동 전 (이용권은 관리자가 넣음)</td><td>entitlements</td></tr>
+    <tr><td class="c m">SCR-05</td><td>마이 기획실 목록</td><td>내 기획안 목록 (계절 · 원료 · 목적 · 버전 수 · 날짜)</td><td>항목 클릭 → 상세</td><td>POST /api/plan-get {}</td></tr>
+    <tr><td class="c m">SCR-06</td><td>마이 기획실 상세</td><td>콘셉트 · 타깃 · 핵심 문구 · 수치로 보는 근거 · 제품 구성 · 주의사항 · 이미지 3칸 · 리서치 자료 · 수요 · 저장 메뉴</td><td>버전 고르기 · [이미지 만들기 / 다시 만들기] (30초~1분) · 저장 → PDF / HTML (버전당 1회, 이후 [저장함])</td><td>POST /api/plan-get · /api/plan-visual · plan_downloads</td></tr>
+    <tr><td class="c m">SCR-07</td><td>수정 챗봇 (옆 칸)</td><td>대화창 · 미리보기 카드 (무엇을 → 어떻게) · [적용] [취소]</td><td>평소 말투로 요청 → 미리보기 → 적용 시 검증 통과하면 새 버전 · 지난 버전은 읽기만 ("최신 버전으로")</td><td>POST /api/plan-edit/preview · /apply</td></tr>
+    <tr><td class="c m">SCR-08</td><td>개인정보 처리방침</td><td>처리 항목 · 보관 · 문의처</td><td>읽기만</td><td>privacy.html · src/privacy/</td></tr>
+  </table>
+  <p class="src" style="margin-top:2mm">이미지 칸은 관리자 설정(CLOUDFLARE_IMAGE_ENABLED)이 켜져 있을 때만 버튼이 보이고, 하루 예산이 차면 "대기 중"으로 표시 · 멈춘 이미지는 짧은 이유와 [다시 만들기]</p>
+  <div class='ft'><span><b>HerbHub 출시 기획실 설계도</b> · 팀 AxO</span><span>근거: index.html · src/app.js · src/plan/create.js · src/plan/my.js · src/chat/chat.js · src/auth/auth.js</span><span>11</span></div>
+</section>
+<section class="page">
+  <div class='hd'><h1><span class="no">4-1</span>DB 설계서 · <em>ERD</em></h1><div class='meta'>Supabase Postgres 테이블 19개 (기본 15 + 이미지 작업 4) · 그림은 PK · FK · 주요 컬럼만<br>근거: supabase/schema.sql · migrations/2026-12-02_story_image_jobs.sql</div></div>
+  <svg viewBox='0 0 1000 560' class='erd-svg' xmlns='http://www.w3.org/2000/svg'><style>.eh{font:700 10px 'Noto Sans KR',sans-serif;fill:#2B2B2B} .er{font:400 8.4px 'Noto Sans KR',sans-serif;fill:#333} .ek{font:700 7.6px Consolas,monospace;fill:#D2468F} .eg{font:900 9.5px 'Noto Sans KR',sans-serif}</style><rect x='10' y='22' width='338' height='528' rx='10' fill='none' stroke='#1E8A4C' stroke-dasharray='5 4' stroke-width='1.2'/><text x='20' y='16' class='eg' fill='#1E8A4C'>공개 자료 · 누구나 읽기 (9)</text><rect x='356' y='22' width='342' height='528' rx='10' fill='none' stroke='#D2468F' stroke-dasharray='5 4' stroke-width='1.2'/><text x='366' y='16' class='eg' fill='#D2468F'>사용자 자료 · 본인만 (6 + Supabase Auth)</text><rect x='708' y='22' width='282' height='528' rx='10' fill='none' stroke='#B68A00' stroke-dasharray='5 4' stroke-width='1.2'/><text x='718' y='16' class='eg' fill='#B68A00'>이미지 작업 · DB 함수 · Cron (4)</text><path d='M170 70 L188 70' fill='none' stroke='#2B2B2B' stroke-width='1.1'/><path d='M170 180 L188 180' fill='none' stroke='#2B2B2B' stroke-width='1.1'/><path d='M170 315 L188 315' fill='none' stroke='#2B2B2B' stroke-width='1.1'/><path d='M498 54 L535 54' fill='none' stroke='#2B2B2B' stroke-width='1.1'/><path d='M610.0 116 L610.0 160' fill='none' stroke='#2B2B2B' stroke-width='1.1'/><path d='M610.0 249 L610.0 300' fill='none' stroke='#2B2B2B' stroke-width='1.1'/><path d='M535 110 L521 110 L521 198.0 L508 198.0' fill='none' stroke='#2B2B2B' stroke-width='1.1'/><path d='M368 54 L358 54 L358 431.5 L368 431.5' fill='none' stroke='#2B2B2B' stroke-width='1.1'/><path d='M358 318.0 L368 318.0' fill='none' stroke='#2B2B2B' stroke-width='1.1'/><path d='M718 84.5 L702 84.5 L702 218.0 L718 218.0' fill='none' stroke='#2B2B2B' stroke-width='1.1'/><path d='M702 204.5 L685 204.5' fill='none' stroke='#2B2B2B' stroke-width='1.1'/><path d='M181 70 L188 66 M181 70 L188 74' stroke='#2B2B2B' stroke-width='1.1' fill='none'/><path d='M181 315 L188 311 M181 315 L188 319' stroke='#2B2B2B' stroke-width='1.1' fill='none'/><path d='M528 54 L535 50 M528 54 L535 58' stroke='#2B2B2B' stroke-width='1.1' fill='none'/><path d='M610.0 153 L606.0 160 M610.0 153 L614.0 160' stroke='#2B2B2B' stroke-width='1.1' fill='none'/><path d='M610.0 293 L606.0 300 M610.0 293 L614.0 300' stroke='#2B2B2B' stroke-width='1.1' fill='none'/><path d='M515 198.0 L508 194.0 M515 198.0 L508 202.0' stroke='#2B2B2B' stroke-width='1.1' fill='none'/><path d='M361 318.0 L368 314.0 M361 318.0 L368 322.0' stroke='#2B2B2B' stroke-width='1.1' fill='none'/><path d='M361 431.5 L368 427.5 M361 431.5 L368 435.5' stroke='#2B2B2B' stroke-width='1.1' fill='none'/><path d='M711 84.5 L718 80.5 M711 84.5 L718 88.5' stroke='#2B2B2B' stroke-width='1.1' fill='none'/><path d='M711 218.0 L718 214.0 M711 218.0 L718 222.0' stroke='#2B2B2B' stroke-width='1.1' fill='none'/><path d='M692 204.5 L685 200.5 M692 204.5 L685 208.5' stroke='#2B2B2B' stroke-width='1.1' fill='none'/><g><rect x='20' y='40' width='150' height='63' rx='6' fill='#fff' stroke='#2B2B2B' stroke-width='1.1'/><path d='M20 46 a6 6 0 0 1 6 -6 h138 a6 6 0 0 1 6 6 v14 h-150 z' fill='#E4F6EC' stroke='#2B2B2B' stroke-width='1.1'/><text x='27' y='54' class='eh'>seasons</text><text x='27' y='70' class='er'>name</text><text x='164' y='70' class='ek' text-anchor='end'>PK</text><text x='27' y='83' class='er'>eng · icon</text><text x='27' y='96' class='er'>sort_order</text></g><g><rect x='188' y='40' width='150' height='76' rx='6' fill='#fff' stroke='#2B2B2B' stroke-width='1.1'/><path d='M188 46 a6 6 0 0 1 6 -6 h138 a6 6 0 0 1 6 6 v14 h-150 z' fill='#E4F6EC' stroke='#2B2B2B' stroke-width='1.1'/><text x='195' y='54' class='eh'>season_issues</text><text x='195' y='70' class='er'>id</text><text x='332' y='70' class='ek' text-anchor='end'>PK</text><text x='195' y='83' class='er'>season</text><text x='332' y='83' class='ek' text-anchor='end'>FK</text><text x='195' y='96' class='er'>title · stat · concern</text><text x='195' y='109' class='er'>purposes[]</text></g><g><rect x='20' y='150' width='150' height='89' rx='6' fill='#fff' stroke='#2B2B2B' stroke-width='1.1'/><path d='M20 156 a6 6 0 0 1 6 -6 h138 a6 6 0 0 1 6 6 v14 h-150 z' fill='#E4F6EC' stroke='#2B2B2B' stroke-width='1.1'/><text x='27' y='164' class='eh'>herbs</text><text x='27' y='180' class='er'>name</text><text x='164' y='180' class='ek' text-anchor='end'>PK</text><text x='27' y='193' class='er'>purposes[] · seasons[]</text><text x='27' y='206' class='er'>점수 6종 (1~5)</text><text x='27' y='219' class='er'>근거 메모 6종</text><text x='27' y='232' class='er'>관문 2종 (PASS…)</text></g><g><rect x='188' y='150' width='150' height='63' rx='6' fill='#fff' stroke='#2B2B2B' stroke-width='1.1'/><path d='M188 156 a6 6 0 0 1 6 -6 h138 a6 6 0 0 1 6 6 v14 h-150 z' fill='#E4F6EC' stroke='#2B2B2B' stroke-width='1.1'/><text x='195' y='164' class='eh'>herb_designs</text><text x='195' y='180' class='er'>herb</text><text x='332' y='180' class='ek' text-anchor='end'>PK·FK</text><text x='195' y='193' class='er'>main · cap · liquid</text><text x='195' y='206' class='er'>motif · from_label</text></g><g><rect x='20' y='285' width='150' height='50' rx='6' fill='#fff' stroke='#2B2B2B' stroke-width='1.1'/><path d='M20 291 a6 6 0 0 1 6 -6 h138 a6 6 0 0 1 6 6 v14 h-150 z' fill='#E4F6EC' stroke='#2B2B2B' stroke-width='1.1'/><text x='27' y='299' class='eh'>trend_tiers</text><text x='27' y='315' class='er'>id</text><text x='164' y='315' class='ek' text-anchor='end'>PK</text><text x='27' y='328' class='er'>name · cadence · rule</text></g><g><rect x='188' y='285' width='150' height='63' rx='6' fill='#fff' stroke='#2B2B2B' stroke-width='1.1'/><path d='M188 291 a6 6 0 0 1 6 -6 h138 a6 6 0 0 1 6 6 v14 h-150 z' fill='#E4F6EC' stroke='#2B2B2B' stroke-width='1.1'/><text x='195' y='299' class='eh'>trend_sources</text><text x='195' y='315' class='er'>id</text><text x='332' y='315' class='ek' text-anchor='end'>PK</text><text x='195' y='328' class='er'>tier</text><text x='332' y='328' class='ek' text-anchor='end'>FK</text><text x='195' y='341' class='er'>name · url · type</text></g><g><rect x='20' y='375' width='150' height='63' rx='6' fill='#fff' stroke='#2B2B2B' stroke-width='1.1'/><path d='M20 381 a6 6 0 0 1 6 -6 h138 a6 6 0 0 1 6 6 v14 h-150 z' fill='#E4F6EC' stroke='#2B2B2B' stroke-width='1.1'/><text x='27' y='389' class='eh'>herb_trend_snapshots</text><text x='27' y='405' class='er'>id</text><text x='164' y='405' class='ek' text-anchor='end'>PK</text><text x='27' y='418' class='er'>collected_at</text><text x='27' y='431' class='er'>herbs (jsonb)</text></g><g><rect x='188' y='375' width='150' height='63' rx='6' fill='#fff' stroke='#2B2B2B' stroke-width='1.1'/><path d='M188 381 a6 6 0 0 1 6 -6 h138 a6 6 0 0 1 6 6 v14 h-150 z' fill='#E4F6EC' stroke='#2B2B2B' stroke-width='1.1'/><text x='195' y='389' class='eh'>beauty_trend_snapshots</text><text x='195' y='405' class='er'>id</text><text x='332' y='405' class='ek' text-anchor='end'>PK</text><text x='195' y='418' class='er'>updated_at</text><text x='195' y='431' class='er'>payload (jsonb)</text></g><g><rect x='20' y='465' width='150' height='63' rx='6' fill='#fff' stroke='#2B2B2B' stroke-width='1.1'/><path d='M20 471 a6 6 0 0 1 6 -6 h138 a6 6 0 0 1 6 6 v14 h-150 z' fill='#E4F6EC' stroke='#2B2B2B' stroke-width='1.1'/><text x='27' y='479' class='eh'>color_trends</text><text x='27' y='495' class='er'>id</text><text x='164' y='495' class='ek' text-anchor='end'>PK</text><text x='27' y='508' class='er'>season · name</text><text x='27' y='521' class='er'>colors[] · as_of</text></g><g><rect x='368' y='40' width='130' height='37' rx='6' fill='#fff' stroke='#2B2B2B' stroke-width='1.1'/><path d='M368 46 a6 6 0 0 1 6 -6 h118 a6 6 0 0 1 6 6 v14 h-130 z' fill='#E4F6EC' stroke='#2B2B2B' stroke-width='1.1'/><text x='375' y='54' class='eh'>auth.users</text><text x='375' y='70' class='er'>id</text><text x='492' y='70' class='ek' text-anchor='end'>PK</text></g><g><rect x='535' y='40' width='150' height='76' rx='6' fill='#fff' stroke='#2B2B2B' stroke-width='1.1'/><path d='M535 46 a6 6 0 0 1 6 -6 h138 a6 6 0 0 1 6 6 v14 h-150 z' fill='#FFE3F2' stroke='#2B2B2B' stroke-width='1.1'/><text x='542' y='54' class='eh'>plans</text><text x='542' y='70' class='er'>id</text><text x='679' y='70' class='ek' text-anchor='end'>PK</text><text x='542' y='83' class='er'>user_id</text><text x='679' y='83' class='ek' text-anchor='end'>FK</text><text x='542' y='96' class='er'>season · herb · purpose</text><text x='542' y='109' class='er'>image_regens</text></g><g><rect x='535' y='160' width='150' height='89' rx='6' fill='#fff' stroke='#2B2B2B' stroke-width='1.1'/><path d='M535 166 a6 6 0 0 1 6 -6 h138 a6 6 0 0 1 6 6 v14 h-150 z' fill='#FFE3F2' stroke='#2B2B2B' stroke-width='1.1'/><text x='542' y='174' class='eh'>plan_versions</text><text x='542' y='190' class='er'>id</text><text x='679' y='190' class='ek' text-anchor='end'>PK</text><text x='542' y='203' class='er'>plan_id</text><text x='679' y='203' class='ek' text-anchor='end'>FK</text><text x='542' y='216' class='er'>version_no</text><text x='679' y='216' class='ek' text-anchor='end'>UQ</text><text x='542' y='229' class='er'>content (jsonb)</text><text x='542' y='242' class='er'>source · edit_request</text></g><g><rect x='535' y='300' width='150' height='63' rx='6' fill='#fff' stroke='#2B2B2B' stroke-width='1.1'/><path d='M535 306 a6 6 0 0 1 6 -6 h138 a6 6 0 0 1 6 6 v14 h-150 z' fill='#FFE3F2' stroke='#2B2B2B' stroke-width='1.1'/><text x='542' y='314' class='eh'>plan_images</text><text x='542' y='330' class='er'>version_id</text><text x='679' y='330' class='ek' text-anchor='end'>PK·FK</text><text x='542' y='343' class='er'>idx (0~2)</text><text x='679' y='343' class='ek' text-anchor='end'>PK</text><text x='542' y='356' class='er'>path</text></g><g><rect x='368' y='160' width='140' height='76' rx='6' fill='#fff' stroke='#2B2B2B' stroke-width='1.1'/><path d='M368 166 a6 6 0 0 1 6 -6 h128 a6 6 0 0 1 6 6 v14 h-140 z' fill='#FFE3F2' stroke='#2B2B2B' stroke-width='1.1'/><text x='375' y='174' class='eh'>plan_downloads</text><text x='375' y='190' class='er'>plan_id</text><text x='502' y='190' class='ek' text-anchor='end'>PK·FK</text><text x='375' y='203' class='er'>version_no</text><text x='502' y='203' class='ek' text-anchor='end'>PK</text><text x='375' y='216' class='er'>user_id</text><text x='375' y='229' class='er'>kind (pdf·html)</text></g><g><rect x='368' y='280' width='140' height='76' rx='6' fill='#fff' stroke='#2B2B2B' stroke-width='1.1'/><path d='M368 286 a6 6 0 0 1 6 -6 h128 a6 6 0 0 1 6 6 v14 h-140 z' fill='#FFE3F2' stroke='#2B2B2B' stroke-width='1.1'/><text x='375' y='294' class='eh'>entitlements</text><text x='375' y='310' class='er'>id</text><text x='502' y='310' class='ek' text-anchor='end'>PK</text><text x='375' y='323' class='er'>user_id</text><text x='502' y='323' class='ek' text-anchor='end'>FK</text><text x='375' y='336' class='er'>kind</text><text x='375' y='349' class='er'>remaining · period</text></g><g><rect x='368' y='400' width='140' height='63' rx='6' fill='#fff' stroke='#2B2B2B' stroke-width='1.1'/><path d='M368 406 a6 6 0 0 1 6 -6 h128 a6 6 0 0 1 6 6 v14 h-140 z' fill='#FFE3F2' stroke='#2B2B2B' stroke-width='1.1'/><text x='375' y='414' class='eh'>recommendation_history</text><text x='375' y='430' class='er'>user_id</text><text x='502' y='430' class='ek' text-anchor='end'>PK·FK</text><text x='375' y='443' class='er'>season</text><text x='502' y='443' class='ek' text-anchor='end'>PK</text><text x='375' y='456' class='er'>line_key</text><text x='502' y='456' class='ek' text-anchor='end'>PK</text></g><g><rect x='718' y='40' width='262' height='89' rx='6' fill='#fff' stroke='#2B2B2B' stroke-width='1.1'/><path d='M718 46 a6 6 0 0 1 6 -6 h250 a6 6 0 0 1 6 6 v14 h-262 z' fill='#FFF6C9' stroke='#2B2B2B' stroke-width='1.1'/><text x='725' y='54' class='eh'>image_jobs</text><text x='725' y='70' class='er'>id</text><text x='974' y='70' class='ek' text-anchor='end'>PK</text><text x='725' y='83' class='er'>user_id · plan_id · version_id</text><text x='974' y='83' class='ek' text-anchor='end'>FK</text><text x='725' y='96' class='er'>idx · attempt</text><text x='974' y='96' class='ek' text-anchor='end'>UQ</text><text x='725' y='109' class='er'>state · usage_day</text><text x='725' y='122' class='er'>estimated · actual_neurons</text></g><g><rect x='718' y='180' width='262' height='76' rx='6' fill='#fff' stroke='#2B2B2B' stroke-width='1.1'/><path d='M718 186 a6 6 0 0 1 6 -6 h250 a6 6 0 0 1 6 6 v14 h-262 z' fill='#FFF6C9' stroke='#2B2B2B' stroke-width='1.1'/><text x='725' y='194' class='eh'>image_queue</text><text x='725' y='210' class='er'>id</text><text x='974' y='210' class='ek' text-anchor='end'>PK</text><text x='725' y='223' class='er'>user_id · plan_id · version_id</text><text x='974' y='223' class='ek' text-anchor='end'>FK</text><text x='725' y='236' class='er'>idx · regenerate</text><text x='725' y='249' class='er'>state · tries · last_error</text></g><g><rect x='718' y='305' width='262' height='50' rx='6' fill='#fff' stroke='#2B2B2B' stroke-width='1.1'/><path d='M718 311 a6 6 0 0 1 6 -6 h250 a6 6 0 0 1 6 6 v14 h-262 z' fill='#FFF6C9' stroke='#2B2B2B' stroke-width='1.1'/><text x='725' y='319' class='eh'>image_budget_config</text><text x='725' y='335' class='er'>id</text><text x='974' y='335' class='ek' text-anchor='end'>PK (한 줄)</text><text x='725' y='348' class='er'>daily_neurons (기본 9500)</text></g><g><rect x='718' y='375' width='262' height='50' rx='6' fill='#fff' stroke='#2B2B2B' stroke-width='1.1'/><path d='M718 381 a6 6 0 0 1 6 -6 h250 a6 6 0 0 1 6 6 v14 h-262 z' fill='#FFF6C9' stroke='#2B2B2B' stroke-width='1.1'/><text x='725' y='389' class='eh'>image_budget_alerts</text><text x='725' y='405' class='er'>usage_day</text><text x='974' y='405' class='ek' text-anchor='end'>PK</text><text x='725' y='418' class='er'>cap · used · blocked_count</text></g><text x='718' y='470' class='er'>— 선: 1 : N (까마귀발 쪽이 N)</text><text x='718' y='486' class='er'>image_jobs · image_queue 는 users · plans ·</text><text x='718' y='499' class='er'>plan_versions 를 모두 참조 (그림은 버전만)</text><text x='718' y='515' class='er'>Storage: plan-images 비공개 버킷</text></svg>
+  <div class='ft'><span><b>HerbHub 출시 기획실 설계도</b> · 팀 AxO</span><span>근거: supabase/schema.sql · supabase/migrations/2026-12-02_story_image_jobs.sql</span><span>12</span></div>
+</section>
+<section class="page">
+  <div class='hd'><h1><span class="no">4-2</span>DB 설계서 · <em>테이블 정의서 (1) 원료</em></h1><div class='meta'>herbs: 원료 후보 38개 · 점수 6종은 1~5점 (자료가 없으면 비움)<br>근거: supabase/schema.sql</div></div>
+  <div class="tgrid" style="grid-template-columns:1.25fr 1fr"><div class='tdef'><div class='tdh'><b>herbs</b><span>원료 후보</span><em>공개 읽기 (anon · 로그인)</em></div><table><tr><th>컬럼</th><th>타입</th><th>키</th><th>Null</th><th>설명 · 기본값 · 검사</th></tr><tr><td class='cn'>name</td><td class='ct'>text</td><td class='ck'>PK</td><td class='cnull'>N</td><td class='cd'>쑥, 어성초 …</td></tr><tr><td class='cn'>hanja</td><td class='ct'>text</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>한자 이름<span class=cx>기본 &#x27;&#x27;</span></td></tr><tr><td class='cn'>purposes</td><td class='ct'>text[]</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>어울리는 피부 목적<span class=cx>기본 &#x27;{}&#x27;</span></td></tr><tr><td class='cn'>words</td><td class='ct'>text</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>광고에 쓸 수 있는 말</td></tr><tr><td class='cn'>seasons</td><td class='ct'>text[]</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>추천 계절<span class=cx>기본 &#x27;{}&#x27;</span></td></tr><tr><td class='cn'>color</td><td class='ct'>text</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>원료 대표 색</td></tr><tr><td class='cn'>scent_score</td><td class='ct'>smallint</td><td class='ck'></td><td class='cnull'>Y</td><td class='cd'>향 부담 점수 (1~5)<span class=cx>검사 scent_score between 1 and 5</span></td></tr><tr><td class='cn'>scent_note</td><td class='ct'>text</td><td class='ck'></td><td class='cnull'>Y</td><td class='cd'>향 점수 근거</td></tr><tr><td class='cn'>gb_score</td><td class='ct'>smallint</td><td class='ck'></td><td class='cnull'>Y</td><td class='cd'>경북 생산 비중<span class=cx>검사 gb_score between 1 and 5</span></td></tr><tr><td class='cn'>gb_note</td><td class='ct'>text</td><td class='ck'></td><td class='cnull'>Y</td><td class='cd'>경북 생산 근거</td></tr><tr><td class='cn'>preempt_score</td><td class='ct'>smallint</td><td class='ck'></td><td class='cnull'>Y</td><td class='cd'>시장 선점 여유 점수<span class=cx>검사 preempt_score between 1 and 5</span></td></tr><tr><td class='cn'>preempt_note</td><td class='ct'>text</td><td class='ck'></td><td class='cnull'>Y</td><td class='cd'>시장 선점 근거</td></tr><tr><td class='cn'>hanbang_score</td><td class='ct'>smallint</td><td class='ck'></td><td class='cnull'>Y</td><td class='cd'>한방 브랜드 빈자리 점수<span class=cx>검사 hanbang_score between 1 and 5</span></td></tr><tr><td class='cn'>hanbang_note</td><td class='ct'>text</td><td class='ck'></td><td class='cnull'>Y</td><td class='cd'>한방 브랜드 근거</td></tr><tr><td class='cn'>rival_score</td><td class='ct'>smallint</td><td class='ck'></td><td class='cnull'>Y</td><td class='cd'>가격 경쟁력 점수<span class=cx>검사 rival_score between 1 and 5</span></td></tr><tr><td class='cn'>rival_note</td><td class='ct'>text</td><td class='ck'></td><td class='cnull'>Y</td><td class='cd'>가격 경쟁력 근거</td></tr><tr><td class='cn'>origin_score</td><td class='ct'>smallint</td><td class='ck'></td><td class='cnull'>Y</td><td class='cd'>산지 차별화 점수<span class=cx>검사 origin_score between 1 and 5</span></td></tr><tr><td class='cn'>origin_note</td><td class='ct'>text</td><td class='ck'></td><td class='cnull'>Y</td><td class='cd'>산지 차별화 근거</td></tr><tr><td class='cn'>func</td><td class='ct'>text</td><td class='ck'></td><td class='cnull'>Y</td><td class='cd'>기능성 보고 메모</td></tr><tr><td class='cn'>hanbang_gate_status</td><td class='ct'>text</td><td class='ck'></td><td class='cnull'>Y</td><td class='cd'>한방 원료 관문 결과<span class=cx>검사 hanbang_gate_status in (&#x27;PASS&#x27;,&#x27;FAIL&#x27;,&#x27;UNKNOWN&#x27;,&#x27;NA&#x27;)</span></td></tr><tr><td class='cn'>hanbang_gate_note</td><td class='ct'>text</td><td class='ck'></td><td class='cnull'>Y</td><td class='cd'>한방 관문 메모</td></tr><tr><td class='cn'>type_gate_status</td><td class='ct'>text</td><td class='ck'></td><td class='cnull'>Y</td><td class='cd'>제품 유형 관문 결과<span class=cx>검사 type_gate_status in (&#x27;PASS&#x27;,&#x27;FAIL&#x27;,&#x27;UNKNOWN&#x27;,&#x27;NA&#x27;)</span></td></tr><tr><td class='cn'>type_gate_note</td><td class='ct'>text</td><td class='ck'></td><td class='cnull'>Y</td><td class='cd'>유형 관문 메모</td></tr><tr><td class='cn'>sort_order</td><td class='ct'>int</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>정렬 순서<span class=cx>기본 0</span></td></tr></table></div><div style="display:flex;flex-direction:column;gap:3mm"><div class='tdef'><div class='tdh'><b>seasons</b><span>계절</span><em>공개 읽기 (anon · 로그인)</em></div><table><tr><th>컬럼</th><th>타입</th><th>키</th><th>Null</th><th>설명 · 기본값 · 검사</th></tr><tr><td class='cn'>name</td><td class='ct'>text</td><td class='ck'>PK</td><td class='cnull'>N</td><td class='cd'>봄 · 여름 · 가을 · 겨울</td></tr><tr><td class='cn'>eng</td><td class='ct'>text</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>Spring …</td></tr><tr><td class='cn'>icon</td><td class='ct'>text</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>계절 아이콘</td></tr><tr><td class='cn'>sort_order</td><td class='ct'>int</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>화면 정렬 순서<span class=cx>기본 0</span></td></tr></table></div><div class='tdef'><div class='tdh'><b>season_issues</b><span>계절 기후 이슈</span><em>공개 읽기 (anon · 로그인)</em></div><table><tr><th>컬럼</th><th>타입</th><th>키</th><th>Null</th><th>설명 · 기본값 · 검사</th></tr><tr><td class='cn'>id</td><td class='ct'>bigint (자동 번호)</td><td class='ck'>PK</td><td class='cnull'>N</td><td class='cd'>기후 이슈 번호</td></tr><tr><td class='cn'>season</td><td class='ct'>text</td><td class='ck'>FK → seasons.name</td><td class='cnull'>N</td><td class='cd'>계절 (seasons.name)</td></tr><tr><td class='cn'>title</td><td class='ct'>text</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>기후 이슈 (예: 건조한 공기)</td></tr><tr><td class='cn'>stat</td><td class='ct'>text</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>근거 수치</td></tr><tr><td class='cn'>concern</td><td class='ct'>text</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>피부 고민</td></tr><tr><td class='cn'>purposes</td><td class='ct'>text[]</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>피부 목적 (예: {보습, 민감·장벽})<span class=cx>기본 &#x27;{}&#x27;</span></td></tr><tr><td class='cn'>sort_order</td><td class='ct'>int</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>정렬 순서<span class=cx>기본 0</span></td></tr></table></div><div class='tdef'><div class='tdh'><b>herb_designs</b><span>원료별 패키지 색</span><em>공개 읽기 (anon · 로그인)</em></div><table><tr><th>컬럼</th><th>타입</th><th>키</th><th>Null</th><th>설명 · 기본값 · 검사</th></tr><tr><td class='cn'>herb</td><td class='ct'>text</td><td class='ck'>PK<br>FK → herbs.name</td><td class='cnull'>N</td><td class='cd'>원료 (herbs.name)</td></tr><tr><td class='cn'>main</td><td class='ct'>text</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>패키지 팔레트</td></tr><tr><td class='cn'>cap</td><td class='ct'>text</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>라벨 포인트</td></tr><tr><td class='cn'>liquid</td><td class='ct'>text</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>밝은 보조색</td></tr><tr><td class='cn'>motif</td><td class='ct'>text</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>leaf · root · flower · berry</td></tr><tr><td class='cn'>from_label</td><td class='ct'>text</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>색 설명</td></tr></table></div></div></div>
+  <div class='ft'><span><b>HerbHub 출시 기획실 설계도</b> · 팀 AxO</span><span>근거: supabase/schema.sql</span><span>13</span></div>
+</section>
+<section class="page">
+  <div class='hd'><h1><span class="no">4-3</span>DB 설계서 · <em>테이블 정의서 (2) 트렌드 · 사용자</em></h1><div class='meta'>공개 트렌드 자료 · 재추천 · 이용권<br>근거: supabase/schema.sql</div></div>
+  <div class="tgrid three">
+    <div style="display:flex;flex-direction:column;gap:3mm"><div class='tdef'><div class='tdh'><b>trend_tiers</b><span>트렌드 출처 등급</span><em>공개 읽기 (anon · 로그인)</em></div><table><tr><th>컬럼</th><th>타입</th><th>키</th><th>Null</th><th>설명 · 기본값 · 검사</th></tr><tr><td class='cn'>id</td><td class='ct'>text</td><td class='ck'>PK</td><td class='cnull'>N</td><td class='cd'>signal · case · background</td></tr><tr><td class='cn'>name</td><td class='ct'>text</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>등급 이름</td></tr><tr><td class='cn'>cadence</td><td class='ct'>text</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>확인 주기</td></tr><tr><td class='cn'>rule</td><td class='ct'>text</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>쓰는 규칙</td></tr><tr><td class='cn'>sort_order</td><td class='ct'>int</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>정렬 순서<span class=cx>기본 0</span></td></tr></table></div><div class='tdef'><div class='tdh'><b>trend_sources</b><span>트렌드 출처</span><em>공개 읽기 (anon · 로그인)</em></div><table><tr><th>컬럼</th><th>타입</th><th>키</th><th>Null</th><th>설명 · 기본값 · 검사</th></tr><tr><td class='cn'>id</td><td class='ct'>text</td><td class='ck'>PK</td><td class='cnull'>N</td><td class='cd'>출처 id</td></tr><tr><td class='cn'>name</td><td class='ct'>text</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>출처 이름</td></tr><tr><td class='cn'>url</td><td class='ct'>text</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>출처 주소</td></tr><tr><td class='cn'>type</td><td class='ct'>text</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>종류 (RSS · 보고서 등)</td></tr><tr><td class='cn'>tier</td><td class='ct'>text</td><td class='ck'>FK → trend_tiers.id</td><td class='cnull'>N</td><td class='cd'>출처 등급 (trend_tiers.id)</td></tr><tr><td class='cn'>sort_order</td><td class='ct'>int</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>정렬 순서<span class=cx>기본 0</span></td></tr></table></div><div class='tdef'><div class='tdh'><b>herb_trend_snapshots</b><span>원료 검색 흐름 수집본</span><em>공개 읽기 (anon · 로그인)</em></div><table><tr><th>컬럼</th><th>타입</th><th>키</th><th>Null</th><th>설명 · 기본값 · 검사</th></tr><tr><td class='cn'>id</td><td class='ct'>bigint (자동 번호)</td><td class='ck'>PK</td><td class='cnull'>N</td><td class='cd'>수집 번호</td></tr><tr><td class='cn'>collected_at</td><td class='ct'>date</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>수집일</td></tr><tr><td class='cn'>herbs</td><td class='ct'>jsonb</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>원료별 검색 흐름 (JSON)</td></tr><tr><td class='cn'>created_at</td><td class='ct'>timestamptz</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>저장 시각<span class=cx>기본 now()</span></td></tr></table></div></div>
+    <div style="display:flex;flex-direction:column;gap:3mm"><div class='tdef'><div class='tdh'><b>beauty_trend_snapshots</b><span>뷰티 트렌드 수집본</span><em>공개 읽기 (anon · 로그인)</em></div><table><tr><th>컬럼</th><th>타입</th><th>키</th><th>Null</th><th>설명 · 기본값 · 검사</th></tr><tr><td class='cn'>id</td><td class='ct'>bigint (자동 번호)</td><td class='ck'>PK</td><td class='cnull'>N</td><td class='cd'>수집 번호</td></tr><tr><td class='cn'>updated_at</td><td class='ct'>timestamptz</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>수집 시각</td></tr><tr><td class='cn'>payload</td><td class='ct'>jsonb</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>기사 · 인사이트 · 보고서 요점 (items · insights 필수)<span class=cx>검사 payload ? &#x27;items&#x27; and payload ? &#x27;insights&#x27;</span></td></tr><tr><td class='cn'>created_at</td><td class='ct'>timestamptz</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>저장 시각<span class=cx>기본 now()</span></td></tr></table></div><div class='tdef'><div class='tdh'><b>color_trends</b><span>계절 트렌드 색</span><em>공개 읽기 (anon · 로그인)</em></div><table><tr><th>컬럼</th><th>타입</th><th>키</th><th>Null</th><th>설명 · 기본값 · 검사</th></tr><tr><td class='cn'>id</td><td class='ct'>uuid</td><td class='ck'>PK</td><td class='cnull'>N</td><td class='cd'>팔레트 id<span class=cx>기본 gen_random_uuid()</span></td></tr><tr><td class='cn'>season</td><td class='ct'>text</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>봄 · 여름 · 가을 · 겨울</td></tr><tr><td class='cn'>name</td><td class='ct'>text</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>팔레트 이름</td></tr><tr><td class='cn'>colors</td><td class='ct'>text[]</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>색 hex 목록 (예: {#A8C3A0,#F2E8D5})<span class=cx>기본 &#x27;{}&#x27;</span></td></tr><tr><td class='cn'>source</td><td class='ct'>text</td><td class='ck'></td><td class='cnull'>Y</td><td class='cd'>출처 이름</td></tr><tr><td class='cn'>url</td><td class='ct'>text</td><td class='ck'></td><td class='cnull'>Y</td><td class='cd'>출처 URL</td></tr><tr><td class='cn'>as_of</td><td class='ct'>date</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>기준일</td></tr><tr><td class='cn'>created_at</td><td class='ct'>timestamptz</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>저장 시각<span class=cx>기본 now()</span></td></tr></table></div><div class='tdef'><div class='tdh'><b>recommendation_history</b><span>재추천 기록</span><em>본인만 읽기 · 쓰기</em></div><table><tr><th>컬럼</th><th>타입</th><th>키</th><th>Null</th><th>설명 · 기본값 · 검사</th></tr><tr><td class='cn'>user_id</td><td class='ct'>uuid</td><td class='ck'>FK → auth.users.id</td><td class='cnull'>N</td><td class='cd'>사용자 (auth.users.id)<span class=cx>기본 auth.uid()</span></td></tr><tr><td class='cn'>season</td><td class='ct'>text</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>계절</td></tr><tr><td class='cn'>line_key</td><td class='ct'>text</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>이미 본 후보 라인 키</td></tr><tr><td class='cn'>created_at</td><td class='ct'>timestamptz</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>본 시각<span class=cx>기본 now()</span></td></tr></table><div class='tcons'>primary key (user_id, season, line_key)</div></div></div>
+    <div style="display:flex;flex-direction:column;gap:3mm"><div class='tdef'><div class='tdh'><b>entitlements</b><span>이용권</span><em>본인만 읽기 (관리자가 넣음)</em></div><table><tr><th>컬럼</th><th>타입</th><th>키</th><th>Null</th><th>설명 · 기본값 · 검사</th></tr><tr><td class='cn'>id</td><td class='ct'>uuid</td><td class='ck'>PK</td><td class='cnull'>N</td><td class='cd'>이용권 id<span class=cx>기본 gen_random_uuid()</span></td></tr><tr><td class='cn'>user_id</td><td class='ct'>uuid</td><td class='ck'>FK → auth.users.id</td><td class='cnull'>N</td><td class='cd'>사용자 (auth.users.id)</td></tr><tr><td class='cn'>kind</td><td class='ct'>text</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>unlimited: 테스트 계정 (횟수 제한 없음)<span class=cx>검사 kind in (&#x27;single&#x27;,&#x27;monthly&#x27;,&#x27;unlimited&#x27;)</span></td></tr><tr><td class='cn'>remaining</td><td class='ct'>int</td><td class='ck'></td><td class='cnull'>Y</td><td class='cd'>남은 건수 (건당 이용권)<span class=cx>검사 remaining &gt;= 0</span></td></tr><tr><td class='cn'>period_start</td><td class='ct'>date</td><td class='ck'></td><td class='cnull'>Y</td><td class='cd'>구독 시작일</td></tr><tr><td class='cn'>period_end</td><td class='ct'>date</td><td class='ck'></td><td class='cnull'>Y</td><td class='cd'>구독 끝일</td></tr><tr><td class='cn'>created_at</td><td class='ct'>timestamptz</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>넣은 시각<span class=cx>기본 now()</span></td></tr></table><div class='tcons'>check (kind &lt;&gt; &#x27;single&#x27;  or remaining is not null)</div><div class='tcons'>check (kind &lt;&gt; &#x27;monthly&#x27; or (period_start is not null and period_end is not null and period_start &lt;= period_end))</div></div><div class='tdef'><div class='tdh'><b>plan_downloads</b><span>기획안 저장 기록</span><em>본인만 읽기 · 쓰기</em></div><table><tr><th>컬럼</th><th>타입</th><th>키</th><th>Null</th><th>설명 · 기본값 · 검사</th></tr><tr><td class='cn'>plan_id</td><td class='ct'>uuid</td><td class='ck'>FK → plans.id</td><td class='cnull'>N</td><td class='cd'>기획안 (plans.id)</td></tr><tr><td class='cn'>version_no</td><td class='ct'>int</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>저장한 버전<span class=cx>검사 version_no &gt;= 1</span></td></tr><tr><td class='cn'>user_id</td><td class='ct'>uuid</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>저장한 사람<span class=cx>기본 auth.uid()</span></td></tr><tr><td class='cn'>kind</td><td class='ct'>text</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>pdf · html<span class=cx>검사 kind in (&#x27;pdf&#x27;,&#x27;html&#x27;)</span></td></tr><tr><td class='cn'>created_at</td><td class='ct'>timestamptz</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>저장 시각<span class=cx>기본 now()</span></td></tr></table><div class='tcons'>primary key (plan_id, version_no)</div></div></div>
+  </div>
+  <div class='ft'><span><b>HerbHub 출시 기획실 설계도</b> · 팀 AxO</span><span>근거: supabase/schema.sql</span><span>14</span></div>
+</section>
+<section class="page">
+  <div class='hd'><h1><span class="no">4-4</span>DB 설계서 · <em>테이블 정의서 (3) 기획안</em></h1><div class='meta'>기획안 1건 → 버전 n개 → 이미지 3장 · 본인만 (user_id = auth.uid())<br>근거: supabase/schema.sql</div></div>
+  <div class="tgrid three"><div class='tdef'><div class='tdh'><b>plans</b><span>기획안</span><em>본인만 읽기 · 수정</em></div><table><tr><th>컬럼</th><th>타입</th><th>키</th><th>Null</th><th>설명 · 기본값 · 검사</th></tr><tr><td class='cn'>id</td><td class='ct'>uuid</td><td class='ck'>PK</td><td class='cnull'>N</td><td class='cd'>기획안 id<span class=cx>기본 gen_random_uuid()</span></td></tr><tr><td class='cn'>user_id</td><td class='ct'>uuid</td><td class='ck'>FK → auth.users.id</td><td class='cnull'>N</td><td class='cd'>주인 (auth.users.id)<span class=cx>기본 auth.uid()</span></td></tr><tr><td class='cn'>season</td><td class='ct'>text</td><td class='ck'></td><td class='cnull'>Y</td><td class='cd'>계절</td></tr><tr><td class='cn'>herb</td><td class='ct'>text</td><td class='ck'></td><td class='cnull'>Y</td><td class='cd'>원료</td></tr><tr><td class='cn'>purpose</td><td class='ct'>text</td><td class='ck'></td><td class='cnull'>Y</td><td class='cd'>피부 목적</td></tr><tr><td class='cn'>title</td><td class='ct'>text</td><td class='ck'></td><td class='cnull'>Y</td><td class='cd'>기획안 제목</td></tr><tr><td class='cn'>image_regens</td><td class='ct'>int</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>이미지 다시 만들기 횟수<span class=cx>기본 0 · 검사 image_regens &gt;= 0</span></td></tr><tr><td class='cn'>created_at</td><td class='ct'>timestamptz</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>만든 시각<span class=cx>기본 now()</span></td></tr><tr><td class='cn'>updated_at</td><td class='ct'>timestamptz</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>고친 시각<span class=cx>기본 now()</span></td></tr></table></div><div class='tdef'><div class='tdh'><b>plan_versions</b><span>기획안 버전</span><em>본인 기획안만 읽기 · 쓰기</em></div><table><tr><th>컬럼</th><th>타입</th><th>키</th><th>Null</th><th>설명 · 기본값 · 검사</th></tr><tr><td class='cn'>id</td><td class='ct'>uuid</td><td class='ck'>PK</td><td class='cnull'>N</td><td class='cd'>버전 id<span class=cx>기본 gen_random_uuid()</span></td></tr><tr><td class='cn'>plan_id</td><td class='ct'>uuid</td><td class='ck'>FK → plans.id</td><td class='cnull'>N</td><td class='cd'>기획안 (plans.id)</td></tr><tr><td class='cn'>version_no</td><td class='ct'>int</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>버전 번호 (1부터)<span class=cx>검사 version_no &gt;= 1</span></td></tr><tr><td class='cn'>content</td><td class='ct'>jsonb</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>plan + scenarios + candidate 값</td></tr><tr><td class='cn'>source</td><td class='ct'>text</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>만든 방법: generate(생성) · edit(수정)<span class=cx>검사 source in (&#x27;generate&#x27;,&#x27;edit&#x27;)</span></td></tr><tr><td class='cn'>edit_request</td><td class='ct'>text</td><td class='ck'></td><td class='cnull'>Y</td><td class='cd'>수정 요청 글</td></tr><tr><td class='cn'>created_at</td><td class='ct'>timestamptz</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>저장 시각<span class=cx>기본 now()</span></td></tr></table><div class='tcons'>unique (plan_id, version_no)</div></div><div class='tdef'><div class='tdh'><b>plan_images</b><span>기획안 이미지</span><em>본인 기획안만 읽기 · 쓰기 · 수정</em></div><table><tr><th>컬럼</th><th>타입</th><th>키</th><th>Null</th><th>설명 · 기본값 · 검사</th></tr><tr><td class='cn'>version_id</td><td class='ct'>uuid</td><td class='ck'>FK → plan_versions.id</td><td class='cnull'>N</td><td class='cd'>버전 (plan_versions.id)</td></tr><tr><td class='cn'>idx</td><td class='ct'>int</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>0 제품 샘플 · 1 패키징 · 2 팝업<span class=cx>검사 idx between 0 and 2</span></td></tr><tr><td class='cn'>path</td><td class='ct'>text</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>{user_id}/{plan_id}/{version_no}-{idx}.png (만드는 중: {user_id}/pending:{시각}, 실패: {user_id}/failed:{시각} = 이미지 없음)</td></tr><tr><td class='cn'>created_at</td><td class='ct'>timestamptz</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>저장 시각<span class=cx>기본 now()</span></td></tr></table><div class='tcons'>primary key (version_id, idx)</div></div></div>
+  <div class="label" style="margin-top:3mm">plan_versions.content (jsonb) 주요 키</div>
+  <table class="spec"><tr><th>키</th><th>내용</th><th>키</th><th>내용</th></tr>
+    <tr><td class="m">season · herb · purpose</td><td>고른 계절 · 원료 · 목적</td><td class="m">plan</td><td>콘셉트 · 타깃 · 핵심 문구 · 제품 · 주의사항 (숫자는 코드 값)</td></tr>
+    <tr><td class="m">candidate</td><td>후보 이름 · 라인업 · 선택 제품 · 기능성 여부</td><td class="m">designs</td><td>제품 패키징 · 오프라인 팝업 글 설명</td></tr>
+    <tr><td class="m">research</td><td>웹 리서치 사실 · 출처 링크 · 못 찾은 주제</td><td class="m">demand / demandNote</td><td>네이버 데이터랩 관심도 / 못 받은 이유</td></tr>
+    <tr><td class="m">palette</td><td>계절 트렌드 색</td><td class="m">review</td><td>검토 통과 여부 · 의견 · 횟수</td></tr>
+  </table>
+  <div class="label" style="margin-top:3mm">접근 통제 요약 (RLS · DB 함수)</div>
+  <table class="spec"><tr><th>대상</th><th>규칙</th></tr>
+    <tr><td>공개 9개</td><td>anon · 로그인 모두 select 만 (public read) · 쓰기 정책 없음</td></tr>
+    <tr><td>사용자 6개</td><td>user_id = auth.uid() 인 행만 select · insert (plans · plan_images 는 update 도)</td></tr>
+    <tr><td>이미지 작업 4개</td><td>reserve_image_job · set_image_job_state (본인) / *_as 함수는 service_role 전용 (대기열 Cron)</td></tr>
+    <tr><td>Storage plan-images</td><td>폴더 첫 칸이 본인 id 인 파일만 읽기 · 올리기 · 덮어쓰기</td></tr>
+  </table>
+  <div class='ft'><span><b>HerbHub 출시 기획실 설계도</b> · 팀 AxO</span><span>근거: supabase/schema.sql · server/orchestrator.js · server/routes/plan-get.js</span><span>15</span></div>
+</section>
+<section class="page">
+  <div class='hd'><h1><span class="no">4-5</span>DB 설계서 · <em>테이블 정의서 (4) 이미지 작업</em></h1><div class='meta'>스토리 비주얼 에이전트 · 하루 예산 · 대기열 (2026-12-02 마이그레이션)<br>근거: supabase/migrations/2026-12-02_story_image_jobs.sql</div></div>
+  <div class="tgrid" style="grid-template-columns:1.3fr 1fr"><div class='tdef'><div class='tdh'><b>image_jobs</b><span>이미지 작업</span><em>DB 함수로만 (reserve_image_job 등)</em></div><table><tr><th>컬럼</th><th>타입</th><th>키</th><th>Null</th><th>설명 · 기본값 · 검사</th></tr><tr><td class='cn'>id</td><td class='ct'>uuid</td><td class='ck'>PK</td><td class='cnull'>N</td><td class='cd'>이미지 작업 id<span class=cx>기본 gen_random_uuid()</span></td></tr><tr><td class='cn'>user_id</td><td class='ct'>uuid</td><td class='ck'>FK → auth.users.id</td><td class='cnull'>N</td><td class='cd'>요청한 사람</td></tr><tr><td class='cn'>plan_id</td><td class='ct'>uuid</td><td class='ck'>FK → plans.id</td><td class='cnull'>N</td><td class='cd'>기획안</td></tr><tr><td class='cn'>version_id</td><td class='ct'>uuid</td><td class='ck'>FK → plan_versions.id</td><td class='cnull'>N</td><td class='cd'>버전</td></tr><tr><td class='cn'>idx</td><td class='ct'>int</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>0 제품 샘플 · 1 패키징 · 2 팝업<span class=cx>검사 idx between 0 and 2</span></td></tr><tr><td class='cn'>attempt</td><td class='ct'>int</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>시도 번호<span class=cx>검사 attempt &gt;= 0</span></td></tr><tr><td class='cn'>engine</td><td class='ct'>text</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>background_path: 받은 원본 이미지 (제품 샘플 원본 또는 패키징·팝업 원본)<span class=cx>기본 &#x27;cloudflare-flux-2-klein-4b&#x27;</span></td></tr><tr><td class='cn'>state</td><td class='ct'>text</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>작업 상태 (예약 → 생성 중 → 완료 / 실패 등)<span class=cx>기본 &#x27;reserved&#x27;</span></td></tr><tr><td class='cn'>usage_day</td><td class='ct'>date</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>예산을 쓴 날 (UTC)<span class=cx>기본 (now()</span></td></tr><tr><td class='cn'>estimated_neurons</td><td class='ct'>numeric(10,2)</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>예상 사용량<span class=cx>검사 estimated_neurons &gt;= 0</span></td></tr><tr><td class='cn'>actual_neurons</td><td class='ct'>numeric(10,2)</td><td class='ck'></td><td class='cnull'>Y</td><td class='cd'>실제 사용량</td></tr><tr><td class='cn'>product_manifest</td><td class='ct'>jsonb</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>합성한 제품 목록 (JSON)<span class=cx>기본 &#x27;[]&#x27;::jsonb</span></td></tr><tr><td class='cn'>background_path</td><td class='ct'>text</td><td class='ck'></td><td class='cnull'>Y</td><td class='cd'>배경 이미지 경로</td></tr><tr><td class='cn'>output_path</td><td class='ct'>text</td><td class='ck'></td><td class='cnull'>Y</td><td class='cd'>완성 이미지 경로</td></tr><tr><td class='cn'>error_code</td><td class='ct'>text</td><td class='ck'></td><td class='cnull'>Y</td><td class='cd'>실패 코드</td></tr><tr><td class='cn'>checks</td><td class='ct'>jsonb</td><td class='ck'></td><td class='cnull'>Y</td><td class='cd'>결과 검사 기록 (JSON)</td></tr><tr><td class='cn'>created_at</td><td class='ct'>timestamptz</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>만든 시각<span class=cx>기본 now()</span></td></tr><tr><td class='cn'>updated_at</td><td class='ct'>timestamptz</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>고친 시각<span class=cx>기본 now()</span></td></tr></table><div class='tcons'>check (state in (&#x27;reserved&#x27;,&#x27;released&#x27;,&#x27;generating&#x27;,&#x27;failed&#x27;,&#x27;uncertain&#x27;,&#x27;background_saved&#x27;,&#x27;composite_failed&#x27;,&#x27;unusable&#x27;,&#x27;done&#x27;))</div><div class='tcons'>unique (version_id, idx, attempt)</div></div><div style="display:flex;flex-direction:column;gap:3mm"><div class='tdef'><div class='tdh'><b>image_queue</b><span>이미지 대기열</span><em>DB 함수 · 대기열 Cron</em></div><table><tr><th>컬럼</th><th>타입</th><th>키</th><th>Null</th><th>설명 · 기본값 · 검사</th></tr><tr><td class='cn'>id</td><td class='ct'>uuid</td><td class='ck'>PK</td><td class='cnull'>N</td><td class='cd'>대기열 id<span class=cx>기본 gen_random_uuid()</span></td></tr><tr><td class='cn'>user_id</td><td class='ct'>uuid</td><td class='ck'>FK → auth.users.id</td><td class='cnull'>N</td><td class='cd'>요청한 사람</td></tr><tr><td class='cn'>plan_id</td><td class='ct'>uuid</td><td class='ck'>FK → plans.id</td><td class='cnull'>N</td><td class='cd'>기획안</td></tr><tr><td class='cn'>version_id</td><td class='ct'>uuid</td><td class='ck'>FK → plan_versions.id</td><td class='cnull'>N</td><td class='cd'>버전</td></tr><tr><td class='cn'>idx</td><td class='ct'>int</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>0 제품 샘플 · 1 패키징 · 2 팝업<span class=cx>검사 idx between 0 and 2</span></td></tr><tr><td class='cn'>regenerate</td><td class='ct'>boolean</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>waiting(대기) → running(Cron 이 만드는 중) → done | failed | cancelled(최신 버전이 아니게 됨 등)<span class=cx>기본 false</span></td></tr><tr><td class='cn'>state</td><td class='ct'>text</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>대기 · 처리 중 · 완료 · 실패 · 취소<span class=cx>기본 &#x27;waiting&#x27; · 검사 state in (&#x27;waiting&#x27;,&#x27;running&#x27;,&#x27;done&#x27;,&#x27;failed&#x27;,&#x27;cancelled&#x27;)</span></td></tr><tr><td class='cn'>tries</td><td class='ct'>int</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>시도 횟수<span class=cx>기본 0</span></td></tr><tr><td class='cn'>last_error</td><td class='ct'>text</td><td class='ck'></td><td class='cnull'>Y</td><td class='cd'>마지막 오류</td></tr><tr><td class='cn'>created_at</td><td class='ct'>timestamptz</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>넣은 시각<span class=cx>기본 now()</span></td></tr><tr><td class='cn'>updated_at</td><td class='ct'>timestamptz</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>고친 시각<span class=cx>기본 now()</span></td></tr></table></div><div class='tdef'><div class='tdh'><b>image_budget_config</b><span>이미지 하루 예산</span><em>관리자 (SQL로 변경)</em></div><table><tr><th>컬럼</th><th>타입</th><th>키</th><th>Null</th><th>설명 · 기본값 · 검사</th></tr><tr><td class='cn'>id</td><td class='ct'>boolean</td><td class='ck'>PK</td><td class='cnull'>N</td><td class='cd'>항상 true · 한 줄만<span class=cx>기본 true · 검사 id</span></td></tr><tr><td class='cn'>daily_neurons</td><td class='ct'>numeric(10,2)</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>앱 하루 이미지 예산 (Neurons)<span class=cx>기본 9500 · 검사 daily_neurons &gt;= 0</span></td></tr></table></div><div class='tdef'><div class='tdh'><b>image_budget_alerts</b><span>예산 초과 알림</span><em>관리자 (서비스 키)</em></div><table><tr><th>컬럼</th><th>타입</th><th>키</th><th>Null</th><th>설명 · 기본값 · 검사</th></tr><tr><td class='cn'>usage_day</td><td class='ct'>date</td><td class='ck'>PK</td><td class='cnull'>N</td><td class='cd'>예산이 찬 날</td></tr><tr><td class='cn'>cap</td><td class='ct'>numeric(10,2)</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>그날 상한</td></tr><tr><td class='cn'>used</td><td class='ct'>numeric(10,2)</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>그날 사용량</td></tr><tr><td class='cn'>first_blocked_at</td><td class='ct'>timestamptz</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>처음 막힌 시각<span class=cx>기본 now()</span></td></tr><tr><td class='cn'>last_blocked_at</td><td class='ct'>timestamptz</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>마지막으로 막힌 시각<span class=cx>기본 now()</span></td></tr><tr><td class='cn'>blocked_count</td><td class='ct'>int</td><td class='ck'></td><td class='cnull'>N</td><td class='cd'>막힌 횟수<span class=cx>기본 1</span></td></tr></table></div></div></div>
+  <div class='ft'><span><b>HerbHub 출시 기획실 설계도</b> · 팀 AxO</span><span>근거: supabase/migrations/2026-12-02_story_image_jobs.sql · supabase/schema.sql (RLS)</span><span>16</span></div>
+</section>
+<section class="page">
+  <div class='hd'><h1><span class="no">5-1</span>인터페이스(API) 설계서 · <em>연계 목록</em></h1><div class='meta'>내부 API 7개 · 외부 연계 10곳<br>근거: api/ · vercel.json · server/llm/ · server/demand/ · server/trends/</div></div>
+  <div class="label">내부 API (Vercel 서버 함수)</div>
+  <table class="spec">
+    <tr><th>ID</th><th>방식</th><th>경로</th><th>호출자</th><th>인증</th><th>하는 일</th><th>제한 시간</th></tr>
+    <tr><td class="c m">IF-01</td><td class="c">POST</td><td class="m">/api/plan</td><td>후보 상세 창</td><td>로그인 토큰 · 이용권</td><td>기획안 생성 파이프라인 → 버전 1 저장</td><td class="c">300초</td></tr>
+    <tr><td class="c m">IF-02</td><td class="c">POST</td><td class="m">/api/plan-get</td><td>마이 기획실</td><td>로그인 토큰</td><td>목록 / 기획안 · 버전 · 이미지 주소 조회 (빈 수요 칸 채우기)</td><td class="c">60초</td></tr>
+    <tr><td class="c m">IF-03</td><td class="c">POST</td><td class="m">/api/plan-edit/preview</td><td>수정 챗봇</td><td>로그인 토큰</td><td>수정안 미리보기 (저장 안 함)</td><td class="c">300초</td></tr>
+    <tr><td class="c m">IF-04</td><td class="c">POST</td><td class="m">/api/plan-edit/apply</td><td>수정 챗봇 [적용]</td><td>로그인 토큰</td><td>검증 후 새 버전 저장</td><td class="c">300초</td></tr>
+    <tr><td class="c m">IF-05</td><td class="c">POST</td><td class="m">/api/plan-visual</td><td>[이미지 만들기]</td><td>로그인 토큰 · 관리자 설정</td><td>스토리 이미지 1장 생성 (0 · 1 · 2)</td><td class="c">300초</td></tr>
+    <tr><td class="c m">IF-06</td><td class="c">GET</td><td class="m">/api/trend-collect</td><td>Vercel Cron 00:00 UTC</td><td>Bearer CRON_SECRET</td><td>트렌드 출처 수집 · AI 정리 · 저장</td><td class="c">300초</td></tr>
+    <tr><td class="c m">IF-07</td><td class="c">GET</td><td class="m">/api/image-queue</td><td>Vercel Cron 00:10 UTC</td><td>Bearer CRON_SECRET</td><td>예산 초과로 밀린 이미지를 순서대로 생성</td><td class="c">300초</td></tr>
+  </table>
+  <div class="label" style="margin-top:3mm">외부 연계</div>
+  <table class="spec">
+    <tr><th>ID</th><th>대상</th><th>주소 · 방식</th><th>쓰는 곳</th><th>실패하면</th></tr>
+    <tr><td class="c m">EX-01</td><td>Supabase Auth · DB · Storage</td><td class="m">supabase-js (REST)</td><td>로그인 · 모든 저장 · 조회 · 이미지 파일</td><td>오류 문구 · 공개 자료는 fallback.js</td></tr>
+    <tr><td class="c m">EX-02</td><td>Gemini generateContent</td><td class="m">generativelanguage.googleapis.com/v1beta/models</td><td>작성 · 검토 · 디자인 · 수정 · 트렌드 요약</td><td>대체 모델 5개로 · 붐비면 5분 건너뜀</td></tr>
+    <tr><td class="c m">EX-03</td><td>Gemini Google 검색 (grounding)</td><td class="m">같은 주소 · google_search 도구</td><td>리서치 에이전트</td><td>저장된 자료로 계속 · 원인 기록</td></tr>
+    <tr><td class="c m">EX-04</td><td>Groq Chat Completions</td><td class="m">api.groq.com/openai/v1/chat/completions</td><td>근거 메모 · 리서치 사실 정리</td><td>20초 · 실패 시 Gemini 빠른 모델</td></tr>
+    <tr><td class="c m">EX-05</td><td>Cloudflare Workers AI</td><td class="m">api.cloudflare.com/client/v4/accounts/…/ai/run</td><td>이미지 3장</td><td>다른 유료 모델로 바꾸지 않음 · 멈춤 표시</td></tr>
+    <tr><td class="c m">EX-06</td><td>네이버 데이터랩 (API HUB)</td><td class="m">naverapihub.apigw.ntruss.com/search-trend/v1/search</td><td>기획안 수요 칸</td><td>개발자센터 주소로 다시 → 그래도 실패면 이유 표시</td></tr>
+    <tr><td class="c m">EX-07</td><td>네이버 데이터랩 (개발자센터)</td><td class="m">openapi.naver.com/v1/datalab/search</td><td>위 대체</td><td>수요 칸 비우고 이유 표시</td></tr>
+    <tr><td class="c m">EX-08</td><td>네이버 검색광고 키워드도구</td><td class="m">api.searchad.naver.com</td><td>계절 키워드 (트렌드 Cron)</td><td>키가 없으면 건너뜀</td></tr>
+    <tr><td class="c m">EX-09</td><td>뷰티 매체 RSS 6곳</td><td class="m">HTTP GET (RSS · 랭킹)</td><td>트렌드 Cron</td><td>"이번에는 받지 못함" 기록 · 우회 안 함</td></tr>
+    <tr><td class="c m">EX-10</td><td>트렌드 보고서 6곳</td><td class="m">HTTP GET (HTML · PDF)</td><td>트렌드 Cron · 바뀐 것만 AI 요약</td><td>이전 요점 유지</td></tr>
+  </table>
+  <div class='ft'><span><b>HerbHub 출시 기획실 설계도</b> · 팀 AxO</span><span>근거: api/*.js · vercel.json · server/llm/gemini.js · groq.js · cloudflare.js · server/demand/naver-datalab.js · server/trends/</span><span>17</span></div>
+</section>
+<section class="page">
+  <div class='hd'><h1><span class="no">5-2</span>인터페이스(API) 설계서 · <em>요청 · 응답 명세</em></h1><div class='meta'>모든 POST 는 JSON 본문 · Authorization: Bearer 로그인 토큰 · 오류는 {{ error: "문구" }}<br>근거: server/routes/*.js · api/*.js · server/http.js</div></div>
+  <div class="apigrid">
+  <div class='apibox'><div class='ah'><span class='meth'>POST</span><span class='path'>/api/plan</span><span class='auth'>IF-01 · 로그인 · 이용권</span></div><div class='ab'><div><b>요청</b><code>{ season: &quot;봄&quot;, herb: &quot;쑥&quot;, purpose: &quot;보습&quot;,
+  products?: [&quot;토너&quot;, …] (최대 20) }</code></div><div><b>응답 200</b><code>{ plan_id: &quot;uuid&quot;, version_no: 1 }</code></div><div class='err'><b style='display:inline;color:#D2468F'>오류</b> 400 계절·원료·목적 누락 / 후보 없음 · 401 로그인 필요 · 402 이용권 없음 · 502 AI 형식 오류 · 503 AI 붐빔</div></div></div>
+  <div class='apibox'><div class='ah'><span class='meth'>POST</span><span class='path'>/api/plan-get</span><span class='auth'>IF-02 · 로그인</span></div><div class='ab'><div><b>요청</b><code>{ }  → 목록
+{ plan_id, version_no? }  → 상세</code></div><div><b>응답 200</b><code>목록: { plans: [{ id, season, herb, purpose, title, … }] }
+상세: { plan, version{content}, versions, latest_version_no,
+  image_urls, image_layout, visual_on, image_queued, image_stopped }</code></div><div class='err'><b style='display:inline;color:#D2468F'>오류</b> 400 번호 형식 · 401 · 404 기획안 · 버전 없음</div></div></div>
+  <div class='apibox'><div class='ah'><span class='meth'>POST</span><span class='path'>/api/plan-edit/preview</span><span class='auth'>IF-03 · 로그인</span></div><div class='ab'><div><b>요청</b><code>{ plan_id, base_version_no,
+  messages: [{ role, content }, …] (마지막은 사용자) }</code></div><div><b>응답 200</b><code>{ reply: &quot;답&quot;, proposal: { summary, … } | null }  · 저장 · 횟수 계산 안 함</code></div><div class='err'><b style='display:inline;color:#D2468F'>오류</b> 400 대화 형식 · 401 · 404 · 409 최신 버전 아님 / 원료 자료 바뀜</div></div></div>
+  <div class='apibox'><div class='ah'><span class='meth'>POST</span><span class='path'>/api/plan-edit/apply</span><span class='auth'>IF-04 · 로그인</span></div><div class='ab'><div><b>요청</b><code>{ plan_id, base_version_no, proposal }</code></div><div><b>응답 200</b><code>{ version_no: n+1, regenerate_images: [0,1,2] }</code></div><div class='err'><b style='display:inline;color:#D2468F'>오류</b> 400 수정안 형식 · 용량 거절 · 402 · 404 · 409 최신 버전 아님 · 422 검증 실패 { issues }</div></div></div>
+  <div class='apibox'><div class='ah'><span class='meth'>POST</span><span class='path'>/api/plan-visual</span><span class='auth'>IF-05 · 로그인 · 관리자 설정</span></div><div class='ab'><div><b>요청</b><code>{ plan_id, version_no?, idx: 0|1|2, regenerate?: true }
+0 제품 샘플 · 1 패키징 · 2 팝업</code></div><div><b>응답 200</b><code>{ idx, url (서명 URL), usage, warnings, reused }
+이미 있으면 { idx, url } (두 번 만들지 않음)</code></div><div class='err'><b style='display:inline;color:#D2468F'>오류</b> 400 번호 · 401 · 404 · 409 최신 버전 아님 · 429 하루 예산 초과 { code: over_budget, queued } · 503 꺼짐 / 키 없음</div></div></div>
+  <div class='apibox'><div class='ah'><span class='meth get'>GET</span><span class='path'>/api/trend-collect · /api/image-queue</span><span class='auth'>IF-06 · 07 · Cron</span></div><div class='ab'><div><b>요청</b><code>헤더 Authorization: Bearer {{CRON_SECRET}}
+본문 없음</code></div><div><b>응답 200</b><code>trend: { saved, picked, candidates, checks, reportsUpdated }
+queue: 처리 결과 요약 · 꺼져 있으면 { skipped: &quot;off&quot; }</code></div><div class='err'><b style='display:inline;color:#D2468F'>오류</b> 401 권한 없음 · 500 환경변수 누락 / 수집 실패</div></div></div>
+  </div>
+  <p class="src" style="margin-top:2mm">공통: POST 가 아니면 405 · 본문 JSON 이 깨지면 400 · AI 오류(500·502·503·504)는 사용자용 문구로 바꿔 돌려줌 (server/http.js toHttpError)</p>
+  <div class='ft'><span><b>HerbHub 출시 기획실 설계도</b> · 팀 AxO</span><span>근거: server/routes/plan.js · plan-get.js · plan-edit.js · plan-visual.js · api/trend-collect.js · api/image-queue.js · server/http.js</span><span>18</span></div>
+</section>
+<section class="page">
+  <div class="hd"><h1><span class="no">6</span>개발 AI 워크플로우 · <em>설계 변경 이력</em></h1><div class="meta">팀이 Claude Code로 일한 방식과, 처음 설계에서 바뀐 점<br>근거: research 브랜치 CLAUDE.md · .claude/agents · playbook.md · run_log.jsonl</div></div>
+
+  <div class="dev">
+    <div>
+      <div class="label">팀 AI 워크플로우 — 조사 저장소(research) → 앱 저장소(main)</div>
+      <div class="box"><h4>CLAUDE.md — 모든 작업의 공통 규칙</h4><ul><li>모든 조사 문장에 <b>[사실] / [해석] / [아이디어]</b> 태그</li><li>출처 등급 🟢 기관·논문 · 🟡 언론·기업 · 🔴 블로그·AI 답변(핵심 근거 불가), 2곳 교차확인</li><li>출처를 지어내지 않음 · 모르면 [확인필요]</li><li>개인 브랜치(HSJ · MEJ · LJH) → PR → research</li></ul></div>
+      <div class="agents4">
+        <div class="box"><h4>researcher</h4><p>playbook 2 자료 수집 · 3 가정 근거 · 4 시장 규모 입력값</p></div>
+        <div class="box"><h4>competitor-analyzer</h4><p>5 경쟁 비교 · 6 포지셔닝 · 12 우선순위 근거</p></div>
+        <div class="box"><h4>model-simulator</h4><p>3 가정 세우기 · 7 단위경제 ~ 11 민감도 (엑셀 수식)</p></div>
+        <div class="box"><h4>reviewer</h4><p>모든 단계 "타당한지 확인" 점검 · 13 결론 심사 (가 / 부 / 조건부)</p></div>
+      </div>
+      <div class="box" style="margin-top:2.2mm"><h4>playbook.md 13단계 + run_log.jsonl</h4><p>단계마다 "무엇을 구하나 → 필요한 입력 → 타당한지 확인" · 통과하지 못하면 다음 단계로 가지 않음 · 단계 결과를 JSON Lines로 쌓기만 함 (현재 28줄: 통과 11 · 미통과 12 · 보류 5)</p></div>
+      <div class="box" style="margin-top:2.2mm"><h4>앱 개발 (main)</h4><p>설계서 → 구현 계획 → 코드 + 테스트(<span class="mono">tests/</span> 24개 파일 · 테스트 338개, vitest) · 커밋 260개 · 커밋 메시지 <span class="mono">[브랜치명] 한 일</span></p></div>
+    </div>
+
+    <div>
+      <div class="label">처음 설계(11/23 설계서) → 지금 코드</div>
+      <table class="diff">
+        <tr><th>항목</th><th>설계서</th><th>지금 코드</th><th>상태</th></tr>
+        <tr><td>디자인 결과물</td><td>광고 시나리오 3개 + 이미지 3장</td><td>제품 샘플 · 패키징 · 팝업 이미지 3장 (12/2)</td><td class="st-chg">변경</td></tr>
+        <tr><td>이미지 모델</td><td>OpenAI</td><td>Gemini(11/24) → Cloudflare FLUX (12/2)</td><td class="st-chg">변경</td></tr>
+        <tr><td>웹 리서치 · 수요</td><td>없음</td><td>Gemini 검색 · 네이버 데이터랩 (12/1~2)</td><td class="st-chg">추가</td></tr>
+        <tr><td>원료 점수</td><td>6개 근거 항목</td><td>8개 기준 · 1~5점 · 팀 비중 (12/1)</td><td class="st-chg">변경</td></tr>
+        <tr><td>트렌드 수집</td><td>범위 밖</td><td>매일 1회 Cron · 12곳</td><td class="st-chg">추가</td></tr>
+        <tr><td>단순 작업 · 호출</td><td>차례대로</td><td>Groq 먼저 · 검증과 디자인 동시 (12/1)</td><td class="st-chg">변경</td></tr>
+        <tr><td>수정 한도</td><td>미리보기 → 적용</td><td>+ 방향 재설계 · 횟수 제한 없음 (12/2)</td><td class="st-chg">변경</td></tr>
+        <tr><td>월 구독 건수</td><td>피치 5건</td><td>LIMITS.monthly = 20건</td><td class="st-chg">변경</td></tr>
+        <tr><td>검증 루프</td><td>3번으로 1회 재작성</td><td>동일 (MAX_REVISIONS = 1)</td><td class="st-ok">유지</td></tr>
+        <tr><td>숫자는 코드 값만</td><td>원칙</td><td>동일 (작성 · 수정 모두)</td><td class="st-ok">유지</td></tr>
+      </table>
+      <div class="label" style="margin-top:4mm">미정 · 확인 필요</div>
+      <div class="box" style="background:#FFFBEA;border-color:#B68A00"><ul>
+        <li><span class="tag t-tbd">확인</span>운영 사이트에서 이미지 생성이 켜져 있는지 (<span class="mono">CLOUDFLARE_IMAGE_ENABLED</span>) · 운영 DB에 image_budget_config 표는 있음 (스키마 화면 12/3)</li>
+        <li><span class="tag t-tbd">미정</span>결제 연동 (지금은 이용권을 관리자가 직접 입력)</li>
+        <li><span class="tag t-tbd">미정</span>목표 원가 · MOQ 계산</li>
+        <li><span class="tag t-tbd">확인</span>1건당 AI 비용 실측 → 월 20건 · ₩29,000 재계산</li>
+        <li><span class="tag t-tbd">확인</span>테스트 338개 실제 통과 수 (npm test) · 기획안 1건 생성 시간 측정</li>
+      </ul></div>
+    </div>
+  </div>
+  <div class="ft"><span><b>HerbHub 출시 기획실 설계도</b> · 팀 AxO</span><span>근거: research/CLAUDE.md · .claude/agents/*.md · docs/superpowers/specs · 1127 수정.txt</span><span>19</span></div>
+</section>
+</body>
+</html>
