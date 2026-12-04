@@ -56,7 +56,7 @@ export async function runPlanPipeline({ data, season, herb, purpose, products, g
   } catch (e) {
     console.warn("[research] 웹 리서치 실패, 저장된 자료로 계속:", e?.message || e);
     /* 원인을 기록에 남겨요 (키·주소 같은 값은 빼고 앞 120자만) */
-    const why = String(e?.message || e || "").replace(/AIza[\w-]+|https?:\/\/\S+/g, "…").slice(0, 120);
+    const why = String(e?.detail || e?.message || e || "").replace(/AIza[\w-]+|https?:\/\/\S+/g, "…").slice(0, 160);
     step("리서치", false, `웹 리서치를 하지 못해 저장된 자료로 계속했어요.${why ? ` (원인: ${why})` : ""}`);
   }
 

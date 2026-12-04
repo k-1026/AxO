@@ -32,7 +32,7 @@ const DAILY_COOLDOWN_MS = 60 * 60000; // 하루 한도를 다 쓴 모델을 건�
 const dailyLimit = msg => /per ?day|PerDay/i.test(msg || "");
 const busyUntil = new Map();        // 모델 → 이 시각까지 건너뜀
 
-async function callGemini(payload, apiKey, model, ErrorClass, { requestTimeoutMs = REQUEST_TIMEOUT_MS, totalTimeoutMs = TOTAL_TIMEOUT_MS } = {}) {
+async function callGemini(payload, apiKey, model, ErrorClass, { requestTimeoutMs = REQUEST_TIMEOUT_MS, totalTimeoutMs = TOTAL_TIMEOUT_MS, primaryTryMs = PRIMARY_TRY_MS } = {}) {
   const primary = model || DEFAULT_MODEL;
   const all = [primary, ...FALLBACK_MODELS.filter(m => m !== primary)];
   const fresh = all.filter(m => !(busyUntil.get(m) > Date.now()));
@@ -49,7 +49,7 @@ async function callGemini(payload, apiKey, model, ErrorClass, { requestTimeoutMs
     try {
       res = await fetch(`${ENDPOINT}/${encodeURIComponent(useModel)}:generateContent`, {
         method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey }, body: payload,
-        signal: AbortSignal.timeout(Math.min(hasNext ? PRIMARY_TRY_MS : requestTimeoutMs, left)),
+        signal: AbortSignal.timeout(Math.min(hasNext ? primaryTryMs : requestTimeoutMs, left)),
       });
     } catch (e) {
       if (e?.name !== "TimeoutError" && e?.name !== "AbortError") {
@@ -72,7 +72,9 @@ async function callGemini(payload, apiKey, model, ErrorClass, { requestTimeoutMs
     const msg = data?.error?.message || `HTTP ${res.status}`;
     console.error("[gemini]", res.status, msg);
     const busy = res.status === 429 || res.status === 503;
-    throw new ErrorClass(busy ? "AI 사용량이 많아요. 잠시 후 다시 시도해 주세요." : `AI 응답을 받지 못했어요. (${msg})`, busy ? 503 : 502);
+    const err = new ErrorClass(busy ? "AI 사용량이 많아요. 잠시 후 다시 시도해 주세요." : `AI 응답을 받지 못했어요. (${msg})`, busy ? 503 : 502);
+    err.detail = `${useModel} HTTP ${res.status}: ${String(msg).slice(0, 160)}`; // 원인 기록용 (화면 문구는 그대로)
+    throw err;
   }
   return { data, model: useModel };
 }
@@ -119,9 +121,11 @@ export async function searchGrounded(prompt, { apiKey = process.env.GEMINI_API_K
   const payload = JSON.stringify({
     contents: [{ role: "user", parts: [{ text: prompt }] }],
     tools: [{ google_search: {} }],
-    generationConfig: { temperature: 0.2 }
+    /* 생각은 짧게 (다른 AI 호출과 같게) · MEJ 12/4: 검색은 12초 안에 끝나지 않는 경우가 많아,
+       기본 모델을 12초만 기다리고 넘기면 모든 모델을 돌다 실패했어요. 검색은 모델마다 40초까지 기다리고, 전체 60초 안에 끝내요 */
+    generationConfig: { temperature: 0.2, thinkingConfig: { thinkingLevel: "low" } }
   });
-  const { data } = await callGemini(payload, apiKey, model, LlmError, { requestTimeoutMs: JSON_REQUEST_TIMEOUT_MS });
+  const { data } = await callGemini(payload, apiKey, model, LlmError, { requestTimeoutMs: 40000, primaryTryMs: 40000, totalTimeoutMs: 60000 });
   const cand = data?.candidates?.[0];
   const text = (cand?.content?.parts || []).map(p => p.text || "").join("");
   const meta = cand?.groundingMetadata || {};
