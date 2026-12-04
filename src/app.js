@@ -51,7 +51,8 @@ function renderSeasonKeywords() {
   const found = colorsFromSnapshot(BEAUTY_TRENDS && BEAUTY_TRENDS.colors);
   const color = { coy: found ? found.coy : COLOR_OF_YEAR, sc: (found ? found.bySeason : SEASON_COLORS)[season] };
   const first = hotTrends(season)[0] || null;
-  document.getElementById("season-keywords").innerHTML = seasonKeywordsHtml(season, kw) + planPointsHtml(season, planPoints(season, kw, color, first));
+  document.getElementById("season-keywords").innerHTML = seasonKeywordsHtml(season, kw);
+  document.getElementById("plan-points").innerHTML = planPointsHtml(season, planPoints(season, kw, color, first));
 }
 async function selectSeason(s) {
   season = s;

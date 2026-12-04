@@ -455,3 +455,15 @@ html, body { font-size: 16px; -webkit-font-smoothing: antialiased; }
       url("/IMAGE/LOGO/launch-hero-bg.jpg") 100% 20% / cover no-repeat;
   }
 }
+
+/* 한눈에 보기: 왼쪽 트렌드 박스 · 오른쪽 키워드 박스 · 아래 기획 포인트 */
+.brief-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: stretch; }
+.brief-grid .trend-assist, .brief-grid .season-kw { grid-column: auto; min-width: 0; }
+.brief-grid .trend-assist { margin-top: 0; }
+.brief-grid .trend-avatar { display: none; }
+.brief-grid .trend-bubble { border-radius: 16px; height: 100%; box-sizing: border-box; }
+.brief-grid .season-kw { margin: 0; padding: 14px 18px; border-radius: 16px; background: var(--alt); }
+.brief-grid .season-kw .kw-row { grid-template-columns: 5.6em minmax(0, 1fr); }
+.plan-box:empty { display: none; }
+.plan-box .plan-points { margin-top: 0; }
+@media (max-width: 900px) { .brief-grid { grid-template-columns: 1fr; } }

@@ -61,6 +61,7 @@
   <div class="season-info" id="season-info" hidden>
     <div class="hero hero-info"><div class="in">
       <h1 id="title"></h1>
+      <div class="brief-grid">
       <aside class="trend-assist" aria-labelledby="trend-assist-title">
         <span class="trend-avatar" aria-hidden="true">↗</span>
         <div class="trend-bubble" aria-live="polite" aria-atomic="true">
@@ -72,6 +73,9 @@
       </aside>
       <!-- 계절별 피부 키워드: 날씨 숫자 대신 키워드로 (src/core/season-keywords.js) -->
       <section class="season-kw" id="season-keywords" aria-label="계절별 피부 키워드"></section>
+      </div>
+      <!-- 종합 기획 포인트: 트렌드·컬러·키워드를 묶은 제안 (src/core/plan-points.js) -->
+      <section class="plan-box" id="plan-points" aria-label="종합 기획 포인트"></section>
     </div></div>
     <section class="main" aria-label="라인 후보">
       <div id="results"></div>
