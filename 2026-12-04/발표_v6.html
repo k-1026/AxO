@@ -665,7 +665,7 @@ body{background:#BDBDBD;font-family:'Noto Sans KR','Malgun Gothic',sans-serif;co
     <div class="fl">
      <div class="nd"><b>설계서</b>에이전트 역할 · 실패 기준 · 저장 방식 먼저 정함<span class="cl">11/12 유저스토리 · 인수조건</span></div><div class="fa">→</div>
      <div class="nd"><b>구현 계획</b>작업을 작은 단위로 나눠 순서 정리</div><div class="fa">→</div>
-     <div class="nd key"><b>main 코드 + 테스트</b>커밋 235개 · 테스트 342개 (vitest)<span class="cl">11/24~ AI 코딩</span></div>
+     <div class="nd key"><b>main 코드 + 테스트</b>커밋 235개 · 테스트 352개 (vitest)<span class="cl">11/24~ AI 코딩</span></div>
     </div>
    </div>
   </div>
@@ -737,12 +737,12 @@ body{background:#BDBDBD;font-family:'Noto Sans KR','Malgun Gothic',sans-serif;co
  <div class="nums">
   <div class="card num">
    <div class="k">자동 테스트</div>
-   <div class="big">342<span> / 342</span></div>
-   <div class="w">자동 테스트 전부 통과 (12/02 측정)</div>
+   <div class="big">352<span> / 352</span></div>
+   <div class="w">자동 테스트 전부 통과 (12/04 측정)</div>
    <ul class="dl">
-    <li><b>무엇을</b> 후보 점수 계산 · 코드 규칙 · 총괄 흐름 · 수정 에이전트 · 요금제 한도 · 저장 권한 · 트렌드 수집</li>
-    <li><b>어떻게</b> tests/ 24개 파일 · vitest · npm test 1회 실행 (main 4745e6e)</li>
-    <li><b>왜</b> 코드를 고칠 때마다 규칙이 깨지지 않았는지 확인</li>
+    <li><b>대상</b> 후보 점수 계산 · 코드 규칙 · 총괄 흐름 · 수정 에이전트 · 요금제 한도 · 저장 권한 · 트렌드 수집</li>
+    <li><b>방법</b> tests/ 25개 파일 · vitest · npm test 1회 실행 (main ad9e2d0)</li>
+    <li><b>비고</b> 코드를 고칠 때마다 규칙이 깨지지 않았는지 확인</li>
    </ul>
    <div class="foot"><span class="lab own">자체 테스트 기록</span></div>
   </div>
@@ -751,20 +751,20 @@ body{background:#BDBDBD;font-family:'Noto Sans KR','Malgun Gothic',sans-serif;co
    <div class="big">12<span> / 28</span></div>
    <div class="w">검토에서 막힌 기록</div>
    <ul class="dl">
-    <li><b>결과</b> 통과 11 · 미통과 12 · 보류 5</li>
-    <li><b>어떻게</b> playbook 단계마다 "타당한지 확인"을 통과해야 다음 단계로</li>
-    <li><b>막히면</b> 자료를 보완해 다시 기록 (예: 11/26 올리브영 정가 38개 재확인 후 통과)</li>
+    <li><b>대상</b> 조사 단계 기록 28건: 통과 11 · 미통과 12 · 보류 5</li>
+    <li><b>방법</b> playbook 단계마다 "타당한지 확인"을 통과해야 다음 단계로</li>
+    <li><b>비고</b> 막히면 자료를 보완해 다시 기록 (예: 11/26 올리브영 정가 38개 재확인 후 통과)</li>
    </ul>
    <div class="foot"><span class="lab own">자체 테스트 기록</span></div>
   </div>
   <div class="card num">
    <div class="k">기획안 1건 생성 시간</div>
-   <div class="big tbd">[측정값]</div>
+   <div class="big">약 80<span>초</span></div>
    <div class="w">버튼 → 마이 기획실 이동까지</div>
    <ul class="dl">
-    <li><b>AI 호출</b> 6회 (검색 · 사실 정리 · 근거 메모 · 작성 · 검토 · 디자인), 다시 쓰면 8회</li>
-    <li><b>이미지</b> 3장은 글 저장 뒤 따로 생성</li>
-    <li><b>측정</b> 같은 조건 3회 · 중앙값 · 단계별 시간은 서버 로그</li>
+    <li><b>대상</b> AI 호출 6회 (검색 · 사실 정리 · 근거 메모 · 작성 · 검토 · 디자인), 다시 쓰면 8회</li>
+    <li><b>방법</b> 12/04 실제 사이트 1회 · 서버 처리(/api/plan) 77.8초 + 화면 이동</li>
+    <li><b>비고</b> 이미지 3장은 글 저장 뒤 따로 생성</li>
    </ul>
    <div class="foot"><span class="lab own">자체 테스트 기록</span></div>
   </div>
@@ -897,11 +897,11 @@ body{background:#BDBDBD;font-family:'Noto Sans KR','Malgun Gothic',sans-serif;co
  <div class="lim lim4">
   <div class="lm main"><div class="h">추천 원료는 팀이 정리한 목록 안에서만</div><div class="big">48<span>개</span></div>
    <p>후보는 팀이 점수를 매겨 둔 한방 원료 48개 중에서만 나옴. 목록에 없는 원료는 아직 추천하지 못함</p><span class="nx">다음: 원료 목록 넓히기 → 새 원료도 같은 점수 기준으로 매기기</span></div>
-  <div class="lm"><div class="h">가격은 자동으로 못 가져옴</div><div class="big">16<span>개</span></div>
+  <div class="lm"><div class="h">가격은 팀이 조사한 원료만</div><div class="big">16<span>개</span></div>
    <p>네이버 쇼핑 검색 API가 2026-07-31에 종료. 팀이 조사한 16개 원료만 값이 있고, 나머지는 '확인 필요'로 표시</p><span class="nx">다음: 올리브영 가격 팀 조사표</span></div>
-  <div class="lm"><div class="h">기획안 1건에 1~3분</div><div class="big">1~3<span>분</span></div>
+  <div class="lm"><div class="h">기획안 1건에</div><div class="big">1~3<span>분</span></div>
    <p>AI를 6~8번 부르기 때문. 오늘 시연은 미리 만든 기획안으로</p><span class="nx">다음: 단계별 시간 기록으로 느린 단계 줄이기</span></div>
-  <div class="lm"><div class="h">점수 가중치는 팀 추정</div><div class="big kr">팀 추정</div>
+  <div class="lm"><div class="h">점수 가중치는</div><div class="big kr">팀 추정</div>
    <p>원료 점수의 비중은 팀이 정한 값. 시장 숫자는 공개 데이터, 테스트 숫자는 우리 기록</p><span class="nx">다음: 시범 사용 결과로 조정</span></div>
  </div>
  <div class="pgno">18</div>
@@ -949,7 +949,7 @@ body{background:#BDBDBD;font-family:'Noto Sans KR','Malgun Gothic',sans-serif;co
 <section class="slide pinkbg">
  <div class="seclb">06 · 배운 점</div>
  <div class="d title">AI로 기획하고 만들며 <span class="hl">배운 것</span></div>
- <div class="learn"><div class="card ln"><div class="n">1</div><div><div class="h">숫자는 코드가, 글은 AI가</div><p>AI가 숫자까지 쓰면 어디서 온 값인지 확인할 수 없음. <em>계산은 코드</em>, 설명은 AI로 나누고, AI 글에 없는 숫자가 나오면 코드가 막음</p></div></div><div class="card ln"><div class="n">2</div><div><div class="h">출처 없는 문장은 쓰지 않는다</div><p>수업에서 배운 사실 · 해석 태그를 팀 규칙으로 만듦. 발표의 숫자도 모두 <em>원문을 열어 확인</em>함</p></div></div><div class="card ln"><div class="n">3</div><div><div class="h">막는 장치가 품질을 만든다</div><p>검토 에이전트가 <em>28건 중 12건</em>을 막았고, 코드 규칙 7개와 테스트 342개가 고칠 때마다 다시 확인함</p></div></div><div class="card ln"><div class="n">4</div><div><div class="h">마지막 확인은 사람이</div><p>AI가 '경쟁 제품 거의 없음'으로 정리한 원료(당귀 · 황기)를 직접 다시 찾아보니 각각 6,142개 · 1,782개였음. 기획안도 <em>사람이 미리보기를 보고 적용</em>해야 저장됨</p></div></div></div>
+ <div class="learn"><div class="card ln"><div class="n">1</div><div><div class="h">숫자는 코드가, 글은 AI가</div><p>AI가 숫자까지 쓰면 어디서 온 값인지 확인할 수 없음. <em>계산은 코드</em>, 설명은 AI로 나누고, AI 글에 없는 숫자가 나오면 코드가 막음</p></div></div><div class="card ln"><div class="n">2</div><div><div class="h">출처 없는 문장은 쓰지 않는다</div><p>수업에서 배운 사실 · 해석 태그를 팀 규칙으로 만듦. 발표의 숫자도 모두 <em>원문을 열어 확인</em>함</p></div></div><div class="card ln"><div class="n">3</div><div><div class="h">막는 장치가 품질을 만든다</div><p>검토 에이전트가 <em>28건 중 12건</em>을 막았고, 코드 규칙 7개와 테스트 352개가 고칠 때마다 다시 확인함</p></div></div><div class="card ln"><div class="n">4</div><div><div class="h">마지막 확인은 사람이</div><p>AI가 '경쟁 제품 거의 없음'으로 정리한 원료(당귀 · 황기)를 직접 다시 찾아보니 각각 6,142개 · 1,782개였음. 기획안도 <em>사람이 미리보기를 보고 적용</em>해야 저장됨</p></div></div></div>
  <div class="pgno">20</div>
 </section>
 
