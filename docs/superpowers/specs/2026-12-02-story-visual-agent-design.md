@@ -356,7 +356,7 @@
 
 ## 34. 하루 예산 · 관리자 알림 · 대기열 (HSJ 12/3)
 
-- HSJ 결정: 사용자별 하루 한도·기획안 건수 제한은 두지 않음. 앱 전체 하루 최대 Neurons 하나만 두고 관리자가 SQL 로 바꿈 (`update public.image_budget_config set daily_neurons = … where id;`). 기본 9,500 (HSJ 12/3, 처음 구현 때 Claude 가 정한 3,000 에서 바꿈. Cloudflare 계정 전체 무료 한도는 하루 10,000). 서버 환경변수 `CLOUDFLARE_DAILY_NEURON_BUDGET` 은 더 낮게만 바꿀 수 있음.
+- HSJ 결정: 사용자별 하루 한도·기획안 건수 제한은 두지 않음. 앱 전체 하루 최대 Neurons 하나만 두고 관리자가 SQL 로 바꿈 (`update public.image_budget_config set daily_neurons = … where id;`). 기본 9,999 (HSJ 12/4, 9,500 에서 올림 · HSJ 12/3, 처음 구현 때 Claude 가 정한 3,000 에서 9,500 으로 바꿈. Cloudflare 계정 전체 무료 한도는 하루 10,000). 서버 환경변수 `CLOUDFLARE_DAILY_NEURON_BUDGET` 은 더 낮게만 바꿀 수 있음.
 - 예산이 다 차면: 그날 이미지 생성을 막고(429, "내일 오전 9시 이후 자동으로 이미지가 만들어져요." (HSJ 12/3 문구)), Supabase `image_budget_alerts` 에 그날 한 줄을 남김 (cap·used·처음/마지막 막힌 시각·막힌 횟수). 관리자는 Supabase 대시보드 Table Editor 에서 확인. 사이트 배너·메일은 없음.
 - 막힌 이미지는 `image_queue` 에 들어감 (같은 버전·같은 이미지는 대기 줄 하나). 화면은 그 칸을 '대기 중'으로 보여 줌 (`/api/plan-get` 의 `image_queued`).
 - 자동 생성: Vercel Cron `/api/image-queue` 가 매일 00:10 UTC(오전 9시 10분, 예산 초기화 00:00 UTC 뒤)에 먼저 들어온 순서대로 그날 예산 안에서 만듦. 예산이 다시 차거나 Cloudflare 한도(429)에 걸리면 멈추고 남은 줄은 다음 날로. 최신 버전이 아니게 된 줄은 cancelled. 시간 한도 240초 (maxDuration 300초).

@@ -19,8 +19,26 @@ export class CloudflareImageError extends Error {
   }
 }
 
-/* 한도 초과로 보이는 응답: 문서에 정확한 코드가 없어서 상태 429 와 문구로 판단해요. */
-const QUOTA_RE = /neuron|daily (free )?(allocation|limit)|free (tier|allocation)|exceeded|quota|4006/i;
+/* 하루 무료 사용량을 다 쓴 응답만 quota 예요 (오류 코드 4006 "you have used up your daily free allocation of 10,000 neurons").
+   잠깐 붐빈 응답(3040 "Capacity temporarily exceeded", 429 등)은 rate_limit — 잠시 뒤 다시 하면 돼요.
+   HSJ 12/4: 예전에는 'exceeded'·'neuron' 낱말만 있어도 quota 로 봐서, 사용량이 남았는데 "내일 다시"로 멈췄어요 (12/4 11:31·11:55 실패 2건). */
+const QUOTA_RE = /\b4006\b|daily (free )?(allocation|limit)|free (tier )?allocation|used up/i;
+const BUSY_RE = /\b3040\b|capacity|temporarily|try again|rate.?limit|too many requests/i;
+/** Cloudflare 오류 응답(상태·오류 문구) → 오류 종류 */
+export function classifyCloudflareError(status, detail) {
+  if (status === 401 || status === 403) return "auth";
+  if (QUOTA_RE.test(detail)) return "quota";
+  if (status === 429 || BUSY_RE.test(detail)) return "rate_limit";
+  if (status === 400 || status === 413 || status === 422) return "bad_request";
+  return "upstream";
+}
+const ERROR_TEXT = {
+  auth: "Cloudflare 인증에 실패했어요. 토큰과 권한(Workers AI)을 확인해 주세요.",
+  quota: "Cloudflare Workers AI 무료 사용량을 다 썼어요. 내일(오전 9시, 00:00 UTC) 다시 시도해 주세요.",
+  rate_limit: "Cloudflare 가 잠시 붐벼요. 잠시 후 다시 시도해 주세요.",
+  bad_request: "Cloudflare 가 요청 형식을 받지 않았어요.",
+  upstream: "Cloudflare 이미지 생성이 실패했어요."
+};
 
 function safeSnippet(text, secrets) {
   let s = String(text || "").slice(0, 300);
@@ -72,11 +90,8 @@ export async function generateImage(req, { accountId, apiToken, fetchImpl = glob
   if (!res.ok) {
     const detail = safeSnippet(JSON.stringify(body?.errors ?? text), [apiToken, accountId]);
     console.error("[cloudflare] 오류", res.status, detail);
-    if (res.status === 401 || res.status === 403) throw new CloudflareImageError("Cloudflare 인증에 실패했어요. 토큰과 권한(Workers AI)을 확인해 주세요.", "auth", { status: res.status, sent: true });
-    if (QUOTA_RE.test(detail)) throw new CloudflareImageError("Cloudflare Workers AI 무료 사용량을 다 쓴 것 같아요. 내일(오전 9시, 00:00 UTC) 다시 시도해 주세요.", "quota", { status: res.status, sent: true });
-    if (res.status === 429) throw new CloudflareImageError("Cloudflare 요청이 너무 많아요. 잠시 후 다시 시도해 주세요.", "rate_limit", { status: res.status, sent: true });
-    if (res.status === 400 || res.status === 413 || res.status === 422) throw new CloudflareImageError("Cloudflare 가 요청 형식을 받지 않았어요.", "bad_request", { status: res.status, sent: true });
-    throw new CloudflareImageError("Cloudflare 이미지 생성이 실패했어요.", "upstream", { status: res.status, sent: true });
+    const code = classifyCloudflareError(res.status, detail);
+    throw new CloudflareImageError(ERROR_TEXT[code], code, { status: res.status, sent: true });
   }
   const b64 = body?.result?.image ?? body?.image;
   if (body?.success === false || typeof b64 !== "string" || !b64.trim()) {

@@ -6,7 +6,7 @@
    칸 수는 면적 비율(가로×세로 ÷ 512²)로 계산돼요 — 12/2 대시보드 실제 값으로 확인 (3장 824 = 3 × 274.75, 안내 그림 포함 1장 279). */
 export const NEURONS = { outputTile: 26.05, inputTile: 5.37, tile: 512 };
 export const FREE_DAILY_NEURONS = 10000; // Cloudflare 계정 전체 무료량 (참고값, 이 앱만의 것이 아님)
-export const DEFAULT_APP_DAILY_CAP = 9500; // 이 앱이 하루에 쓰기로 한 상한 기본값 (HSJ 12/3: 3000 → 9500, 계정 무료 10,000 중 여유 500). 환경변수로 더 낮출 수 있어요
+export const DEFAULT_APP_DAILY_CAP = 9999; // 이 앱이 하루에 쓰기로 한 상한 기본값 (HSJ 12/3: 3000 → 9500, HSJ 12/4: 9500 → 9999, 계정 무료 10,000 중 여유 1). 환경변수로 더 낮출 수 있어요
 
 const tiles = (w, h) => (w * h) / (NEURONS.tile * NEURONS.tile);
 export function estimateNeurons({ width, height }, inputs = []) {
