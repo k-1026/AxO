@@ -245,10 +245,9 @@ th { color: var(--muted); font-weight: 500; font-size: .76rem; }
 .trend-meta-src { margin-left: 8px; font-weight: 500; color: var(--muted); letter-spacing: 0; }
 .trend-headline { display: block; margin: 2px 0 3px; font-size: 1rem; font-weight: 700; line-height: 1.45; color: var(--ink); word-break: keep-all; }
 .trend-headline a { color: inherit; }
-/* 원문 링크: 제목·브리핑 문장 모두 눌러서 기사로 이동. 밑줄로 링크임을 보여 줘요 */
-.trend-link { color: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent); text-decoration-thickness: 1px; text-underline-offset: 4px; transition: color .15s ease, text-decoration-color .15s ease; }
-.trend-link:hover, .trend-link:focus-visible { color: var(--accent); text-decoration-color: currentColor; }
-.trend-link-mark { margin-left: 2px; font-size: .85em; color: var(--accent); }
+/* 원문 링크: 제목·브리핑 문장을 누르면 기사로 이동. 가독성을 위해 밑줄·화살표 없이, 마우스를 올리면 글자색만 바뀌어요 (MEJ 2026-12-04) */
+.trend-link { color: inherit; text-decoration: none; transition: color .15s ease; }
+.trend-link:hover, .trend-link:focus-visible { color: var(--accent); }
 .trend-why { display: block; margin-top: 6px; padding: 6px 10px; border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; background: rgba(255,255,255,.6); font-size: .84rem; line-height: 1.55; color: var(--ink); word-break: keep-all; }
 .trend-why b { margin-right: 6px; font-size: .74rem; color: var(--accent); }
 /* 컬러 트렌드 (덤): 올해의 색 · 계절 리포트 컬러 */
@@ -263,7 +262,7 @@ th { color: var(--muted); font-weight: 500; font-size: .76rem; }
 .ct-chips em { font-style: normal; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,.7); }
 .ct-chips em small { margin-left: 4px; font-size: .68rem; color: var(--muted); }
 .ct-note { flex-basis: 100%; font-size: .74rem; color: var(--muted); line-height: 1.5; word-break: keep-all; }
-.trend-headline a:hover { text-decoration: underline; text-underline-offset: 3px; }
+
 .trend-headline + .trend-main, .trend-headline ~ .trend-main { font-size: .88rem; color: #4a4a4a; }
 .trend-from { display: block; margin-top: 2px; font-size: .7rem; color: var(--muted); }
 .trend-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }

@@ -2,7 +2,7 @@
 import { COLOR_OF_YEAR, SEASON_COLORS } from "../config/color-trends.js";
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" })[c]);
-const link = (url, text) => `<a class="trend-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(text)}<span class="trend-link-mark" aria-hidden="true"> ↗</span></a>`;
+const link = (url, text) => `<a class="trend-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(text)}</a>`;
 
 /* 수집기가 웹에서 찾은 값(snapshot.colors)이 있으면 그걸 먼저 써요. 없으면 확인해 둔 기본값(config) */
 const REPORT_NAME = { ss: "S/S", aw: "A/W" };

@@ -167,12 +167,12 @@ function showTrendSlide(i) {
   /* 긴 글도 한눈에: 문장마다 줄을 바꿔 왼쪽에 가지런히 놓아요. 키워드 칩은 아래 '피부 키워드'에서만 보여 줘요 */
   const sentences = splitSentences(sl.easy || sl.line || "");
   /* 제목·브리핑 문장을 누르면 그 기사 원문이 새 탭으로 열려요 (MEJ 2026-12-04) */
-  const link = (text, mark) => sl.url
-    ? `<a class="trend-link" href="${esc(sl.url)}" target="_blank" rel="noopener noreferrer" title="${esc(sl.meta || "원문")} 기사 원문 보기">${esc(text)}${mark ? `<span class="trend-link-mark" aria-hidden="true">${mark}</span>` : ""}</a>`
+  const link = text => sl.url
+    ? `<a class="trend-link" href="${esc(sl.url)}" target="_blank" rel="noopener noreferrer" title="${esc(sl.meta || "원문")} 기사 원문 보기">${esc(text)}</a>`
     : esc(text);
   lineEl.innerHTML = `<span class="trend-kind">${esc(sl.head || "뷰티 업계 트렌드")}${sl.meta ? `<span class="trend-meta-src">${esc(sl.meta)}</span>` : ""}</span>`
-    + (sl.title ? `<strong class="trend-headline">${link(sl.title, " ↗")}</strong>` : "")
-    + sentences.map((t, n) => `<span class="trend-main">${link(t, n === sentences.length - 1 && sl.url ? " ↗" : "")}</span>`).join("")
+    + (sl.title ? `<strong class="trend-headline">${link(sl.title)}</strong>` : "")
+    + sentences.map(t => `<span class="trend-main">${link(t)}</span>`).join("")
     + (sl.why ? `<span class="trend-why"><b>시사점</b>${esc(sl.why)}</span>` : "");
   /* 출처·가설 설명은 꼭 필요한 정보가 아니라서 [근거 보기]를 펼쳤을 때만 보여요 */
   const fromEl = document.getElementById("trend-slide-from");
