@@ -112,12 +112,40 @@ function playOpening(root, stage) {
   video.play().catch(finish);
 }
 
+/* 영상 마지막 장면과 약장을 100% 포개기
+   영상(1920×1080)은 화면을 가득 채우도록(object-fit: cover) 가운데 기준으로 늘어나요.
+   약장도 1920×1080 판(.yj-frame) 위에 그 크기 그대로 그리고, 판을 영상과 같은 배율·같은 가운데로 늘리면
+   어떤 화면 크기에서도 영상 속 약장과 실제 약장이 같은 자리에 겹쳐요.
+   FRAME_FIX: 영상 마지막 장면은 이 판의 약장보다 0.5% 크고 1.8px 오른쪽 · 19.7px 아래에 있어요 (두 화면을 겹쳐 잰 값).
+   영상에서 약장이 잘려 보이는 화면(세로로 긴 휴대폰 등)이나 폭 768px 이하 화면은 지금처럼 화면에 맞춘 약장을 그대로 써요. */
+const FRAME_W = 1920, FRAME_H = 1080;
+const FRAME_FIX = { scale: 1.005, dx: 1.8, dy: 19.7 };
+/* 판 위 약장이 차지하는 자리 (가운데 기준 거리, 그림자·여유 포함) — 이 범위가 화면 안에 다 들어올 때만 맞춰요 */
+const CABINET_HALF_W = 335, CABINET_UP = 280, CABINET_DOWN = 360;
+
+function fitToOpeningFrame(root) {
+  const frame = root.querySelector(".yj-frame");
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const k = Math.max(vw / FRAME_W, vh / FRAME_H); // 영상과 같은 배율 (cover)
+  const s = k * FRAME_FIX.scale;
+  const hintRoom = Math.max(vh * 0.06, 28) + 40; // 아래 안내 문구 자리
+  const fits = vw > 768
+    && CABINET_HALF_W * s <= vw / 2 - 8
+    && CABINET_UP * s <= vh / 2 - 8
+    && CABINET_DOWN * s + FRAME_FIX.dy * k <= vh / 2 - hintRoom;
+  root.classList.toggle("is-framed", fits);
+  frame.style.transform = fits
+    ? `scale(${k}) translate(${FRAME_FIX.dx}px, ${FRAME_FIX.dy}px) scale(${FRAME_FIX.scale})`
+    : "";
+}
+
 export function initYakjang() {
   const root = document.createElement("div");
   root.className = "yj-intro";
   root.setAttribute("role", "dialog");
   root.setAttribute("aria-label", "HerbHub 입장");
   root.innerHTML = `
+    <div class="yj-frame">
     <div class="cabinet-stage" role="button" tabindex="0" aria-label="약장을 열고 HerbHub로 입장하기">
       <div class="yakjang-wrapper">
         <div class="yakjang-left-wing" aria-hidden="true"></div>
@@ -131,11 +159,15 @@ export function initYakjang() {
         <div class="yakjang-floor-shadow" aria-hidden="true"></div>
       </div>
     </div>
+    </div>
     <p class="yj-hint" aria-hidden="true">서랍을 열어 출시기획실로 들어가세요</p>`;
   document.body.appendChild(root);
   document.body.style.overflow = "hidden"; // 인트로 동안 뒤 페이지가 스크롤되지 않게
 
   const stage = root.querySelector(".cabinet-stage");
+  fitToOpeningFrame(root);
+  const onResize = () => fitToOpeningFrame(root);
+  window.addEventListener("resize", onResize);
   let openSlot = null, leaving = false, lastPointer = "mouse";
 
   function open(slot) {
@@ -161,7 +193,7 @@ export function initYakjang() {
       document.body.style.overflow = "";
       document.body.classList.add("page-entering");
       root.classList.add("is-gone");
-      setTimeout(() => root.remove(), GONE_MS);
+      setTimeout(() => { root.remove(); window.removeEventListener("resize", onResize); }, GONE_MS);
       setTimeout(() => document.body.classList.remove("page-entering"), PAGE_IN_MS);
     }, LEAVE_MS);
   }

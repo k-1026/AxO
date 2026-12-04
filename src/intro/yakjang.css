@@ -34,6 +34,26 @@
 
 .yj-intro .cabinet-stage[hidden] { display: none; }
 
+/* 약장을 올려 두는 판. 보통은 화면 그대로 쓰고,
+   .is-framed 일 때는 영상과 같은 1920×1080 판이 되어 영상과 같은 배율로 늘어나요 (yakjang.js fitToOpeningFrame) */
+.yj-intro .yj-frame { display: contents; }
+.yj-intro.is-framed .yj-frame {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1920px;
+  height: 1080px;
+  margin: -540px 0 0 -960px;
+  padding: 28px 32px;
+  transform-origin: 50% 50%;
+}
+/* 판 안에서는 1920px 화면일 때와 글자 크기가 같아야 영상과 겹쳐요 */
+.yj-intro.is-framed .herb-char { font-size: 0.98rem; }
+
 .yj-intro .yj-opening {
   position: absolute;
   display: grid;
