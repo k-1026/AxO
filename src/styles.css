@@ -206,6 +206,7 @@ table { border-collapse: collapse; width: 100%; font-size: .86rem; }
 th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
 th { color: var(--muted); font-weight: 500; font-size: .76rem; }
 .note { font-size: .78rem; color: var(--muted); }
+.sec > .note { margin-left: 8px; font-weight: 400; letter-spacing: 0; }
 
 @media (max-width: 1000px) {
   .top3 { grid-template-columns: 1fr; }
@@ -240,6 +241,18 @@ th { color: var(--muted); font-weight: 500; font-size: .76rem; }
 .trend-line { text-align: left; word-break: keep-all; overflow-wrap: break-word; }
 .trend-main, .trend-sub { display: block; color: var(--ink); line-height: 1.6; text-align: left; word-break: keep-all; }
 .trend-sub { margin-top: 1px; }
+/* 트렌드 박스: 보도처럼 (머리말 · 출처/날짜 → 기사 제목 → 브리핑) MEJ 2026-12-04 */
+.trend-meta-src { margin-left: 8px; font-weight: 500; color: var(--muted); letter-spacing: 0; }
+.trend-headline { display: block; margin: 2px 0 3px; font-size: 1rem; font-weight: 700; line-height: 1.45; color: var(--ink); word-break: keep-all; }
+.trend-headline a { color: inherit; }
+/* 원문 링크: 제목·브리핑 문장 모두 눌러서 기사로 이동. 밑줄로 링크임을 보여 줘요 */
+.trend-link { color: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent); text-decoration-thickness: 1px; text-underline-offset: 4px; transition: color .15s ease, text-decoration-color .15s ease; }
+.trend-link:hover, .trend-link:focus-visible { color: var(--accent); text-decoration-color: currentColor; }
+.trend-link-mark { margin-left: 2px; font-size: .85em; color: var(--accent); }
+.trend-why { display: block; margin-top: 6px; padding: 6px 10px; border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; background: rgba(255,255,255,.6); font-size: .84rem; line-height: 1.55; color: var(--ink); word-break: keep-all; }
+.trend-why b { margin-right: 6px; font-size: .74rem; color: var(--accent); }
+.trend-headline a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.trend-headline + .trend-main, .trend-headline ~ .trend-main { font-size: .88rem; color: #4a4a4a; }
 .trend-from { display: block; margin-top: 2px; font-size: .7rem; color: var(--muted); }
 .trend-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
 .trend-tags em { font-style: normal; font-size: .72rem; color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 1px 8px; }
@@ -264,8 +277,9 @@ th { color: var(--muted); font-weight: 500; font-size: .76rem; }
 
 .combo-box { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: .84rem; line-height: 1.6; }
 .combo-box .talk { background: var(--accent-soft); border-radius: 10px; padding: 8px 10px; color: var(--ink); }
-dl.kw { display: grid; grid-template-columns: 3.4em minmax(0, 1fr); gap: 5px 8px; margin: 2px 0 0; font-size: .8rem; align-items: center; }
-dl.kw dt { color: var(--muted); font-weight: 700; } dl.kw dd { margin: 0; display: flex; flex-wrap: wrap; gap: 4px; }
+dl.kw { display: grid; grid-template-columns: 5.6em minmax(0, 1fr); gap: 5px 8px; margin: 2px 0 0; font-size: .8rem; align-items: center; }
+dl.kw dt { color: var(--muted); font-weight: 700; white-space: nowrap; }
+#d-facts { grid-template-columns: 7.5em minmax(0, 1fr); } #d-facts dt { white-space: nowrap; } dl.kw dd { margin: 0; display: flex; flex-wrap: wrap; gap: 4px; }
 .kwc { background: var(--accent-soft); color: var(--ink); border-radius: 999px; padding: 1px 9px; font-size: .76rem; }
 /* 하단 개인정보 처리방침 링크 */
 .site-footer { text-align: center; padding: 28px 16px 36px; font-size: .82rem; }

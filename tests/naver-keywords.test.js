@@ -45,7 +45,7 @@ describe("계절별 피부 키워드 화면", () => {
     expect(kw.concerns).toEqual(["푸석함", "탄력 저하", "극건조", "각질", "외부 자극으로 예민함"]);
     expect(kw.care).toContain("보습");
     const html = seasonKeywordsHtml("겨울", kw);
-    expect(html).toContain("겨울 피부 키워드");
+    expect(html).toContain("겨울 시즌 피부 키워드");
     expect(html).not.toMatch(/\d+(\.\d+)?일|℃|%/); // 기후 수치는 보여 주지 않아요
     expect(html).not.toContain("검색 많은 키워드"); // 네이버 자료가 없으면 줄을 안 보여요
   });

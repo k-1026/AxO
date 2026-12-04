@@ -1,6 +1,6 @@
 /* 트렌드 자동 수집 (트렌드 서브에이전트 · 매일 1번, Vercel Cron)
    1) 업계 매체의 공식 공개 RSS(장업신문·뷰티경제)에서 최신 기사 제목·요약을 받아요. 차단된 곳은 우회하지 않아요.
-   2) 스킨케어·기초 관련 기사만 거르고, AI(Gemini 1번)가 기사 제목·요약만 근거로 쉬운 말 설명·키워드·계절을 정리해요.
+   2) 스킨케어·기초 관련 기사만 거르고, AI(Gemini 1번)가 기사 제목·요약만 근거로 업계 브리핑·키워드·계절을 정리해요.
    3) 이전 묶음의 계절 인사이트와 그 근거 기사는 그대로 이어 붙여 새 트렌드 묶음(beauty_trend_snapshots)으로 저장해요.
    DOM·네트워크 없이 돌아가는 부분(파싱·거르기·검증·합치기)은 함수로 나눠서 테스트해요. */
 import { BANNED_PHRASES } from "../../src/config/rules.js";
@@ -75,10 +75,11 @@ export const PICK_SCHEMA = {
         properties: {
           id: { type: "STRING" },
           easy: { type: "STRING" },
+          why: { type: "STRING" },
           tags: { type: "ARRAY", items: { type: "STRING" } },
           seasons: { type: "ARRAY", items: { type: "STRING", enum: SEASONS } }
         },
-        required: ["id", "easy", "tags", "seasons"]
+        required: ["id", "easy", "why", "tags", "seasons"]
       }
     }
   },
@@ -90,11 +91,13 @@ export function buildPickPrompt(candidates) {
     "당신은 한방 기초 화장품 출시 기획을 돕는 트렌드 정리 담당이에요.",
     `아래 업계 기사 중에서 기초 스킨케어 기획에 참고할 만한 소비자·제품 트렌드 기사를 최대 ${MAX_PICK}개 골라 주세요.`,
     "- 회사 소식(인사·실적·행사 후원)이나 한 브랜드 신제품 홍보만 있는 기사는 고르지 마세요. 여러 제품·소비자 흐름이 보이는 기사를 먼저 고르세요.",
-    "- easy: 화장품을 잘 모르는 사람도 알 수 있게, 기사 제목·요약에 있는 내용만 쉬운 존댓말 1~2문장으로 풀어 쓰세요.",
-    "  · 기사에 없는 사실·숫자·평가를 더하지 마세요. '인기예요', '많아요'처럼 기사보다 센 표현 대신 '소개됐어요', '다뤘어요', '주목받고 있어요(기사에 그렇게 적힌 경우만)'처럼 쓰세요.",
-    "  · 연예인·행사 이름보다 어떤 제품·피부 고민·사용감이 이야기됐는지를 쓰세요.",
+    "- easy: 화장품 상품기획자에게 전하는 업계 브리핑 1~2문장. 보도문처럼 사실만, 명사형 개조식으로 끝내세요 (예: '~ 출시.', '~ 소개.', '~ 확대.').",
+    "  · 기사 제목·요약에 나온 구체적인 사실을 그대로 쓰세요: 누가(브랜드·유통사), 어디서(채널·국가), 무엇을(제품·카테고리·성분·제형), 어떤 강조 포인트·수치.",
+    "  · 업계 용어를 그대로 쓰세요 (예: 카테고리, 라인업, 제형, 텍스처, 발림성, 리뉴얼, 채널, H&B, 더마·클린 뷰티). 단, 'SKU'·'소구'처럼 어려운 말 대신 '제품'·'강조'를 쓰세요.",
+    "  · 기사에 없는 사실·숫자·평가를 더하지 마세요. '인기', '흥행'처럼 기사보다 센 표현은 기사에 그렇게 적힌 경우만 쓰세요.",
     "  · 해외 시장(중국·미국 등) 이야기라면 어느 나라 이야기인지 꼭 문장에 넣으세요. 국내 흐름처럼 쓰면 안 돼요.",
     `  · 의약품처럼 낫는다는 표현은 쓰지 마세요 (${BANNED_PHRASES.join(", ")}).`,
+    "- why: 이 기사가 한방 기초라인 상품기획에 주는 시사점 1문장 (명사형 개조식). 연예인·아이돌·행사 이름이 나오면 그 사람/행사가 기사에서 무슨 역할(모델·콘텐츠 출연·협업 등)인지와, 그래서 기획자가 읽어야 할 흐름(채널이 미는 카테고리·강조 포인트 등)을 밝히세요. 판매량·시장 선호는 기사에 근거가 있을 때만 쓰세요.",
     "- tags: 기사에 나온 핵심 키워드 2~4개 (예: 보습, 진정, 산뜻한 사용감).",
     "- seasons: 이 트렌드가 어느 계절의 기초라인 출시 기획에 맞는지 아래 [계절별 피부 고민]을 기준으로 판단해 넣으세요.",
     "  · 기사 속 피부 고민·제형·사용감이 그 계절 고민에 분명히 맞을 때만 넣어요 (예: 장벽 보습·고보습 크림 → 겨울, 쿨링·피지 관리 → 여름). 여러 계절이어도 돼요.",
@@ -122,7 +125,8 @@ export function cleanPicks(raw, candidates) {
     seen.add(c.id);
     const tags = (Array.isArray(p.tags) ? p.tags : []).filter(t => typeof t === "string" && t.trim() && !banned(t)).map(t => t.trim()).slice(0, 4);
     const seasons = (Array.isArray(p.seasons) ? p.seasons : []).filter(s => SEASONS.includes(s));
-    out.push({ ...c, easy, tags, seasons: [...new Set(seasons)] });
+    const why = typeof p?.why === "string" && p.why.trim().length <= 200 && !banned(p.why) ? p.why.trim() : "";
+    out.push({ ...c, easy, ...(why ? { why } : {}), style: "brief", tags, seasons: [...new Set(seasons)] });
     if (out.length >= MAX_PICK) break;
   }
   return out;
@@ -136,7 +140,7 @@ export function mergeSnapshot(prev, picks, checks, now = Date.now(), insights = 
   const prevItems = prev?.items || [];
   const fresh = picks.map(p => ({
     id: p.id, source: p.source, kind: p.kind, title: p.title, url: p.link, publishedAt: p.publishedAt, checkedAt: nowIso,
-    summary: p.summary, tags: p.tags, easy: p.easy, seasons: p.seasons
+    summary: p.summary, tags: p.tags, easy: p.easy, ...(p.why ? { why: p.why } : {}), ...(p.style ? { style: p.style } : {}), seasons: p.seasons
   }));
   const ids = new Set(fresh.map(i => i.id));
   const recent = prevItems.filter(i => i && !ids.has(i.id) && (now - Date.parse(i.publishedAt)) / 864e5 <= LOOKBACK_DAYS);
@@ -184,7 +188,7 @@ export function buildInsightPrompt(pools) {
   return [
     "당신은 한방 기초 화장품 출시 기획을 돕는 트렌드 정리 담당이에요.",
     "아래는 계절마다 그 계절 피부 고민에 맞는 뷰티 트렌드 기사예요. 계절마다 기초라인 기획 방향을 정리해 주세요.",
-    "- line: 그 계절 기초라인 방향 1~2문장 (쉬운 존댓말). tip: 기획할 때 비교·검토할 점 1문장.",
+    "- line: 그 계절 기초라인 방향 1~2문장 (업계 용어를 쓴 명사형 개조식). tip: 기획 시 비교·검토 포인트 1문장.",
     "- 반드시 그 계절 기사 내용만 근거로 쓰고, 기사에 없는 사실·숫자는 더하지 마세요. 근거로 쓴 기사 id 를 evidenceIds 에 넣으세요.",
     "- 해외 시장 기사라면 어느 나라 이야기인지 밝히세요.",
     `- 의약품처럼 낫는다는 표현은 쓰지 마세요 (${BANNED_PHRASES.join(", ")}).`,
@@ -223,7 +227,7 @@ export function buildReportPrompt(source, text) {
   return [
     "당신은 한방 기초 화장품 출시 기획을 돕는 트렌드 정리 담당이에요.",
     `아래는 '${source}' 보고서 페이지(또는 문서)의 글이에요. 기초 스킨케어 기획에 참고할 요점을 최대 4개 뽑아 주세요.`,
-    "- points: 쉬운 존댓말 한 문장씩. 글에 있는 내용만 쓰고, 없는 숫자·평가를 더하지 마세요.",
+    "- points: 업계 용어를 쓴 명사형 개조식 한 문장씩. 글에 있는 내용만 쓰고, 없는 숫자·평가를 더하지 마세요.",
     "- 해외 시장 이야기면 어느 나라·지역 이야기인지 밝히세요. '지금 뜬다'·'판매가 늘었다'처럼 글보다 센 말로 바꾸지 마세요.",
     "- 스킨케어와 관련 없는 내용(패션·여행·식품 등)만 있으면 빈 목록으로 두세요.",
     `- 의약품처럼 낫는다는 표현은 쓰지 마세요 (${BANNED_PHRASES.join(", ")}).`,

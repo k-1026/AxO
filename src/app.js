@@ -7,7 +7,7 @@ import {
   COMBO_KW, SEASON_TREND_NOTES, qty, unitOf, productOptions
 } from "./config/rules.js";
 import { evidenceChartHtml } from "./core/evidence.js";
-import { TREND_EASY } from "./config/trend-easy.js";
+import { TREND_EASY, TREND_WHY } from "./config/trend-easy.js";
 import { matchesSeason } from "./core/trend-season.js";
 import { lineKey, buildCandidates, rankLines } from "./core/candidates.js";
 import { scoreLine, scoreChartHtml } from "./core/score.js";
@@ -38,7 +38,7 @@ function renderSeasons() {
   el.querySelectorAll(".season").forEach(b => b.onclick = () => selectSeason(b.dataset.s));
 }
 function renderSeasonInfo() {
-  document.getElementById("title").textContent = `${season}, 어떤 라인을 먼저 낼까요?`;
+  document.getElementById("title").textContent = `${season} 시즌, 우선 런칭할 라인업은?`;
 }
 /* 트렌드 박스 아래 계절별 피부 키워드 (트렌드 묶음을 새로 불러오면 같이 바뀌어요) */
 function renderSeasonKeywords() {
@@ -115,8 +115,8 @@ function beautyComment(s, data, now = Date.now()) {
    - 계절 피부 키워드(그 아래): 키워드는 여기에서만 칩으로 보여 줘요 (트렌드 박스에는 # 칩을 두지 않아요). */
 /* 한 장을 보여 주는 시간: 글자가 길면 충분히 읽을 수 있게 늘려요.
    한국어를 편하게 읽는 속도(1초에 약 8글자)에 1.5초 여유를 더하고, 최소 4초·최대 15초로 둬요 */
-const READ_MIN_MS = 4000, READ_MAX_MS = 15000, READ_MS_PER_CHAR = 125, READ_EXTRA_MS = 1500;
-const readMs = sl => Math.min(READ_MAX_MS, Math.max(READ_MIN_MS, READ_EXTRA_MS + String((sl && (sl.easy || sl.line)) || "").length * READ_MS_PER_CHAR));
+const READ_MIN_MS = 4000, READ_MAX_MS = 22000, READ_MS_PER_CHAR = 125, READ_EXTRA_MS = 1500;
+const readMs = sl => Math.min(READ_MAX_MS, Math.max(READ_MIN_MS, READ_EXTRA_MS + String((sl && ((sl.title || "") + (sl.easy || sl.line || "") + (sl.why || ""))) || "").length * READ_MS_PER_CHAR));
 let tickTimer = null, tickSlides = [], tickAt = 0, tickPaused = false;
 
 /* 출시할 계절에 맞는 트렌드만 골라요. (시즌 방향·제안 슬라이드는 넣지 않아요)
@@ -129,18 +129,26 @@ function hotTrends(s) {
   const bySeason = items.filter(i => matchesSeason(i, s, extra(i)));
   const general = items.filter(i => Array.isArray(i.seasons) && !i.seasons.length);
   const byDate = (a, b) => String(b.publishedAt || "").localeCompare(String(a.publishedAt || ""));
-  const slide = (i, head) => ({ head, src: `${i.source || "뷰티 트렌드"}${i.kind ? " " + i.kind : ""}${i.publishedAt ? " · " + i.publishedAt : ""}`, easy: easyTrend(i) });
-  const seasonSlides = bySeason.sort(byDate).slice(0, 5).map(i => slide(i, `🔥 요즘 ${s} 뷰티 트렌드`));
-  const generalSlides = general.sort(byDate).slice(0, Math.max(0, 5 - seasonSlides.length)).map(i => slide(i, "🔥 요즘 뷰티 트렌드"));
+  const slide = (i, head) => ({ head, src: `${i.source || "뷰티 트렌드"}${i.kind ? " " + i.kind : ""}${i.publishedAt ? " · " + i.publishedAt : ""}`,
+    meta: [i.source, i.kind, i.publishedAt && String(i.publishedAt).replace(/-/g, ".")].filter(Boolean).join(" · "),
+    title: String(i.title || "").trim(), url: i.url || "", easy: trendBrief(i), why: trendWhy(i) });
+  const seasonSlides = bySeason.sort(byDate).slice(0, 5).map(i => slide(i, `🔥 ${s} 시즌 트렌드`));
+  const generalSlides = general.sort(byDate).slice(0, Math.max(0, 5 - seasonSlides.length)).map(i => slide(i, "🔥 뷰티 업계 트렌드"));
   return [...seasonSlides, ...generalSlides].filter(x => x.easy);
 }
 
-/* 기사 제목(연예인·행사 이름 등)은 처음 보는 사람이 이해하기 어려워서, 자료 내용을 쉬운 말로 풀어 보여 줘요 */
-function easyTrend(i) {
-  if (typeof i.easy === "string" && i.easy.trim()) return i.easy.trim();
+/* 트렌드 박스는 보도처럼 사실을 그대로 전해요 (MEJ 2026-12-04): 기사 제목 + 브리핑 1~2문장.
+   브리핑 순서: 수집기가 쓴 보도체 브리핑(style "brief") → 고정 브리핑(trend-easy.js) → 기사 요약 앞 두 문장(원문 그대로) → 예전 쉬운 말 설명 */
+const CAVEAT = /(아니다|않는다|해석하지|사용하지 않|입증하는 자료)/;
+/* 시사점: 수집기가 쓴 why → 고정 시사점(trend-easy.js TREND_WHY). 없으면 줄을 안 보여요 */
+const trendWhy = i => (typeof i.why === "string" && i.why.trim()) || TREND_WHY[i.id] || "";
+export function trendBrief(i) {
+  const text = v => (typeof v === "string" ? v.trim() : "");
+  if (i.style === "brief" && text(i.easy)) return text(i.easy);
   if (TREND_EASY[i.id]) return TREND_EASY[i.id];
-  const first = String(i.summary || "").split(/(?<=다\.)\s+/)[0].trim();
-  return first ? first.replace(/다\.$/, "어요.") : "";
+  const lede = splitSentences(text(i.summary)).filter(x => !CAVEAT.test(x)).slice(0, 2).join(" ");
+  if (lede) return lede.length > 160 ? lede.slice(0, 158).replace(/\s+\S*$/, "") + "…" : lede;
+  return text(i.easy);
 }
 
 /* 문장 단위로 나눠요 ("…해요. …했어요." → 두 문장) */
@@ -152,8 +160,14 @@ function showTrendSlide(i) {
   tickAt = i;
   /* 긴 글도 한눈에: 문장마다 줄을 바꿔 왼쪽에 가지런히 놓아요. 키워드 칩은 아래 '피부 키워드'에서만 보여 줘요 */
   const sentences = splitSentences(sl.easy || sl.line || "");
-  lineEl.innerHTML = `<span class="trend-kind">${esc(sl.easy ? sl.head : "요즘 뷰티 트렌드")}</span>`
-    + sentences.map(t => `<span class="trend-main">${esc(t)}</span>`).join("");
+  /* 제목·브리핑 문장을 누르면 그 기사 원문이 새 탭으로 열려요 (MEJ 2026-12-04) */
+  const link = (text, mark) => sl.url
+    ? `<a class="trend-link" href="${esc(sl.url)}" target="_blank" rel="noopener noreferrer" title="${esc(sl.meta || "원문")} 기사 원문 보기">${esc(text)}${mark ? `<span class="trend-link-mark" aria-hidden="true">${mark}</span>` : ""}</a>`
+    : esc(text);
+  lineEl.innerHTML = `<span class="trend-kind">${esc(sl.easy ? sl.head : "뷰티 업계 트렌드")}${sl.meta ? `<span class="trend-meta-src">${esc(sl.meta)}</span>` : ""}</span>`
+    + (sl.title ? `<strong class="trend-headline">${link(sl.title, " ↗")}</strong>` : "")
+    + sentences.map((t, n) => `<span class="trend-main">${link(t, n === sentences.length - 1 && sl.url ? " ↗" : "")}</span>`).join("")
+    + (sl.why ? `<span class="trend-why"><b>시사점</b>${esc(sl.why)}</span>` : "");
   /* 출처·가설 설명은 꼭 필요한 정보가 아니라서 [근거 보기]를 펼쳤을 때만 보여요 */
   const fromEl = document.getElementById("trend-slide-from");
   if (fromEl) fromEl.textContent = sl.easy ? (sl.from ? `지금 보는 트렌드: ${sl.from}` : `지금 보는 트렌드 출처: ${sl.src}`) : "";
@@ -239,7 +253,7 @@ async function nextRecommendation() {
       const r = list[(start + i) % list.length];
       if (!pick.some(o => keyOf(o) === keyOf(r)) && !now.some(o => keyOf(o) === keyOf(r))) pick.push(r);
     }
-    ROUND_NOTE[s] = `${s} 후보 ${list.length}개를 모두 봤어요. 처음 순서부터 다시 보여 드려요.`;
+    ROUND_NOTE[s] = `${s} 시즌 후보 ${list.length}개 검토 완료. 1순위부터 다시 제안합니다.`;
   }
   SHOWN[s] = pick;
   if (s === season) renderResults();
@@ -248,7 +262,7 @@ async function nextRecommendation() {
 function renderResults() {
   RES = SHOWN[season] || [];
   const el = document.getElementById("results");
-  if (!RES.length) { el.innerHTML = `<div class="empty">더 추천할 후보가 없어요.</div>`; return; }
+  if (!RES.length) { el.innerHTML = `<div class="empty">추가로 제안할 라인업 후보가 없습니다.</div>`; return; }
   el.innerHTML = `${ROUND_NOTE[season] ? `<p class="round-note">${esc(ROUND_NOTE[season])}</p>` : ""}${candidateCardsHtml(RES)}`;
   el.querySelectorAll(".candidate-card__media img").forEach(image => {
     const showFallback = () => {
@@ -279,8 +293,8 @@ export const getCurrentLine = () => (currentLine
 /* 체크한 제품이 기획안을 만들 수 있는 조합인지 봐요. 안 되면 이유 문구, 되면 "" */
 export function pickError() {
   const on = pickBoxes().filter(b => b.checked);
-  if (!on.length) return "제품을 1개 이상 골라 주세요.";
-  if (!on.some(b => b.dataset.priced === "1")) return "용량·정가가 있는 제품을 1개 이상 골라 주세요.";
+  if (!on.length) return "제품을 1개 이상 선택하세요.";
+  if (!on.some(b => b.dataset.priced === "1")) return "용량·정가가 정해진 제품을 1개 이상 선택하세요.";
   return "";
 }
 
@@ -291,7 +305,7 @@ function syncPicks() {
   const all = document.getElementById("d-pick-all");
   all.checked = n === boxes.length; all.indeterminate = n > 0 && n < boxes.length;
   document.getElementById("d-pick-count").textContent = `${n}개 선택`;
-  document.getElementById("d-create").textContent = n ? `선택한 ${n}개로 기획안 만들기` : "기획안 만들기";
+  document.getElementById("d-create").textContent = "기획안 생성";
   if (!pickError()) document.getElementById("d-pick-err").textContent = "";
 }
 document.getElementById("d-lineup").addEventListener("change", syncPicks);
@@ -304,9 +318,9 @@ function openDetail(r) {
   document.getElementById("d-name").textContent = l.name;
   document.getElementById("d-facts").innerHTML = `
     <dt>구분</dt><dd>${l.functional ? "기능성 보고 필요" : "일반 화장품"}</dd>
-    <dt>대표 약재</dt><dd>${esc(l.herb)}${l.hanja ? `(${l.hanja})` : ""}</dd>
-    <dt>쓸 수 있는 말</dt><dd>${esc(l.words)}</dd>`;
-  document.getElementById("d-why-combo").innerHTML = `<dt>목적</dt><dd>${chips([l.purpose])}</dd><dt>구성</dt><dd>${chips([l.lineup.map(([, k]) => k).join(" → ")])}</dd><dt>포인트</dt><dd>${chips(String(COMBO_KW[l.purpose] || "").split(" · "))}</dd>`;
+    <dt>주원료</dt><dd>${esc(l.herb)}${l.hanja ? `(${l.hanja})` : ""}</dd>
+    <dt>광고 가능 표현</dt><dd>${esc(l.words)}</dd>`;
+  document.getElementById("d-why-combo").innerHTML = `<dt>핵심 효능</dt><dd>${chips([l.purpose])}</dd><dt>제품 구성</dt><dd>${chips([l.lineup.map(([, k]) => k).join(" → ")])}</dd><dt>기획 포인트</dt><dd>${chips(String(COMBO_KW[l.purpose] || "").split(" · "))}</dd>`;
   /* 추천 구성과 함께 낼 수 있는 제품을 한 표에. 추천 구성은 처음부터 골라 둬요 */
   document.getElementById("d-lineup").innerHTML = productOptions(l).map((o, i) => `<tr>
     <td class="pick-col"><input type="checkbox" id="d-pick-${i}" data-pick="${esc(o.name)}" data-priced="${o.price != null ? 1 : 0}"${o.base ? " checked" : ""}></td>

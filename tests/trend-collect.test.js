@@ -36,10 +36,12 @@ describe("AI 답 검증", () => {
     const out = cleanPicks({ picks: [
       { id: "없는id", easy: "x", tags: [], seasons: [] },
       { id: "jangup-101", easy: "여드름 치료에 좋아요", tags: [], seasons: [] },
-      { id: "jangup-101", easy: "환절기 보습 크림이 소개됐어요.", tags: ["보습", 3], seasons: ["가을", "장마"] }
+      { id: "jangup-101", easy: "환절기 보습 크림이 소개됐어요.", why: "보습 지속력을 공통으로 강조.", tags: ["보습", 3], seasons: ["가을", "장마"] }
     ] }, cands);
     expect(out).toHaveLength(1);
     expect(out[0]).toMatchObject({ easy: "환절기 보습 크림이 소개됐어요.", tags: ["보습"], seasons: ["가을"] });
+    expect(out[0].why).toBe("보습 지속력을 공통으로 강조."); // 시사점도 함께 저장
+    expect(out[0].style).toBe("brief"); // 새로 수집한 글은 보도체 브리핑 표시 (트렌드 박스가 이 글을 그대로 써요)
   });
 });
 

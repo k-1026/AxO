@@ -22,6 +22,6 @@ export const TREND_SOURCE_LIST = [
 
 /* optional: 키를 연결해야 읽는 출처. 실제로 받은 기록이 있을 때만 화면 목록에 보여요 */
 export const TREND_SOURCE_TIERS = {
-  daily: { name: "매일 자동 수집", cadence: "매일", rule: "기사·보도자료·랭킹을 받아 스킨케어 관련만 AI가 골라 쉬운 말로 정리" },
+  daily: { name: "매일 자동 수집", cadence: "매일", rule: "기사·보도자료·랭킹을 받아 스킨케어 관련만 AI가 골라 업계 브리핑으로 정리" },
   weekly: { name: "보고서 자동 확인", cadence: "바뀔 때마다", rule: "매일 페이지가 바뀌었는지 보고, 바뀌면 AI가 요점을 정리. '지금 뜬다'로 바꿔 말하지 않음" }
 };
