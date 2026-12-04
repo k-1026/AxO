@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-03T08:53:29Z",
+  "updatedAt": "2026-12-04T00:14:43Z",
   "intervalMinutes": 60,
   "lookbackDays": 90,
   "sourceChecks": [
@@ -11,13 +11,13 @@
       "checkedAt": "2026-11-20T08:25:36.726Z",
       "status": "unavailable",
       "note": "Aside CLI가 현재 실행 환경에서 인식되지 않아 자동 설치·계정 변경 없이 공개 웹 도구 사용 · 공개 웹 도구 접근 오류로 검색 관심 신규 확인 실패. HTTP 상태 미확인; 마지막 성공 확인일 유지, 우회 없음.",
-      "attemptedAt": "2026-12-03T08:53:29Z"
+      "attemptedAt": "2026-12-04T00:14:43Z"
     },
     {
       "id": "spate",
       "source": "Spate",
       "url": "https://www.spate.nyc/resources/reports",
-      "checkedAt": "2026-12-03T08:53:29Z",
+      "checkedAt": "2026-12-04T00:14:43Z",
       "status": "checked",
       "note": "Aside CLI가 현재 실행 환경에서 인식되지 않아 자동 설치·계정 변경 없이 공개 웹 도구 사용 · 공개 보고서 목록의 2026-11-24 Year in Review 및 11-20 미국 문화 보고서 제목·게시일 확인. 개별 원문·국가별 분석기간 미검증으로 신규 핵심 근거 미추가."
     },
@@ -25,7 +25,7 @@
       "id": "cosme",
       "source": "@cosme 랭킹",
       "url": "https://s.cosme.net/ranking",
-      "checkedAt": "2026-12-03T08:53:29Z",
+      "checkedAt": "2026-12-04T00:14:43Z",
       "status": "checked",
       "note": "Aside CLI가 현재 실행 환경에서 인식되지 않아 자동 설치·계정 변경 없이 공개 웹 도구 사용 · 공개 웹 도구가 지난주 수집본으로 제공한 일본 카테고리별 리뷰·평점 목록 확인. 최신 순위·집계기간·산정기준 미검증; 전세계 선호나 판매량으로 해석하지 않음."
     },
@@ -33,7 +33,7 @@
       "id": "naver-datalab",
       "source": "네이버 데이터랩 (검색어 트렌드·쇼핑인사이트)",
       "url": "https://datalab.naver.com/",
-      "checkedAt": "2026-12-03T08:53:29Z",
+      "checkedAt": "2026-12-04T00:14:43Z",
       "status": "checked",
       "note": "Aside CLI가 현재 실행 환경에서 인식되지 않아 자동 설치·계정 변경 없이 공개 웹 도구 사용 · 공개 홈 패션의류 기본 목록과 화장품/미용 메뉴 확인. 표시된 기본 목록은 11월 자료이며 화장품 시계열·API 데이터 미수집; 검색·판매 상승 근거 미사용."
     },
@@ -44,29 +44,29 @@
       "checkedAt": "2026-11-20T08:25:36.728Z",
       "status": "unavailable",
       "note": "Aside CLI가 현재 실행 환경에서 인식되지 않아 자동 설치·계정 변경 없이 공개 웹 도구 사용 · 공개 응답에 읽을 수 있는 본문이 없어 보고 현황 확인 불가. 마지막 성공 확인일 유지; 원료별 보고 증가 미검증.",
-      "attemptedAt": "2026-12-03T08:53:29Z"
+      "attemptedAt": "2026-12-04T00:14:43Z"
     },
     {
       "id": "hwahae",
       "source": "화해 랭킹",
       "url": "https://www.hwahae.co.kr/rankings",
-      "checkedAt": "2026-12-03T08:53:29Z",
+      "checkedAt": "2026-12-04T00:14:43Z",
       "status": "checked",
-      "note": "Aside CLI가 현재 실행 환경에서 인식되지 않아 자동 설치·계정 변경 없이 공개 웹 도구 사용 · 2026-12-03 전체 카테고리 제품 순서·리뷰 목록 확인; 일부 리뷰 수·평점 변경. 집계기간·상세 산정기준 미검증으로 판매 증가·전체 소비자 선호 근거 미사용."
+      "note": "Aside CLI가 현재 실행 환경에서 인식되지 않아 자동 설치·계정 변경 없이 공개 웹 도구 사용 · 2026-12-04 전체 카테고리 제품 순서·리뷰·평점 변동 확인. 집계기간·상세 산정기준 미검증으로 판매 증가·전체 소비자 선호 근거 미사용."
     },
     {
       "id": "oliveyoung-ranking",
       "source": "올리브영 판매 랭킹",
       "url": "https://www.oliveyoung.co.kr/store/main/getBestList.do?dispCatNo=900000100100001&fltDispCatNo=10000010001",
-      "checkedAt": "2026-12-03T08:53:29Z",
+      "checkedAt": "2026-12-04T00:14:43Z",
       "status": "checked",
-      "note": "Aside CLI가 현재 실행 환경에서 인식되지 않아 자동 설치·계정 변경 없이 공개 웹 도구 사용 · 지정 스킨케어 URL의 제품·순위·가격 및 일시품절 표시 유지 확인. 해당 플랫폼 표시 상태이며 집계기간·판매량 미검증; 게시일이 없어 신규 item·계절 수요 근거 미추가."
+      "note": "Aside CLI가 현재 실행 환경에서 인식되지 않아 자동 설치·계정 변경 없이 공개 웹 도구 사용 · 지정 스킨케어 URL의 제품·순위·가격 목록 변동 확인. 해당 플랫폼 표시 상태이며 집계기간·판매량 미검증; 게시일이 없어 신규 item·계절 수요 근거 미추가."
     },
     {
       "id": "kosis-online",
       "source": "통계청 온라인쇼핑동향 (KOSIS)",
       "url": "https://kosis.kr/",
-      "checkedAt": "2026-12-03T08:53:29Z",
+      "checkedAt": "2026-12-04T00:14:43Z",
       "status": "checked",
       "note": "Aside CLI가 현재 실행 환경에서 인식되지 않아 자동 설치·계정 변경 없이 공개 웹 도구 사용 · 공식 포털 홈·통계 메뉴 접근 재확인. 화장품 월별 거래액 통계표·값·기간은 미수집하여 핵심 근거 미추가."
     },
@@ -74,32 +74,31 @@
       "id": "customs-trade",
       "source": "관세청 수출입 무역통계",
       "url": "https://tradedata.go.kr/",
-      "checkedAt": "2026-12-03T07:54:59Z",
-      "status": "unavailable",
-      "note": "Aside CLI가 현재 실행 환경에서 인식되지 않아 자동 설치·계정 변경 없이 공개 웹 도구 사용 · 공개 웹 도구 접근 오류로 홈 신규 확인 실패. HTTP 상태 미확인; 마지막 성공 확인일 유지, 화장품 HS·국가·기간별 값 미수집.",
-      "attemptedAt": "2026-12-03T08:53:29Z"
+      "checkedAt": "2026-12-04T00:14:43Z",
+      "status": "checked",
+      "note": "Aside CLI가 현재 실행 환경에서 인식되지 않아 자동 설치·계정 변경 없이 공개 웹 도구 사용 · 공식 무역통계 홈·메뉴 접근 재확인. 화장품 HS·국가·기간별 값 미수집으로 수출 증가·계절 수요 근거 미추가."
     },
     {
       "id": "oliveyoung",
       "source": "올리브영",
       "url": "https://corp.oliveyoung.com/ko/newsroom/press",
-      "checkedAt": "2026-12-03T08:53:29Z",
+      "checkedAt": "2026-12-04T00:14:43Z",
       "status": "checked",
-      "note": "Aside CLI가 현재 실행 환경에서 인식되지 않아 자동 설치·계정 변경 없이 공개 웹 도구 사용 · 공식 뉴스룸 최신 목록 접근 복구 및 2026-11-29 어워즈·연말 행사 자료 유지 확인. 과거 연간 구매 집계를 현재 겨울 판매 증가로 해석하지 않음; 기존 item 원문 확인일 유지."
+      "note": "Aside CLI가 현재 실행 환경에서 인식되지 않아 자동 설치·계정 변경 없이 공개 웹 도구 사용 · 공식 보도자료 목록에 2026-12-04 인적자원개발대상 수상 소식 추가 확인. 스킨케어·계절성 소비 근거에 해당하지 않아 item 미추가; 기존 어워즈 item 확인일 유지."
     },
     {
       "id": "jangup",
       "source": "장업신문",
       "url": "https://www.jangup.com/",
-      "checkedAt": "2026-12-03T08:53:29Z",
+      "checkedAt": "2026-12-04T00:14:43Z",
       "status": "checked",
-      "note": "Aside CLI가 현재 실행 환경에서 인식되지 않아 자동 설치·계정 변경 없이 공개 웹 도구 사용 · 12월 3일 13:43 공개 홈의 제조·연구 협력·원료 목록 확인. 스킨케어 분류는 지난주 수집본으로 최신성 제한; 새 계절 수요 원문 미검증으로 기존 제안 유지."
+      "note": "Aside CLI가 현재 실행 환경에서 인식되지 않아 자동 설치·계정 변경 없이 공개 웹 도구 사용 · 공개 홈의 제조·연구 협력·원료 목록 유지 확인. 홈 표시 갱신일은 12월 3일, 스킨케어 분류는 지난주 수집본으로 최신성 제한; 새 계절 수요 원문 미검증."
     },
     {
       "id": "cosmetics-business",
       "source": "Cosmetics Business",
       "url": "https://www.cosmeticsbusiness.com/cosmetics-business-reveals-the-top-5-skin-care-2",
-      "checkedAt": "2026-12-03T08:53:29Z",
+      "checkedAt": "2026-12-04T00:14:43Z",
       "status": "checked",
       "note": "Aside CLI가 현재 실행 환경에서 인식되지 않아 자동 설치·계정 변경 없이 공개 웹 도구 사용 · 공개 웹 도구의 이틀 전 수집본에서 2026-03-03 공개 요약·Promoted Content 기존 판 확인. 90일 신호 범위 밖으로 핵심 근거 미추가; 구독 본문 미접근."
     },
@@ -107,9 +106,9 @@
       "id": "cosmorning",
       "source": "코스모닝",
       "url": "https://www.cosmorning.com/",
-      "checkedAt": "2026-12-03T08:53:29Z",
+      "checkedAt": "2026-12-04T00:14:43Z",
       "status": "checked",
-      "note": "Aside CLI가 현재 실행 환경에서 인식되지 않아 자동 설치·계정 변경 없이 공개 웹 도구 사용 · 12월 3일 공개 홈의 미미라인 분석·신제품 목록 유지 확인. 이번 실행은 목록 변경 확인이며 개별 원문은 재검증하지 않아 item 확인일 유지. 기존 집계기간 충돌 제한과 계절별 제안 유지."
+      "note": "Aside CLI가 현재 실행 환경에서 인식되지 않아 자동 설치·계정 변경 없이 공개 웹 도구 사용 · 12월 4일 공개 홈 신제품 목록에 바디 스크럽 추가 확인. 개별 원문 게시일·내용 미검증이며 계절별 기초 수요 핵심 근거 미추가. 기존 item 확인일과 집계기간 충돌 제한 유지."
     },
     {
       "id": "thebk",
@@ -118,13 +117,13 @@
       "checkedAt": "2026-12-03T01:45:30Z",
       "status": "unavailable",
       "note": "Aside CLI가 현재 실행 환경에서 인식되지 않아 자동 설치·계정 변경 없이 공개 웹 도구 사용 · 공개 웹 도구 접근 오류로 홈 신규 확인 실패. HTTP 상태 미확인; 마지막 성공 확인일 유지, 우회 없음.",
-      "attemptedAt": "2026-12-03T08:53:29Z"
+      "attemptedAt": "2026-12-04T00:14:43Z"
     },
     {
       "id": "mintel",
       "source": "Mintel · GNPD",
       "url": "https://www.mintel.com/insights/beauty-and-personal-care/",
-      "checkedAt": "2026-12-03T08:53:29Z",
+      "checkedAt": "2026-12-04T00:14:43Z",
       "status": "checked",
       "note": "Aside CLI가 현재 실행 환경에서 인식되지 않아 자동 설치·계정 변경 없이 공개 웹 도구 사용 · 공개 산업 소개·2027 전망 배너 기존 판 확인. 개별 자료 게시일·국가·조사기간 미검증으로 핵심 근거 미추가; 유료 GNPD 미접근."
     },
@@ -132,7 +131,7 @@
       "id": "niq",
       "source": "NielsenIQ",
       "url": "https://nielseniq.com/global/en/insights/report/2026/niq-state-of-global-beauty-2026/",
-      "checkedAt": "2026-12-03T08:53:29Z",
+      "checkedAt": "2026-12-04T00:14:43Z",
       "status": "checked",
       "note": "Aside CLI가 현재 실행 환경에서 인식되지 않아 자동 설치·계정 변경 없이 공개 웹 도구 사용 · 등록 State of Global Beauty 2026 공개 요약 판 확인. 기존 4월 Global Beauty Views item과 다른 URL이므로 해당 item 확인일 유지; 연간 배경을 실시간 구매로 취급하지 않음."
     },
@@ -140,7 +139,7 @@
       "id": "mckinsey",
       "source": "McKinsey — State of Beauty",
       "url": "https://www.mckinsey.com/industries/consumer-packaged-goods/our-insights/state-of-beauty",
-      "checkedAt": "2026-12-03T08:53:29Z",
+      "checkedAt": "2026-12-04T00:14:43Z",
       "status": "checked",
       "note": "Aside CLI가 현재 실행 환경에서 인식되지 않아 자동 설치·계정 변경 없이 공개 웹 도구 사용 · 2026-06-18 연간 보고서 제목·공개 개요 판 유지 확인. 세부 분석 재독 없이 기존 item 확인일 유지; 중장기 전망을 현재 인기·판매 증가로 사용하지 않음."
     },
@@ -148,7 +147,7 @@
       "id": "cosmotrends",
       "source": "Cosmoprof × BEAUTYSTREAMS — CosmoTrends",
       "url": "https://lp.cosmoprof.com/hubfs/BEAUTYSTREAMS_CosmoProfWorldwideBologna_CosmoTrends_2026_compressed.pdf",
-      "checkedAt": "2026-12-03T08:53:29Z",
+      "checkedAt": "2026-12-04T00:14:43Z",
       "status": "checked",
       "note": "Aside CLI가 현재 실행 환경에서 인식되지 않아 자동 설치·계정 변경 없이 공개 웹 도구 사용 · 공식 Bologna CosmoTrends 2026 PDF 48쪽 공개 개요 판 확인. 정확한 발행일·신규 판 미확인으로 핵심 근거 미추가; 전시 선정을 판매 성공으로 해석하지 않음."
     },
@@ -159,7 +158,7 @@
       "checkedAt": "2026-11-20T08:25:59.006Z",
       "status": "unavailable",
       "note": "Aside CLI가 현재 실행 환경에서 인식되지 않아 자동 설치·계정 변경 없이 공개 웹 도구 사용 · Predicts 2026 제목 외 읽을 수 있는 본문이 없어 신규·변경 확인 불가. 마지막 성공 확인일 유지.",
-      "attemptedAt": "2026-12-03T08:53:29Z"
+      "attemptedAt": "2026-12-04T00:14:43Z"
     },
     {
       "id": "kcii",
@@ -168,7 +167,7 @@
       "checkedAt": "2026-12-02T06:40:17Z",
       "status": "unavailable",
       "note": "Aside CLI가 현재 실행 환경에서 인식되지 않아 자동 설치·계정 변경 없이 공개 웹 도구 사용 · 공개 웹 도구 접근 오류로 홈 신규 확인 실패. HTTP 상태 미확인; 마지막 성공 확인일 유지, 우회 없음.",
-      "attemptedAt": "2026-12-03T08:53:29Z"
+      "attemptedAt": "2026-12-04T00:14:43Z"
     },
     {
       "id": "kotra",
@@ -177,15 +176,15 @@
       "checkedAt": "2026-11-20T08:25:59.007Z",
       "status": "unavailable",
       "note": "Aside CLI가 현재 실행 환경에서 인식되지 않아 자동 설치·계정 변경 없이 공개 웹 도구 사용 · 공식 홈 응답이 Redirection Page 한 줄뿐으로 기사 목록·본문 확인 불가. 마지막 성공 확인일 유지; 우회 없음.",
-      "attemptedAt": "2026-12-03T08:53:29Z"
+      "attemptedAt": "2026-12-04T00:14:43Z"
     },
     {
       "id": "opensurvey",
       "source": "오픈서베이 뷰티 트렌드 리포트",
       "url": "https://blog.opensurvey.co.kr/trendreport/beauty-2026/",
-      "checkedAt": "2026-12-03T08:53:29Z",
+      "checkedAt": "2026-12-04T00:14:43Z",
       "status": "checked",
-      "note": "Aside CLI가 현재 실행 환경에서 인식되지 않아 자동 설치·계정 변경 없이 공개 웹 도구 사용 · 공개 웹 도구의 전날 수집본에서 2026-01-12 한미 비교 연간 공개 요약 판 확인. 국가·표본·조사기간이 한정된 배경 자료로 최근 계절 수요·전세계 선호로 일반화하지 않음."
+      "note": "Aside CLI가 현재 실행 환경에서 인식되지 않아 자동 설치·계정 변경 없이 공개 웹 도구 사용 · 2026-01-12 한미 비교 연간 공개 요약 판 유지 확인. 국가·표본·조사기간이 한정된 배경 자료로 최근 계절 수요·전세계 선호로 일반화하지 않음."
     }
   ],
   "items": [
