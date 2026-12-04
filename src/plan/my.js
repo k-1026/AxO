@@ -1,4 +1,4 @@
-/* 마이 기획실: 내 기획안 목록 → 기획안 보기(버전 선택, 제품 샘플·패키징·팝업 이미지 3장(스토리 비주얼, 버튼으로만 생성)과 디자인 설명, 오른쪽 수정 챗봇).
+/* 마이 기획실: 내 기획안 목록 → 기획안 보기(버전 선택, 제품 샘플·패키징·팝업 이미지 3장(스토리 비주얼, 기획안을 만들면 자동으로 차례로 생성 · 다시 만들기는 버튼)과 디자인 설명, 오른쪽 수정 챗봇).
    예전 기획안(광고 시나리오 1개 + 이미지 3장, 시나리오 3개 + 이미지 각 1장)도 그대로 보여 줘요. */
 import { callApi, AuthRequired } from "./api.js";
 import { mountEditChat } from "../chat/chat.js";
@@ -144,14 +144,21 @@ function slotHtml(i, url) {
 }
 
 /* 스토리 비주얼 이미지 (HSJ 2026-12-02): 0 제품 샘플 · 1 제품 패키징 · 2 브랜드 팝업.
-   버튼을 눌렀을 때 만들어요. 관리자 설정이 꺼져 있으면(visual_on=false) 버튼 없이 저장된 이미지만 보여요.
+   기획안을 만들면 자동으로 차례로 만들고(autoVisuals), 비어 있거나 멈춘 칸은 버튼으로 만들어요. 관리자 설정이 꺼져 있으면(visual_on=false) 버튼 없이 저장된 이미지만 보여요.
    하루 예산이 다 차서 대기열에 들어간 이미지는 '대기 중'으로 보여요. 예산이 초기화된 뒤(오전 9시) 자동으로 만들어요 (HSJ 12/3).
    패키징·팝업은 제품 샘플의 제품을 그대로 쓰니까 제품 샘플이 있어야 만들 수 있어요. */
 const STORY_KINDS = ["제품 샘플", "제품 패키징", "브랜드 팝업"];
-let vis = { on: false, story: false, latest: false, urls: [], queued: [], stopped: {} };
+let vis = { plan: null, version: null, on: false, story: false, latest: false, urls: [], queued: [], stopped: {} };
 const QUEUED_NOTE = "대기 중이에요. 내일 오전 9시 이후 자동으로 이미지가 만들어져요.";
+const AUTO_WAIT = i => `${STORY_KINDS[i - 1]} 이미지 다음에 자동으로 만들어요.`;
 function storySlot(i) {
   const url = vis.urls[i], can = vis.on && vis.latest;
+  /* 자동 생성 중 (HSJ 12/4): 버튼 대신 지금 만드는 칸은 '만드는 중', 차례를 기다리는 칸은 '다음에 자동으로' 문구 */
+  if (can && auto && auto.planId === vis.plan && auto.versionNo === vis.version && !vis.queued.includes(i)) {
+    if (url) return `<img src="${esc(url)}" alt="${esc(STORY_KINDS[i])} 이미지" loading="lazy">`;
+    if (i === auto.idx) return `<div class="my-empty"><span class="my-spin" aria-hidden="true"></span><p>${esc(STORY_KINDS[i])} 이미지를 만드는 중이에요 (30초~1분)…</p></div>`;
+    if (!vis.stopped[i]) return `<div class="my-empty"><p>${esc(AUTO_WAIT(i))}</p></div>`;
+  }
   if (can && vis.queued.includes(i)) return url
     ? `<img src="${esc(url)}" alt="${esc(STORY_KINDS[i])} 이미지" loading="lazy"><p class="my-queued">${esc(QUEUED_NOTE)}</p>`
     : `<div class="my-empty"><p>${esc(QUEUED_NOTE)}</p></div>`;
@@ -162,7 +169,47 @@ function storySlot(i) {
   if (vis.stopped[i]) return `<div class="my-empty"><p>${esc(vis.stopped[i])} [다시 만들기]를 누르면 새로 만들어요.</p><button class="btn-line" type="button" data-visual="${i}" data-regen="1">다시 만들기</button></div>`;
   return `<div class="my-empty"><p>${esc(STORY_KINDS[i])} 이미지가 아직 없어요.</p><button class="btn-line" type="button" data-visual="${i}">이미지 만들기</button></div>`;
 }
+/* 이미지 자동 생성 (HSJ 12/4): 기획안 글을 다 쓰면 버튼 없이 제품 샘플 → 패키징 → 팝업을 차례로 만들어요.
+   - 이미지가 없는 칸만 만들고, 한 장이 끝날 때마다 기획안을 다시 불러 이미지가 하나씩 나타나요.
+   - 대기열에 들어갔거나(하루 예산) 멈췄거나 실패하면 거기서 멈추고, 칸에 지금처럼 이유와 [다시 만들기]가 보여요.
+   - 다른 기획안·버전으로 옮기면 멈춰요. 관리자 설정이 꺼져 있거나 최신 버전이 아니면 아무것도 하지 않아요.
+   - 브라우저가 차례로 부르는 방식이라 탭을 닫으면 남은 이미지는 만들지 않아요 (다시 열면 [이미지 만들기] 버튼). */
+let auto = null; // 자동 생성 중이면 { planId, versionNo, idx(지금 만드는 이미지 번호) }
+export async function autoVisuals(planId) {
+  if (auto || root().dataset.plan !== planId || !vis.on || !vis.story || !vis.latest) return;
+  const versionNo = Number(root().dataset.version);
+  const here = () => root().dataset.plan === planId && root().dataset.version === String(versionNo);
+  auto = { planId, versionNo, idx: null };
+  try {
+    for (const idx of [0, 1, 2]) {
+      if (!here()) return;
+      if (vis.urls[idx]) continue;
+      if (vis.queued.includes(idx) || vis.stopped[idx]) return;
+      auto.idx = idx;
+      refreshStorySlots();
+      try {
+        await callApi("/api/plan-visual", { plan_id: planId, version_no: versionNo, idx, regenerate: false });
+      } catch (e) {
+        const why = e instanceof AuthRequired ? "로그인이 만료됐어요. 다시 로그인해 주세요." : (e.message || "이미지를 만들지 못했어요. 잠시 후 다시 시도해 주세요.");
+        auto = null;
+        if (here()) await openPlan(planId, versionNo, [why]);
+        return;
+      }
+      if (!here()) return;
+      await openPlan(planId, versionNo);
+    }
+  } finally {
+    if (auto?.planId === planId) auto = null;
+    if (here()) refreshStorySlots(); // 멈춘 뒤 기다리던 칸은 원래 모습([이미지 만들기] 등)으로
+  }
+}
+/* 이미지 칸 3개만 지금 상태로 다시 그려요 (기획안 전체를 다시 불러오지 않아요) */
+function refreshStorySlots() {
+  root().querySelectorAll("[data-story]").forEach(el => { el.innerHTML = storySlot(Number(el.dataset.story)); });
+}
+
 async function makeVisual(btn, idx, regenerate) {
+  if (auto) return; // 자동 생성 중에는 버튼으로 따로 만들지 않아요
   if (regenerate && idx === 0 && (vis.urls[1] || vis.urls[2]) && !window.confirm("제품 샘플을 다시 만들면 지금 패키징·팝업 이미지는 숨겨지고, 새 제품 샘플로 다시 만들어야 해요. 다시 만들까요?")) return;
   const planId = root().dataset.plan, versionNo = Number(root().dataset.version);
   const slot = btn.closest("[data-slot]");
@@ -194,7 +241,7 @@ function designSection(designs, urls) {
   return DESIGN_KINDS.map((k, i) => {
     const d = designs[i] || {};
     return `<section class="my-sec"><h3>${esc(vis.story ? STORY_KINDS[i + 1] : k)}</h3><figure class="my-design">
-      <div class="my-img${vis.story ? " my-story" : ""}" data-slot>${vis.story ? storySlot(i + 1) : slotHtml(i, urls[i])}</div>
+      <div class="my-img${vis.story ? ` my-story" data-story="${i + 1}` : ""}" data-slot>${vis.story ? storySlot(i + 1) : slotHtml(i, urls[i])}</div>
       <figcaption>${d.title && d.title !== k ? `<b>${esc(d.title)}</b>` : ""}<p>${esc(d.description ?? "")}</p></figcaption>
     </figure></section>`;
   }).join("");
@@ -214,7 +261,7 @@ function render(d) {
   mode = modeOf(c);
   /* 스토리 이미지 형식: 저장된 스토리 이미지가 있거나, 이미지 만들기가 켜져 있으면 (그때는 예전 형식 이미지는 보이지 않아요) */
   const story = d.image_layout === "story" || !!d.visual_on;
-  vis = { on: !!d.visual_on, story, latest: isLatest, urls: d.image_layout === "story" ? (d.image_urls || []) : [], queued: Array.isArray(d.image_queued) ? d.image_queued : [], stopped: d.image_stopped && typeof d.image_stopped === "object" ? d.image_stopped : {} };
+  vis = { plan: d.plan.id, version: d.version.version_no, on: !!d.visual_on, story, latest: isLatest, urls: d.image_layout === "story" ? (d.image_urls || []) : [], queued: Array.isArray(d.image_queued) ? d.image_queued : [], stopped: d.image_stopped && typeof d.image_stopped === "object" ? d.image_stopped : {} };
   const rows = (p.products || []).map(x => `<tr><td>${esc(x.name)}</td><td>${x.ml ? esc(qty(x.type, x.ml)) : "-"}</td><td>${money(x.price)}</td><td>${perUnit(x.type, x.price, x.ml)}</td><td>${esc(x.role ?? "")}</td><td>${esc(x.status ?? "")}</td></tr>`).join("");
   root().innerHTML = `<div class="my-layout"><div class="my-main">
     <button class="btn-line my-back" type="button" data-my-list>← 목록</button>
@@ -242,7 +289,7 @@ function render(d) {
     ${researchSection(c.research)}
     <section class="my-sec"><h3>제품 구성 예시</h3><div class="my-table"><table><thead><tr><th>이름</th><th>용량</th><th>정가</th><th>단위당 가격</th><th>역할</th><th>구분</th></tr></thead><tbody>${rows}</tbody></table></div></section>
     <section class="my-sec"><h3>주의사항</h3>${cautionsHtml(p.cautions, d.plan.herb, (p.products || []).map(x => x.type))}</section>
-    ${story ? `<section class="my-sec"><h3>제품 이미지</h3><div class="my-product"><div class="my-img my-story" data-slot>${storySlot(0)}</div></div></section>`
+    ${story ? `<section class="my-sec"><h3>제품 이미지</h3><div class="my-product"><div class="my-img my-story" data-slot data-story="0">${storySlot(0)}</div></div></section>`
       : (v => v ? `<section class="my-sec"><h3>제품 이미지</h3><div class="my-product">${v}</div></section>` : "")(productVisual(d.plan.season, d.plan.herb, d.plan.purpose, p.products))}
     ${mode === "design" ? designSection(c.designs, d.image_urls || []) : scenarioSection(scenarios, d.image_urls || [])}
     </div><aside class="my-side" aria-label="기획안 수정"></aside></div>`;
