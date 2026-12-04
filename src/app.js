@@ -209,17 +209,22 @@ document.addEventListener("mouseover", e => { if (e.target.closest && e.target.c
 document.addEventListener("mouseout", e => { const b = e.target.closest && e.target.closest(".trend-bubble"); if (b && !b.contains(e.relatedTarget)) tickPaused = false; });
 
 function renderTrendComment() {
+  const hot = hotTrends(season);
   const comment = beautyComment(season, BEAUTY_TRENDS) || trendComment(season, TREND);
+  /* 박스에 기사를 보여 주고 있으면 근거도 그 기사로 말해요 — '기사 없음 · 가설'은 기사가 하나도 없을 때만 (MEJ 2026-12-04) */
+  if (hot.length && /^기사 없음/.test(comment.status)) {
+    comment.status = hot[0].head.replace(/^🔥\s*/, "");
+    comment.source = `근거: 위 기사 원문 (제목·브리핑을 누르면 열려요).${/최신 업계 기사/.test(hot[0].head) ? ` ${season} 관련 기사가 아직 모이지 않아 가장 최근 업계 기사를 보여 줘요.` : ""}`;
+  }
   document.getElementById("trend-status").textContent = comment.status;
   const line = comment.line.replace(/올리브영의\s*|장업신문의\s*/g, "").replace(/올리브영은\s*/g, "관련 콘텐츠에서는 ").replace(/장업신문은\s*/g, "관련 기사에서는 ");
-  const hot = hotTrends(season);
   startTrendTicker(hot.length ? hot : [{ line, head: comment.head }]);
   const colorEl = document.getElementById("color-trend");
   const found = colorsFromSnapshot(BEAUTY_TRENDS && BEAUTY_TRENDS.colors);
   if (colorEl) colorEl.innerHTML = found ? colorTrendHtml(season, found.coy, found.bySeason) : colorTrendHtml(season);
   renderSeasonKeywords();
   document.getElementById("trend-source").textContent = comment.source;
-  const evHtml = (comment.evidence || []).map(item => `<a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer" title="${esc(item.title)}">${esc(item.source)} · ${esc(item.publishedAt)} · ${esc(item.kind || "자료")} ↗</a>`).join("");
+  const evHtml = (comment.evidence || []).map(item => `<a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer" title="${esc(item.title)}">${esc(item.source)} · ${esc(item.publishedAt)} · ${esc(item.kind || "자료")}</a>`).join("");
   /* 출처 목록: 에이전트가 실제로 읽는 곳만 (src/config/trend-sources.js). 자동 접근이 막힌 곳은 넣지 않아요 */
   const checksNow = (BEAUTY_TRENDS && BEAUTY_TRENDS.sourceChecks) || [];
   const reports = (BEAUTY_TRENDS && BEAUTY_TRENDS.reports) || {};
@@ -229,7 +234,7 @@ function renderTrendComment() {
     const c = checksNow.find(x => x.id === s.id && x.v === 2);
     const st = !c ? ["wait", "다음 수집부터"] : c.status === "checked" ? ["ok", `${day(c.checkedAt)} 확인${Number.isFinite(c.count) && s.tier === "daily" ? ` · ${c.count}건` : ""}`] : ["wait", "이번엔 못 받음 · 다음에 다시"];
     const pts = (reports[s.id]?.points || []).map(p => `<li>${esc(p)}</li>`).join("");
-    return `<li><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.name)} ↗</a><span class="src-type">${esc(s.type)}</span><span class="src-st ${st[0]}">${esc(st[1])}</span>${pts ? `<ul class="src-points">${pts}</ul>` : ""}</li>`;
+    return `<li><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.name)}</a><span class="src-type">${esc(s.type)}</span><span class="src-st ${st[0]}">${esc(st[1])}</span>${pts ? `<ul class="src-points">${pts}</ul>` : ""}</li>`;
   };
   // 키를 연결해야 읽는 출처(optional)는 실제로 받은 기록이 있을 때만 보여요
   const shown = TREND_SOURCE_LIST.filter(s => !s.optional || checksNow.some(c => c.id === s.id && c.v === 2 && c.status === "checked"));
