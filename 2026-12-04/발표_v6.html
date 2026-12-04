@@ -195,6 +195,8 @@ body{background:#BDBDBD;font-family:'Noto Sans KR','Malgun Gothic',sans-serif;co
 #nav:hover{opacity:1}
 #nav button{border:0;background:#2B2B2B;color:#F0FA6E;font:700 15px 'Noto Sans KR',sans-serif;padding:8px 16px;border-radius:18px;cursor:pointer}
 #nav span{background:rgba(0,0,0,.55);color:#fff;font-size:14px;padding:8px 14px;border-radius:18px}
+/* 전체화면 (F 키 · ⛶ 버튼): 바깥은 검게, 넘김 버튼은 숨기고 화면 맨 위에 마우스를 올리면 보임 */
+body.fs{background:#111} body.fs #nav{opacity:0} body.fs #nav:hover{opacity:1}
 @media print{@page{size:1600px 900px;margin:0}body{overflow:visible;background:#fff}#deck{position:static;display:block}.slide{position:relative;display:flex!important;transform:none!important;page-break-after:always}#nav{display:none}}
 
 /* ---- v2 추가 ---- */
@@ -515,7 +517,7 @@ body{background:#BDBDBD;font-family:'Noto Sans KR','Malgun Gothic',sans-serif;co
 </style>
 </head>
 <body>
-<div id="nav"><button id="prev">◀</button><span id="cnt"></span><button id="next">▶</button></div>
+<div id="nav"><button id="prev">◀</button><span id="cnt"></span><button id="next">▶</button><button id="fsb" title="전체화면 (F)">⛶</button></div>
 <div id="deck">
 
 <section class="slide pinkbg">
@@ -1038,10 +1040,19 @@ body{background:#BDBDBD;font-family:'Noto Sans KR','Malgun Gothic',sans-serif;co
 (function(){
   var s=[].slice.call(document.querySelectorAll('.slide')),i=0;
   try{var h=parseInt(location.hash.slice(1),10);if(h>=0&&h<s.length)i=h;}catch(e){}
-  function fit(){var k=Math.min(innerWidth/1600,innerHeight/900)*0.96;s.forEach(function(e){e.style.transform='scale('+k+')';});}
+  function fsEl(){return document.fullscreenElement||document.webkitFullscreenElement;}
+  function fit(){var k=Math.min(innerWidth/1600,innerHeight/900)*(fsEl()?1:0.96);s.forEach(function(e){e.style.transform='scale('+k+')';});}
   function show(n){i=Math.max(0,Math.min(s.length-1,n));s.forEach(function(e,j){e.classList.toggle('on',j===i);});
     document.getElementById('cnt').textContent=(i+1)+' / '+s.length;try{history.replaceState(null,'','#'+i);}catch(e){}}
   addEventListener('resize',fit);
+  /* 전체화면: F 키 또는 ⛶ 버튼으로 켜고 끄기, esc로도 끔 (Chrome · Edge · Safari) */
+  function toggleFs(){var d=document.documentElement;
+    if(fsEl()){(document.exitFullscreen||document.webkitExitFullscreen).call(document);}
+    else{(d.requestFullscreen||d.webkitRequestFullscreen).call(d);}}
+  function onFs(){document.body.classList.toggle('fs',!!fsEl());fit();}
+  document.addEventListener('fullscreenchange',onFs);document.addEventListener('webkitfullscreenchange',onFs);
+  addEventListener('keydown',function(e){if((e.key==='f'||e.key==='F'||e.key==='ㄹ')&&!e.metaKey&&!e.ctrlKey&&!e.altKey){e.preventDefault();toggleFs();}});
+  document.getElementById('fsb').onclick=function(){toggleFs();this.blur();};
   addEventListener('keydown',function(e){
     if(['ArrowRight','ArrowDown','PageDown',' '].indexOf(e.key)>-1){e.preventDefault();show(i+1);}
     if(['ArrowLeft','ArrowUp','PageUp'].indexOf(e.key)>-1){e.preventDefault();show(i-1);}
