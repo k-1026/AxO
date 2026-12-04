@@ -1,5 +1,5 @@
 /* 트렌드 박스 아래 컬러 트렌드 줄: 올해의 색(견본 + 코드) · 이번 계절 리포트 컬러 (MEJ 2026-12-04) */
-import { COLOR_OF_YEAR, SEASON_COLORS } from "../config/color-trends.js";
+import { COLOR_OF_YEAR, SEASON_COLORS, SWATCH_HEX } from "../config/color-trends.js";
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" })[c]);
 const link = (url, text) => `<a class="trend-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(text)}</a>`;
@@ -25,7 +25,7 @@ export function colorTrendHtml(season, coy = COLOR_OF_YEAR, bySeason = SEASON_CO
   if (!coy && !sc) return "";
   const name = (url, text) => (url ? link(url, text) : esc(text));
   const coyChip = coy ? `<em class="ct-coy" title="${esc(coy.note || "")}">${coy.hex ? `<i class="ct-swatch" style="background:${esc(coy.hex)}" title="화면 근사색"></i>` : ""}<b>${name(coy.url, coy.name)}</b><small>올해의 색 ${esc(coy.year)} · ${esc(coy.code.replace(/^PANTONE\s*/, ""))}</small></em>` : "";
-  const chips = sc ? sc.colors.slice(0, coy ? 2 : 3).map(([n, c]) => `<em title="PANTONE ${esc(c)} TCX">${esc(n)}<small>${esc(c)}</small></em>`).join("") : "";
+  const chips = sc ? sc.colors.slice(0, coy ? 2 : 3).map(([n, c]) => `<em title="PANTONE ${esc(c)} TCX">${SWATCH_HEX[c] ? `<i class="ct-swatch" style="background:${SWATCH_HEX[c]}" title="화면 근사색"></i>` : ""}${esc(n)}<small>${esc(c)}</small></em>`).join("") : "";
   const notes = [
     coy && `올해의 색: 팬톤 ${esc(coy.year)} (${esc(coy.announced)} 발표)`,
     sc && `${esc(season)} 컬러: ${name(sc.url, sc.report)} 상위 ${coy ? 2 : 3}색`,

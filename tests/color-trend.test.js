@@ -19,3 +19,13 @@ describe("컬러 트렌드 줄", () => {
     expect(colorTrendHtml("겨울", null, {})).toBe("");
   });
 });
+
+import { colorTrendHtml as ctHtml } from "../src/core/color-trend.js";
+describe("계절 컬러 동그라미", () => {
+  it("상위 2색에도 화면 근사색 동그라미", () => {
+    const h = ctHtml("겨울");
+    expect(h).toContain("background:#D29380");
+    expect(h).toContain("background:#7FBB9E");
+    expect(ctHtml("여름")).toContain("background:#00539C");
+  });
+});
