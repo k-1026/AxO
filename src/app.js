@@ -3,6 +3,8 @@ import { candidateCardsHtml } from "./candidate-cards.js";
 import { statNote, CONCERN_NOTE } from "./config/evidence-notes.js";
 import { climateHypothesis } from "./core/climate-hypothesis.js";
 import { colorTrendHtml, colorsFromSnapshot } from "./core/color-trend.js";
+import { planPoints, planPointsHtml } from "./core/plan-points.js";
+import { COLOR_OF_YEAR, SEASON_COLORS } from "./config/color-trends.js";
 import { seasonKeywords, seasonKeywordsHtml } from "./core/season-keywords.js";
 import { TREND_SOURCE_LIST, TREND_SOURCE_TIERS } from "./config/trend-sources.js";
 import {
@@ -44,7 +46,12 @@ function renderSeasonInfo() {
 }
 /* 트렌드 박스 아래 계절별 피부 키워드 (트렌드 묶음을 새로 불러오면 같이 바뀌어요) */
 function renderSeasonKeywords() {
-  document.getElementById("season-keywords").innerHTML = seasonKeywordsHtml(season, seasonKeywords(season, SEASONS, BEAUTY_TRENDS));
+  const kw = seasonKeywords(season, SEASONS, BEAUTY_TRENDS);
+  /* 키워드 아래: 트렌드·컬러·키워드를 묶은 종합 기획 포인트 (컬러는 트렌드 박스와 같은 자료) */
+  const found = colorsFromSnapshot(BEAUTY_TRENDS && BEAUTY_TRENDS.colors);
+  const color = { coy: found ? found.coy : COLOR_OF_YEAR, sc: (found ? found.bySeason : SEASON_COLORS)[season] };
+  const first = hotTrends(season)[0] || null;
+  document.getElementById("season-keywords").innerHTML = seasonKeywordsHtml(season, kw) + planPointsHtml(season, planPoints(season, kw, color, first));
 }
 async function selectSeason(s) {
   season = s;

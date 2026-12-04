@@ -8,9 +8,11 @@ describe("컬러 트렌드 줄", () => {
     expect(winter).toContain("올해의 색 2027 · 14-4812");
     expect(winter).toContain("A/W 2026/27");
     expect(winter).toContain("Muted Clay");
+    expect(winter).toContain("Neptune Green");
+    expect(winter).not.toContain("Green Envy"); // 최대 3색 (올해의 색 + 상위 2색)
     const summer = colorTrendHtml("여름");
     expect(summer).toContain("S/S 2027");
-    expect(summer).toContain("Waterfall");
+    expect(summer).toContain("Anise Flower");
     expect(summer).toContain('target="_blank"');
   });
   it("자료가 없으면 빈 칸", () => {

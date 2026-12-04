@@ -19,16 +19,16 @@ export function colorsFromSnapshot(colors) {
   return { coy: coy || COLOR_OF_YEAR, bySeason: { "봄": ss, "여름": ss, "가을": aw, "겨울": aw } };
 }
 
-/* 올해의 색과 계절 컬러를 한 줄로 (MEJ 2026-12-04): 맨 앞에 올해의 색(견본 + '올해의 색' 표시), 이어서 계절 리포트 10색, 아래에 출처 한 줄 */
+/* 올해의 색과 계절 컬러를 한 줄로 (MEJ 2026-12-04): 최대 3색 — 올해의 색(견본 + '올해의 색' 표시) + 계절 리포트 상위 2색, 아래에 출처 한 줄 */
 export function colorTrendHtml(season, coy = COLOR_OF_YEAR, bySeason = SEASON_COLORS) {
   const sc = bySeason[season];
   if (!coy && !sc) return "";
   const name = (url, text) => (url ? link(url, text) : esc(text));
   const coyChip = coy ? `<em class="ct-coy" title="${esc(coy.note || "")}">${coy.hex ? `<i class="ct-swatch" style="background:${esc(coy.hex)}" title="화면 근사색"></i>` : ""}<b>${name(coy.url, coy.name)}</b><small>올해의 색 ${esc(coy.year)} · ${esc(coy.code.replace(/^PANTONE\s*/, ""))}</small></em>` : "";
-  const chips = sc ? sc.colors.map(([n, c]) => `<em title="PANTONE ${esc(c)} TCX">${esc(n)}<small>${esc(c)}</small></em>`).join("") : "";
+  const chips = sc ? sc.colors.slice(0, coy ? 2 : 3).map(([n, c]) => `<em title="PANTONE ${esc(c)} TCX">${esc(n)}<small>${esc(c)}</small></em>`).join("") : "";
   const notes = [
     coy && `올해의 색: 팬톤 ${esc(coy.year)} (${esc(coy.announced)} 발표)`,
-    sc && `${esc(season)} 컬러: ${name(sc.url, sc.report)} 상위 10색`,
+    sc && `${esc(season)} 컬러: ${name(sc.url, sc.report)} 상위 ${coy ? 2 : 3}색`,
     "패션 리포트라 화장품 판매 데이터는 아님"
   ].filter(Boolean).join(" · ");
   return `<div class="ct-row"><span class="ct-h">🎨 ${esc(season)} 컬러 트렌드${sc ? ` (${esc(sc.label)})` : ""}</span>
