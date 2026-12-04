@@ -484,6 +484,34 @@ body{background:#BDBDBD;font-family:'Noto Sans KR','Malgun Gothic',sans-serif;co
 .pc-tb2 td.up{color:#1E7A45;font-weight:900} .pc-tb2 td.dn{color:#9b2363;font-weight:900}
 .pc-foot{font-size:15.5px;color:#555;line-height:1.5;margin-top:12px}
 .pc-foot b{color:var(--ink)}
+
+/* 3 · 4쪽 인사이트 · 기획 의도 (10/28 기획발표에서) */
+.ins{display:grid;grid-template-columns:1fr 90px 1fr;align-items:stretch;margin-top:56px}
+.ins-c{padding:40px 46px;display:flex;flex-direction:column;gap:14px;background:#fff}
+.ins-c .k{font-size:19px;font-weight:900;color:#666}
+.ins-c .big{font-size:150px}
+.ins-c .big small{font-size:70px}
+.ins-c .who{font-family:'Black Han Sans','Noto Sans KR',sans-serif;font-size:44px;line-height:1.15}
+.ins-c .who span{font-family:'Noto Sans KR',sans-serif;font-size:22px;font-weight:700;color:#555;margin-left:8px}
+.ins-c p{font-size:21px;line-height:1.55;color:#333;margin-top:auto;border-top:1.5px dashed #CFCFCF;padding-top:16px}
+.ins-c.on{background:var(--lime)}
+.ins-c.on p{border-top-color:#2B2B2B55}
+.ins-ar{display:flex;align-items:center;justify-content:center;font-family:'Archivo Black',sans-serif;font-size:56px}
+.ins-line{margin-top:44px;font-size:36px;text-align:center}
+.int-flow{display:flex;align-items:center;gap:22px;margin-top:40px}
+.int-flow .fb{border:2px solid var(--ink);border-radius:40px;background:#fff;padding:16px 30px;font-size:24px;font-weight:900}
+.int-flow .fb.on{background:var(--ink);color:var(--lime)}
+.int-flow .ar{font-family:'Archivo Black',sans-serif;font-size:34px}
+.int-flow .nt{font-size:18px;color:#555;margin-left:6px}
+.int{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:34px}
+.int-c{padding:30px 34px;background:#fff;display:flex;flex-direction:column;gap:12px}
+.int-c .trk{font-family:'Archivo Black',sans-serif;font-size:30px;letter-spacing:.02em}
+.int-c .h{font-size:23px;font-weight:900;line-height:1.4}
+.int-c .ds{font-size:18px;line-height:1.55;color:#444}
+.int-c .out{margin-top:auto;border-top:1.5px dashed #CFCFCF;padding-top:14px;font-size:18px;line-height:1.5}
+.int-c .out b{display:inline-block;background:var(--lime);border-radius:12px;padding:2px 10px;font-size:14px;margin-right:8px;vertical-align:2px}
+.int-br{margin-top:30px;border:2.5px dashed var(--pink-d);border-radius:22px;background:#fff;padding:18px 28px;font-size:23px;line-height:1.5;display:flex;align-items:center;gap:16px}
+.int-br .tg{flex:none;background:var(--pink);color:#9b2363;font-weight:900;font-size:18px;border-radius:14px;padding:4px 12px}
 </style>
 </head>
 <body>
@@ -525,6 +553,45 @@ body{background:#BDBDBD;font-family:'Noto Sans KR','Malgun Gothic',sans-serif;co
 </section>
 
 <section class="slide graybg">
+ <div class="seclb">01 · 기획 · 인사이트</div>
+ <div class="d title">뷰티 브랜드는 <span class="hl">'약국'</span>에서 시작됐다</div>
+ <div class="ins">
+  <div class="cardf ins-c">
+   <div class="k">글로벌 뷰티 브랜드</div>
+   <div class="big">1872<small>년</small></div>
+   <div class="who">시세이도<span>일본</span></div>
+   <p>도쿄 긴자의 <b>서양식 약국</b>에서 시작</p>
+  </div>
+  <div class="ins-ar">→</div>
+  <div class="card ins-c on">
+   <div class="k">한방뷰티 브랜드 ?</div>
+   <div class="big">1658<small>년</small></div>
+   <div class="who">대구 약전골목<span>대구약령시</span></div>
+   <p><b>350년 넘게</b> 이어 온 한방 약재 거리, 대구의 원조 '약국'</p>
+  </div>
+ </div>
+ <div class="ins-line d">시세이도가 약국에서 시작했다면, 대구 한방뷰티의 시작은 <span class="hl">약전골목</span></div>
+ <div class="src">10/28 팀 기획발표 '한방 × 뷰티' 3장 (인사이트)</div>
+ <div class="pgno">03</div>
+</section>
+
+<section class="slide graybg">
+ <div class="seclb">01 · 기획 · 기획 의도</div>
+ <div class="d title">지역의 오래된 자산을 <span class="hl">오늘의 뷰티 브랜드</span>로</div>
+ <div class="int-flow">
+  <div class="fb">약전골목의 역사 · 약재 · 이야기</div><div class="ar">→</div><div class="fb on">한방뷰티 브랜드 IP</div>
+ </div>
+ <div class="int">
+  <div class="cardf int-c"><div class="trk">LOCAL</div><div class="h">지역 자산 조사 → 브랜드 페르소나 · 세계관</div><div class="ds">약전골목의 역사와 약재를 조사해 브랜드가 쓸 이야기로 정리</div><div class="out"><b>산출물</b>브랜드 지식 파일</div></div>
+  <div class="cardf int-c"><div class="trk">LIFESTYLE</div><div class="h">IP → 콘텐츠 → 캠페인 → 뷰티 커머스 기획전</div><div class="ds">브랜드 IP를 콘텐츠와 캠페인, 기획전까지 이어지는 흐름으로</div><div class="out"><b>산출물</b>캠페인 템플릿 · 키 비주얼 · 숏폼 MVP</div></div>
+  <div class="cardf int-c"><div class="trk">MODELING</div><div class="h">캐릭터 시트 · 멀티모델 숏폼 · 마이크로사이트</div><div class="ds">여러 AI 모델로 콘텐츠를 기획하고 만들고 발행</div><div class="out"><b>산출물</b>콘텐츠 기획 · 제작 · 발행 에이전트</div></div>
+ </div>
+ <div class="int-br"><span class="tg">발상전환</span><span>시장조사, 원료, 규제, 광고 표현까지 혼자 확인해야 하는 <b>신생 브랜드의 기획자</b>를 위한<br>계절 하나만 고르면 추천 원료와 기획안을 받는 <b>HerbHub 출시 기획실</b></span></div>
+ <div class="src">10/28 팀 기획발표 '한방 × 뷰티' 4장 (기획 의도) · 고객 전환: 11/18 팀 결정 (신생 한방뷰티 브랜드 기획자)</div>
+ <div class="pgno">04</div>
+</section>
+
+<section class="slide graybg">
  <div class="seclb">01 · 기획</div>
  <div class="d" style="font-size:56px">작은 화장품 브랜드, <span class="hl">기획자 한 명</span>이 전담</div>
 
@@ -548,7 +615,7 @@ body{background:#BDBDBD;font-family:'Noto Sans KR','Malgun Gothic',sans-serif;co
 
  <div class="line d">조사 · 원료 · 규제 · 광고 표현까지, <span class="hl">혼자서 확인</span>해야 합니다</div>
 
- <div class="pgno">03</div>
+ <div class="pgno">05</div>
 </section>
 
 <section class="slide graybg">
@@ -577,7 +644,7 @@ body{background:#BDBDBD;font-family:'Noto Sans KR','Malgun Gothic',sans-serif;co
 
  <div class="d" style="font-size:34px;margin-top:44px;text-align:center">큰 회사는 담당 부서가, 작은 브랜드는 <span class="hl">기획자가 직접</span> 확인합니다</div>
 
- <div class="pgno">04</div>
+ <div class="pgno">06</div>
 </section>
 
 <section class="slide graybg">
@@ -599,7 +666,7 @@ body{background:#BDBDBD;font-family:'Noto Sans KR','Malgun Gothic',sans-serif;co
     <li><i>4</i>말로 고치면 새 버전으로 저장</li>
    </ol></div>
  </div>
- <div class="pgno">05</div>
+ <div class="pgno">07</div>
 </section>
 
 <section class="slide whitebg">
@@ -635,14 +702,14 @@ body{background:#BDBDBD;font-family:'Noto Sans KR','Malgun Gothic',sans-serif;co
    <div class="ab dsh"><b>트렌드 출처 12곳</b>뷰티 매체 RSS · 올리브영 뉴스룸 · 화해 · 보고서 6곳</div>
   </div></div>
  </div>
- <div class="pgno">06</div>
+ <div class="pgno">08</div>
 </section>
 
 <section class="slide whitebg">
  <div class="seclb">02 · 설계</div>
  <div class="d title">화면설계서 · <span class="hl">플로우차트</span></div>
  <svg id='fcz' viewBox='0 0 1000 440' style='display:block;width:100%;flex:1;min-height:0;margin-top:22px;cursor:zoom-in' xmlns='http://www.w3.org/2000/svg'><defs><marker id='ah' markerWidth='7' markerHeight='7' refX='6' refY='3.5' orient='auto'><path d='M0,0 L7,3.5 L0,7 z' fill='#2B2B2B'/></marker></defs><style>.ft1{font:700 8.6px 'Noto Sans KR',sans-serif} .ft2{font:700 8.2px 'Noto Sans KR',sans-serif;fill:#2B2B2B} .fl{font:400 7.4px 'Noto Sans KR',sans-serif;fill:#555}</style><rect x='10' y='30' width='70' height='30' rx='14' fill='#2B2B2B' stroke='#2B2B2B' stroke-width='1.1'/><text x='45.0' y='43.0' text-anchor='middle' class='ft1' fill='#fff'>시작</text><text x='45.0' y='54.0' text-anchor='middle' class='ft1' fill='#fff'>사이트 열기</text><path d='M80 45 L100 45' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><rect x='100' y='28' width='90' height='34' rx='6' fill='#FAFDD9' stroke='#2B2B2B' stroke-width='1.1'/><text x='145.0' y='43.0' text-anchor='middle' class='ft1' fill='#2B2B2B'>홈</text><text x='145.0' y='54.0' text-anchor='middle' class='ft1' fill='#2B2B2B'>인트로 영상 · 약장</text><path d='M190 45 L210 45' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><rect x='210' y='28' width='90' height='34' rx='6' fill='#FAFDD9' stroke='#2B2B2B' stroke-width='1.1'/><text x='255.0' y='43.0' text-anchor='middle' class='ft1' fill='#2B2B2B'>출시 기획실</text><text x='255.0' y='54.0' text-anchor='middle' class='ft1' fill='#2B2B2B'>계절 선택</text><path d='M300 45 L320 45' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><rect x='320' y='28' width='95' height='34' rx='6' fill='#fff' stroke='#2B2B2B' stroke-width='1.1'/><text x='367.5' y='43.0' text-anchor='middle' class='ft1' fill='#2B2B2B'>기후 이슈 · 트렌드</text><text x='367.5' y='54.0' text-anchor='middle' class='ft1' fill='#2B2B2B'>후보 3개 (코드 점수)</text><path d='M415 45 L435 45' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><polygon points='480,23.0 525.0,45 480,67.0 435.0,45' fill='#FFF6C9' stroke='#2B2B2B' stroke-width='1.1'/><text x='480' y='43.5' text-anchor='middle' class='ft2'>마음에</text><text x='480' y='53.5' text-anchor='middle' class='ft2'>드나?</text><path d='M480 23 L480 10 L367 10 L367 28' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><text x='385' y='7' class='fl'>아니오 → 재추천</text><path d='M525 45 L545 45' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><text x='528' y='40' class='fl'>예</text><rect x='545' y='28' width='95' height='34' rx='6' fill='#FAFDD9' stroke='#2B2B2B' stroke-width='1.1'/><text x='592.5' y='43.0' text-anchor='middle' class='ft1' fill='#2B2B2B'>후보 상세 창</text><text x='592.5' y='54.0' text-anchor='middle' class='ft1' fill='#2B2B2B'>제품 구성 체크</text><path d='M640 45 L660 45' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><polygon points='705,23.0 750.0,45 705,67.0 660.0,45' fill='#FFF6C9' stroke='#2B2B2B' stroke-width='1.1'/><text x='705' y='43.5' text-anchor='middle' class='ft2'>로그인</text><text x='705' y='53.5' text-anchor='middle' class='ft2'>했나?</text><path d='M705 67 L705 92' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><text x='709' y='82' class='fl'>아니오</text><rect x='660' y='92' width='90' height='30' rx='6' fill='#FAFDD9' stroke='#2B2B2B' stroke-width='1.1'/><text x='705.0' y='105.0' text-anchor='middle' class='ft1' fill='#2B2B2B'>로그인 창</text><text x='705.0' y='116.0' text-anchor='middle' class='ft1' fill='#2B2B2B'>카카오 · 이메일</text><path d='M660 107 L640 107 L640 75 L688 58' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><path d='M750 45 L770 45' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><text x='753' y='40' class='fl'>예</text><polygon points='815,23.0 860.0,45 815,67.0 770.0,45' fill='#FFF6C9' stroke='#2B2B2B' stroke-width='1.1'/><text x='815' y='43.5' text-anchor='middle' class='ft2'>이용권</text><text x='815' y='53.5' text-anchor='middle' class='ft2'>남았나?</text><path d='M815 67 L815 92' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><text x='819' y='82' class='fl'>아니오 (402)</text><rect x='770' y='92' width='90' height='30' rx='6' fill='#fff' stroke='#2B2B2B' stroke-width='1.1'/><text x='815.0' y='110.5' text-anchor='middle' class='ft1' fill='#2B2B2B'>요금제 안내</text><path d='M860 45 L880 45' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><text x='863' y='40' class='fl'>예</text><rect x='880' y='28' width='105' height='34' rx='6' fill='#FFF3F9' stroke='#2B2B2B' stroke-width='1.1'/><text x='932.5' y='43.0' text-anchor='middle' class='ft1' fill='#2B2B2B'>기획안 만들기</text><text x='932.5' y='54.0' text-anchor='middle' class='ft1' fill='#2B2B2B'>POST /api/plan</text><path d='M932 62 L932 150' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><rect x='860' y='150' width='125' height='46' rx='6' fill='#FFF3F9' stroke='#2B2B2B' stroke-width='1.1'/><text x='922.5' y='165.5' text-anchor='middle' class='ft1' fill='#2B2B2B'>서버: 후보 재계산 →</text><text x='922.5' y='176.5' text-anchor='middle' class='ft1' fill='#2B2B2B'>리서치 · 수요(동시) →</text><text x='922.5' y='187.5' text-anchor='middle' class='ft1' fill='#2B2B2B'>근거 메모 → 작성</text><path d='M860 173 L835 173' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><rect x='720' y='150' width='115' height='46' rx='6' fill='#FFF3F9' stroke='#2B2B2B' stroke-width='1.1'/><text x='777.5' y='171.0' text-anchor='middle' class='ft1' fill='#2B2B2B'>코드 규칙 + AI 검토</text><text x='777.5' y='182.0' text-anchor='middle' class='ft1' fill='#2B2B2B'>· 디자인 설명(동시)</text><path d='M720 173 L700 173' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><polygon points='650,148.0 700.0,173 650,198.0 600.0,173' fill='#FFF6C9' stroke='#2B2B2B' stroke-width='1.1'/><text x='650' y='176.5' text-anchor='middle' class='ft2'>통과?</text><path d='M650 148 L650 135 L777 135 L777 150' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><text x='655' y='131' class='fl'>아니오 → 1회 다시 작성 (그래도 남은 의견은 기록)</text><path d='M600 173 L580 173' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><text x='584' y='167' class='fl'>예</text><rect x='470' y='156' width='110' height='34' rx='6' fill='#EEF9F2' stroke='#2B2B2B' stroke-width='1.1'/><text x='525.0' y='171.0' text-anchor='middle' class='ft1' fill='#2B2B2B'>버전 1 저장</text><text x='525.0' y='182.0' text-anchor='middle' class='ft1' fill='#2B2B2B'>plans · plan_versions</text><path d='M470 173 L450 173' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><rect x='330' y='156' width='120' height='34' rx='6' fill='#FAFDD9' stroke='#2B2B2B' stroke-width='1.1'/><text x='390.0' y='171.0' text-anchor='middle' class='ft1' fill='#2B2B2B'>마이 기획실</text><text x='390.0' y='182.0' text-anchor='middle' class='ft1' fill='#2B2B2B'>기획안 상세 보기</text><path d='M390 190 L390 212 L120 212 L120 235' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><path d='M390 212 L500 212 L500 235' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><path d='M500 212 L830 212 L830 235' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><rect x='60' y='235' width='120' height='30' rx='6' fill='#FAFDD9' stroke='#2B2B2B' stroke-width='1.1'/><text x='120.0' y='253.5' text-anchor='middle' class='ft1' fill='#2B2B2B'>챗봇에 수정 요청</text><path d='M120 265 L120 280' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><rect x='60' y='280' width='120' height='32' rx='6' fill='#FFF3F9' stroke='#2B2B2B' stroke-width='1.1'/><text x='120.0' y='294.0' text-anchor='middle' class='ft1' fill='#2B2B2B'>미리보기</text><text x='120.0' y='305.0' text-anchor='middle' class='ft1' fill='#2B2B2B'>POST /plan-edit/preview</text><path d='M120 312 L120 327' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><polygon points='120,328.0 168.0,350 120,372.0 72.0,350' fill='#FFF6C9' stroke='#2B2B2B' stroke-width='1.1'/><text x='120' y='353.5' text-anchor='middle' class='ft2'>적용?</text><path d='M72 350 L40 350 L40 250 L60 250' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><text x='26' y='300' class='fl'>취소</text><path d='M168 350 L192 350' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><text x='170' y='344' class='fl'>적용</text><polygon points='237,328.0 282.0,350 237,372.0 192.0,350' fill='#FFF6C9' stroke='#2B2B2B' stroke-width='1.1'/><text x='237' y='348.5' text-anchor='middle' class='ft2'>검증</text><text x='237' y='358.5' text-anchor='middle' class='ft2'>통과?</text><path d='M237 372 L237 395' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><text x='241' y='387' class='fl'>아니오 (422)</text><rect x='192' y='395' width='90' height='26' rx='6' fill='#fff' stroke='#2B2B2B' stroke-width='1.1'/><text x='237.0' y='411.5' text-anchor='middle' class='ft1' fill='#2B2B2B'>고칠 점 안내</text><path d='M282 350 L306 350' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><text x='287' y='344' class='fl'>예</text><rect x='306' y='333' width='100' height='34' rx='6' fill='#EEF9F2' stroke='#2B2B2B' stroke-width='1.1'/><text x='356.0' y='348.0' text-anchor='middle' class='ft1' fill='#2B2B2B'>새 버전 저장</text><text x='356.0' y='359.0' text-anchor='middle' class='ft1' fill='#2B2B2B'>POST /apply</text><rect x='440' y='235' width='120' height='30' rx='6' fill='#FAFDD9' stroke='#2B2B2B' stroke-width='1.1'/><text x='500.0' y='247.5' text-anchor='middle' class='ft1' fill='#2B2B2B'>이미지 3장 자동 생성</text><text x='500.0' y='259.0' text-anchor='middle' class='ft1' fill='#2B2B2B'>(멈춘 칸은 버튼)</text><path d='M500 265 L500 280' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><polygon points='500,280.0 548.0,302 500,324.0 452.0,302' fill='#FFF6C9' stroke='#2B2B2B' stroke-width='1.1'/><text x='500' y='300.5' text-anchor='middle' class='ft2'>이미지</text><text x='500' y='310.5' text-anchor='middle' class='ft2'>켜져 있나?</text><path d='M548 302 L612 302' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><text x='556' y='296' class='fl'>아니오 (503)</text><rect x='612' y='288' width='76' height='28' rx='6' fill='#fff' stroke='#2B2B2B' stroke-width='1.1'/><text x='650.0' y='305.5' text-anchor='middle' class='ft1' fill='#2B2B2B'>버튼 숨김</text><path d='M500 324 L500 345' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><text x='504' y='338' class='fl'>예</text><polygon points='500,346.0 548.0,368 500,390.0 452.0,368' fill='#FFF6C9' stroke='#2B2B2B' stroke-width='1.1'/><text x='500' y='366.5' text-anchor='middle' class='ft2'>하루 예산</text><text x='500' y='376.5' text-anchor='middle' class='ft2'>남았나?</text><path d='M548 368 L612 368' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><text x='556' y='362' class='fl'>아니오 (429)</text><rect x='612' y='352' width='100' height='34' rx='6' fill='#fff' stroke='#2B2B2B' stroke-width='1.1'/><text x='662.0' y='367.0' text-anchor='middle' class='ft1' fill='#2B2B2B'>대기열 · 관리자 알림</text><text x='662.0' y='378.0' text-anchor='middle' class='ft1' fill='#2B2B2B'>다음 날 Cron 생성</text><path d='M500 390 L500 405' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><text x='504' y='401' class='fl'>예</text><rect x='440' y='405' width='120' height='30' rx='6' fill='#EEF9F2' stroke='#2B2B2B' stroke-width='1.1'/><text x='500.0' y='423.5' text-anchor='middle' class='ft1' fill='#2B2B2B'>Cloudflare 생성 → 저장</text><rect x='770' y='235' width='120' height='30' rx='6' fill='#FAFDD9' stroke='#2B2B2B' stroke-width='1.1'/><text x='830.0' y='253.5' text-anchor='middle' class='ft1' fill='#2B2B2B'>저장 메뉴 (PDF · HTML)</text><path d='M830 265 L830 280' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><polygon points='830,280.0 880.0,302 830,324.0 780.0,302' fill='#FFF6C9' stroke='#2B2B2B' stroke-width='1.1'/><text x='830' y='300.5' text-anchor='middle' class='ft2'>이 버전</text><text x='830' y='310.5' text-anchor='middle' class='ft2'>처음 저장?</text><path d='M880 302 L904 302' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><text x='882' y='296' class='fl'>아니오</text><rect x='904' y='288' width='82' height='28' rx='6' fill='#fff' stroke='#2B2B2B' stroke-width='1.1'/><text x='945.0' y='305.5' text-anchor='middle' class='ft1' fill='#2B2B2B'>[저장함] 표시</text><path d='M830 324 L830 345' fill='none' stroke='#2B2B2B' stroke-width='1.1' marker-end='url(#ah)'/><text x='834' y='338' class='fl'>예</text><rect x='770' y='345' width='120' height='34' rx='6' fill='#EEF9F2' stroke='#2B2B2B' stroke-width='1.1'/><text x='830.0' y='360.0' text-anchor='middle' class='ft1' fill='#2B2B2B'>파일 내려받기</text><text x='830.0' y='371.0' text-anchor='middle' class='ft1' fill='#2B2B2B'>plan_downloads 기록</text><rect x='760' y='415' width='12' height='9' fill='#FAFDD9' stroke='#2B2B2B'/><text x='776' y='423' class='fl'>사용자 화면</text><rect x='840' y='415' width='12' height='9' fill='#FFF3F9' stroke='#2B2B2B'/><text x='856' y='423' class='fl'>서버 · AI</text><rect x='760' y='430' width='12' height='9' fill='#EEF9F2' stroke='#2B2B2B'/><text x='776' y='438' class='fl'>저장</text><polygon points='846,429 852,434 846,439 840,434' fill='#FFF6C9' stroke='#2B2B2B'/><text x='856' y='438' class='fl'>판단</text></svg>
- <div class="pgno">07</div>
+ <div class="pgno">09</div>
 </section>
 
 <section class="slide whitebg">
@@ -672,7 +739,7 @@ body{background:#BDBDBD;font-family:'Noto Sans KR','Malgun Gothic',sans-serif;co
 
  </div>
 
- <div class="pgno">08</div>
+ <div class="pgno">10</div>
 </section>
 
 <section class="slide whitebg">
@@ -707,7 +774,7 @@ body{background:#BDBDBD;font-family:'Noto Sans KR','Malgun Gothic',sans-serif;co
   <span class="c">수정은 "적용"을 눌러야 새 버전</span>
  </div>
 
- <div class="pgno">09</div>
+ <div class="pgno">11</div>
 </section>
 
 <section class="slide limebg">
@@ -727,7 +794,7 @@ body{background:#BDBDBD;font-family:'Noto Sans KR','Malgun Gothic',sans-serif;co
   </div>
  </div>
 
- <div class="pgno">10</div>
+ <div class="pgno">12</div>
 </section>
 
 <section class="slide whitebg">
@@ -770,7 +837,7 @@ body{background:#BDBDBD;font-family:'Noto Sans KR','Malgun Gothic',sans-serif;co
   </div>
  </div>
 
- <div class="pgno">11</div>
+ <div class="pgno">13</div>
 </section>
 
 <section class="slide whitebg">
@@ -812,14 +879,14 @@ body{background:#BDBDBD;font-family:'Noto Sans KR','Malgun Gothic',sans-serif;co
    </div>
   </div>
  </div>
- <div class="pgno">12</div>
+ <div class="pgno">14</div>
 </section>
 
 <section class="slide graybg">
  <div class="seclb">05 · 한계 · 개선</div>
  <div class="d title"><span class="hl">주요 개선사항</span></div>
  <div class="fix"><div class="fx"><div class="a"><b>사용 흐름</b></div><div><b>확인한 것</b>기획안을 만들면 끝</div><div class="p"><b>발견한 문제</b>저장도 수정도 안 돼서 다시 처음부터 만들어야 함</div><div class="s"><b>고친 방법</b>마이 기획실 · 수정 챗봇 · 미리보기 → 적용 = 새 버전, 지난 버전 보관</div></div><div class="fx"><div class="a"><b>수요 점수 칸</b></div><div><b>확인한 것</b>기획안의 수요 칸이 비어 있음</div><div class="p"><b>발견한 문제</b>예전 기획안은 채운 적이 없고, 새 네이버 API HUB 키를 예전 주소로 보내 인증 실패(401)</div><div class="s"><b>고친 방법</b>볼 때 채우기 + 새 주소 먼저 호출, 실패하면 원인을 화면에 표시</div></div><div class="fx"><div class="a"><b>경쟁 점수</b></div><div><b>확인한 것</b>제품 '이름'에 원료명이 들어간 수로 계산</div><div class="p"><b>발견한 문제</b>이름에 없어도 성분으로 들어간 제품이 빠짐</div><div class="s"><b>고친 방법</b>화해 전성분의 공식 성분 이름(예: 참당귀뿌리추출물) 기준, 비슷한 이름 잡음 제외</div></div><div class="fx"><div class="a"><b>조사 단계</b></div><div><b>확인한 것</b>reviewer가 28건 중 12건을 막음</div><div class="p"><b>발견한 문제</b>출처가 부족하거나 숫자가 원문과 다름</div><div class="s"><b>고친 방법</b>자료를 보완해 다시 기록 (예: 올리브영 정가 38개 재확인 후 통과)</div></div></div>
- <div class="pgno">13</div>
+ <div class="pgno">15</div>
 </section>
 
 <section class="slide graybg">
@@ -833,7 +900,7 @@ body{background:#BDBDBD;font-family:'Noto Sans KR','Malgun Gothic',sans-serif;co
    <div class="msg" style="margin-top:6px">이미지 모델은 긴 지시문을 다 지키지 못함<br>→ <em>중요한 건 앞에, 긍정으로, 개수는 그림으로, 색은 코드로</em></div>
   </div>
  </div>
- <div class="pgno">14</div>
+ <div class="pgno">16</div>
 </section>
 
 <section class="slide graybg">
@@ -854,7 +921,7 @@ body{background:#BDBDBD;font-family:'Noto Sans KR','Malgun Gothic',sans-serif;co
     <li><div>핵심 문장을 맨 앞에, 긍정 문장으로<small>뚜껑 하나 · 칸 N개가 한 줄로, 칸마다 제품 하나 · 상자 전체가 화면 안에</small></div></li></ol></div>
   </div>
  </div>
- <div class="pgno">15</div>
+ <div class="pgno">17</div>
 </section>
 
 <section class="slide graybg">
@@ -869,7 +936,7 @@ body{background:#BDBDBD;font-family:'Noto Sans KR','Malgun Gothic',sans-serif;co
    <div class="box"><div class="h">오류사항</div><div class="cause">이웃 설명이 지시문 뒤쪽에 있어 무시됨</div><div class="cause">"~하지 마" 같은 금지 문장이 많아 오히려 그 단어가 그려짐</div><div class="cause">이웃 건물을 특정하니 지시문이 길어져서 다른 건물이 나오는 경우 생김</div></div>
   </div>
  </div>
- <div class="pgno">16</div>
+ <div class="pgno">18</div>
 </section>
 
 <section class="slide graybg">
@@ -888,7 +955,7 @@ body{background:#BDBDBD;font-family:'Noto Sans KR','Malgun Gothic',sans-serif;co
     <li><div>레이아웃 안내 그림 함께 넣음</div></li></ol></div>
   </div>
  </div>
- <div class="pgno">17</div>
+ <div class="pgno">19</div>
 </section>
 
 <section class="slide whitebg">
@@ -904,7 +971,7 @@ body{background:#BDBDBD;font-family:'Noto Sans KR','Malgun Gothic',sans-serif;co
   <div class="lm"><div class="h">점수 가중치는</div><div class="big kr">팀 추정</div>
    <p>원료 점수의 비중은 팀이 정한 값. 시장 숫자는 공개 데이터, 테스트 숫자는 우리 기록</p><span class="nx">다음: 시범 사용 결과로 조정</span></div>
  </div>
- <div class="pgno">18</div>
+ <div class="pgno">20</div>
 </section>
 
 <section class="slide whitebg">
@@ -943,14 +1010,14 @@ body{background:#BDBDBD;font-family:'Noto Sans KR','Malgun Gothic',sans-serif;co
  </table>
  <div class="pc-foot">원료 48개 · 제품 144개 다시 계산 → 모두 목표 공헌이익 30% 이상, 중저가 범위 밖 0개. <b>아직 사이트 반영 전</b> (목표 마진 · 가치 계수 팀 확정 후 새 기획안부터 적용)</div>
  <div class="src">수수료: 공정위 2025 대형유통업체 판매수수료율 실태조사 (올리브영 오프라인 실질수수료율 27.0%) · 원가 · 개발비: 팀 가격 기준 K5 가정값 (견적 아님) · 진피 경쟁가는 해외 판매가 기준</div>
- <div class="pgno">19</div>
+ <div class="pgno">21</div>
 </section>
 
 <section class="slide pinkbg">
  <div class="seclb">06 · 배운 점</div>
  <div class="d title">AI로 기획하고 만들며 <span class="hl">배운 것</span></div>
  <div class="learn"><div class="card ln"><div class="n">1</div><div><div class="h">숫자는 코드가, 글은 AI가</div><p>AI가 숫자까지 쓰면 어디서 온 값인지 확인할 수 없음. <em>계산은 코드</em>, 설명은 AI로 나누고, AI 글에 없는 숫자가 나오면 코드가 막음</p></div></div><div class="card ln"><div class="n">2</div><div><div class="h">출처 없는 문장은 쓰지 않는다</div><p>수업에서 배운 사실 · 해석 태그를 팀 규칙으로 만듦. 발표의 숫자도 모두 <em>원문을 열어 확인</em>함</p></div></div><div class="card ln"><div class="n">3</div><div><div class="h">막는 장치가 품질을 만든다</div><p>검토 에이전트가 <em>28건 중 12건</em>을 막았고, 코드 규칙 7개와 테스트 352개가 고칠 때마다 다시 확인함</p></div></div><div class="card ln"><div class="n">4</div><div><div class="h">마지막 확인은 사람이</div><p>AI가 '경쟁 제품 거의 없음'으로 정리한 원료(당귀 · 황기)를 직접 다시 찾아보니 각각 6,142개 · 1,782개였음. 기획안도 <em>사람이 미리보기를 보고 적용</em>해야 저장됨</p></div></div></div>
- <div class="pgno">20</div>
+ <div class="pgno">22</div>
 </section>
 
 <section class="slide pinkbg">
@@ -963,7 +1030,7 @@ body{background:#BDBDBD;font-family:'Noto Sans KR','Malgun Gothic',sans-serif;co
   </div>
  </div>
  <div style="position:absolute;left:90px;bottom:70px"><span class="mark" style="font-size:16px">팀 AxO · 감사합니다</span></div>
- <div class="pgno">21</div>
+ <div class="pgno">23</div>
 </section>
 
 </div>
