@@ -1,0 +1,140 @@
+diff --git a/src/intro/yakjang.css b/src/intro/yakjang.css
+index fa00c2f..73dc961 100644
+--- a/src/intro/yakjang.css
++++ b/src/intro/yakjang.css
+@@ -516,3 +516,25 @@ body.page-entering #view-home > *:nth-child(2) { animation-delay: 0.15s; }
+ /* 서랍 위에서는 커서를 손 모양으로: 펼친 손(잡으려는 손) → 누르는 동안 쥔 손(서랍을 꺼내는 손) */
+ .yj-intro .drawer-slot { cursor: grab; }
+ .yj-intro .drawer-slot:active { cursor: grabbing; }
++
++/* ════════ 입장 영상 (MEJ 2026-12-02) ════════
++   영상이 화면을 꽉 채우고(재생 버튼·막대 없음), 서랍을 여는 순간 우리 약장이 영상 속 약장 자리에 겹쳐 떠올라요 */
++.yj-intro .yj-video {
++  position: absolute; inset: 0; width: 100%; height: 100%;
++  object-fit: cover; pointer-events: auto; cursor: default;
++  opacity: 0; transition: opacity .5s ease;
++}
++.yj-intro.has-video .yj-video { opacity: 1; }
++.yj-intro .yj-video::-webkit-media-controls { display: none !important; }
++.yj-intro .cabinet-stage { position: relative; z-index: 1; transform-origin: center center; }
++.yj-intro.has-video .cabinet-stage { opacity: 0; pointer-events: none; }
++.yj-intro.has-video.is-revealed .cabinet-stage {
++  opacity: 1; pointer-events: auto;
++  animation: yj-cabinet-in .7s cubic-bezier(0, 0, .5, 1) both;
++}
++@keyframes yj-cabinet-in { from { opacity: 0; filter: blur(6px) drop-shadow(-12px 28px 34px rgba(28,16,10,.34)); } to { opacity: 1; } }
++/* 약장이 뜨면 영상은 살짝 어둡게 멈춰 약장이 또렷하게 보여요 */
++.yj-intro.has-video.is-revealed .yj-video { filter: brightness(.72) saturate(.9); transition: filter .7s ease; }
++.yj-intro.is-leaving .yj-video { opacity: 0; transition: opacity .35s ease; }
++/* 영상 위에서는 다리 사이 빈 곳이 한지색으로 보이지 않게 뚫어요 */
++.yj-intro.has-video .yakjang-left-wing::after { background-color: transparent; }
+diff --git a/src/intro/yakjang.js b/src/intro/yakjang.js
+index 4c8b168..6879e65 100644
+--- a/src/intro/yakjang.js
++++ b/src/intro/yakjang.js
+@@ -3,7 +3,11 @@
+    - 클릭: 서랍이든 약장 틀이든 아무 곳이나 누르면 메인으로 가요.
+      템플릿처럼 약장이 사라져 빈 바탕만 잠깐 남고 → 인트로가 걷히며 → 메인(상단바·내용)이 천천히 나타나요.
+    - 터치: 첫 터치는 서랍만 열고, 열린 서랍을 한 번 더 누르면 메인으로 가요.
+-   - 키보드: 약장에 초점을 두고 Enter/Space. */
++   - 키보드: 약장에 초점을 두고 Enter/Space.
++   - 입장 영상 (MEJ 2026-12-02): 먼저 public/VIDEO/intro.mp4 가 소리 없이 재생돼요(재생 버튼·막대 없음).
++     영상 속 인물이 서랍을 여는 순간(INTRO_VIDEO.openAt초)에 우리 약장이 영상 속 약장 자리·크기(INTRO_VIDEO.cabinet)에 맞춰 떠오르고,
++     그때부터 서랍을 누르면 출시 기획실로 가요. 영상을 누르면 바로 약장이 떠요(건너뛰기).
++     영상이 없거나 자동 재생이 막히거나 '동작 줄이기'면 지금처럼 약장만 바로 보여요. */
+ import { showView } from "../app.js";
+ 
+ /* 상단 5행 × 6열 = 작은 서랍 30개 (앞판에는 이름을 손잡이 양쪽에: 두 글자는 1+1, 세 글자는 1+2)
+@@ -18,6 +22,21 @@ const SMALL_HERBS = [
+ /* 하단 1행 × 3열 = 큰 서랍 3개 */
+ const LARGE_HERBS = [["오미자", "수렴 · 생진"], ["구기자", "자보 · 명목"], ["산수유", "보익 · 고삽"]];
+ 
++/* 입장 영상 설정: 영상이 바뀌면 이 숫자만 맞추면 돼요.
++   cabinet = 영상 화면에서 약장이 놓일 자리 (가로·세로를 0~1로: 가운데 x·y, 너비 w) */
++export const INTRO_VIDEO = {
++  src: `${import.meta.env.BASE_URL}VIDEO/intro.mp4`,
++  openAt: 3.4,
++  cabinet: { cx: 0.5, cy: 0.56, w: 0.46 }
++};
++
++/** 영상(object-fit: cover)이 화면에 그려진 영역 안에서, 약장이 들어갈 화면 좌표 (테스트용으로 따로 뺐어요) */
++export function coverRect(vw, vh, viewW, viewH, { cx, cy, w }) {
++  const scale = Math.max(viewW / vw, viewH / vh);
++  const dw = vw * scale, dh = vh * scale, left = (viewW - dw) / 2, top = (viewH - dh) / 2;
++  return { x: left + cx * dw, y: top + cy * dh, width: w * dw };
++}
++
+ const LEAVE_MS = 380;  // 약장이 사라지는 시간 (빈 바탕만 남음)
+ const GONE_MS = 450;   // 인트로 바탕이 걷히는 시간
+ const PAGE_IN_MS = 1200; // 메인이 나타나는 애니메이션 시간
+@@ -79,6 +98,7 @@ export function initYakjang() {
+   root.setAttribute("role", "dialog");
+   root.setAttribute("aria-label", "HerbHub 입장");
+   root.innerHTML = `
++    <video class="yj-video" muted playsinline preload="auto" disablepictureinpicture disableremoteplayback aria-hidden="true" tabindex="-1"></video>
+     <div class="cabinet-stage" role="button" tabindex="0" aria-label="약장을 열고 HerbHub로 입장하기">
+       <div class="yakjang-wrapper">
+         <div class="yakjang-left-wing" aria-hidden="true"></div>
+@@ -113,9 +133,9 @@ export function initYakjang() {
+ 
+   /* 템플릿식 전환: 약장 사라짐 → 빈 바탕 → 인트로 걷힘 → 메인이 천천히 나타남 */
+   function enter() {
+-    if (leaving) return;
++    if (leaving || !revealed) return;
+     leaving = true;
+-    showView("home");
++    showView("launch");
+     root.classList.add("is-leaving");
+     setTimeout(() => {
+       document.body.style.overflow = "";
+@@ -138,6 +158,42 @@ export function initYakjang() {
+     slot.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") close(slot); });
+   });
+   stage.addEventListener("pointerdown", e => { lastPointer = e.pointerType || "mouse"; });
++  /* ── 입장 영상 → 약장 ── */
++  const video = root.querySelector(".yj-video");
++  let revealed = false;
++  const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
++  function place() {
++    if (!video.videoWidth) return;
++    const wrap = root.querySelector(".yakjang-wrapper");
++    stage.style.transform = "";
++    const r = wrap.getBoundingClientRect();
++    const t = coverRect(video.videoWidth, video.videoHeight, innerWidth, innerHeight, INTRO_VIDEO.cabinet);
++    const s = t.width / r.width;
++    const dx = t.x - (r.left + r.width / 2), dy = t.y - (r.top + r.height / 2);
++    // 화면 밖으로 나가거나 너무 작으면(세로 휴대폰) 맞추지 않고 가운데에 둬요
++    if (s * r.width < 240 || t.x - t.width / 2 < 0 || t.x + t.width / 2 > innerWidth) return;
++    stage.style.transform = `translate(${dx}px, ${dy}px) scale(${s})`;
++  }
++  function reveal() {
++    if (revealed) return;
++    revealed = true;
++    root.classList.add("is-revealed");
++    if (!video.videoWidth) { root.classList.remove("has-video"); return; } // 영상을 못 불러왔으면 원래 한지 바탕 + 가운데 약장
++    place(); video.pause();
++  }
++  if (reduce) reveal();
++  else {
++    root.classList.add("has-video");
++    video.addEventListener("error", reveal, { once: true });
++    video.addEventListener("timeupdate", () => { if (video.currentTime >= INTRO_VIDEO.openAt) reveal(); });
++    video.addEventListener("ended", reveal, { once: true });
++    video.addEventListener("click", reveal);
++    video.src = INTRO_VIDEO.src;
++    Promise.resolve(video.play?.()).catch(reveal);   // 자동 재생이 막히면 바로 약장
++    setTimeout(reveal, (INTRO_VIDEO.openAt + 3) * 1000); // 영상이 늦게 와도 기다리게 하지 않아요
++  }
++  addEventListener("resize", () => { if (revealed && video.videoWidth) place(); });
++
+   stage.addEventListener("click", e => {
+     if (lastPointer !== "mouse") {
+       // 터치: 첫 터치는 그 서랍만 열고, 열린 서랍을 다시 누르면 입장
+@@ -147,6 +203,6 @@ export function initYakjang() {
+     enter();
+   });
+   stage.addEventListener("keydown", e => {
+-    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); enter(); }
++    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); reveal(); enter(); }
+   });
+ }
