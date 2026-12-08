@@ -1,0 +1,297 @@
+diff --git a/index.html b/index.html
+index b93113e..9bcc70e 100644
+--- a/index.html
++++ b/index.html
+@@ -39,18 +39,7 @@
+ 
+ 
+ <!-- 메인: 기획실 로고와 이미지 -->
+-<section class="view view-home" id="view-home" data-view-panel="home">
+-  <div class="home-hero">
+-    <p class="home-eyebrow">✦ Herbal beauty launch studio ✦</p>
+-    <div class="home-oval"><span class="logo-mark logo-hero" role="img" aria-label="HerbHub"></span></div>
+-    <p class="home-copy">계절별 트렌드와 한방 약재로 만든 라인 후보를 고르면<br>기획안 · 패키징 · 팝업 디자인 이미지까지 한 번에 만들어 드려요.</p>
+-  </div>
+-  <ol class="home-steps">
+-    <li><b>01</b><strong>계절 고르기</strong><span>봄 · 여름 · 가을 · 겨울 트렌드</span></li>
+-    <li><b>02</b><strong>라인 후보 고르기</strong><span>약재 · 피부 목적 · 제품 구성</span></li>
+-    <li><b>03</b><strong>기획안 받기</strong><span>마이 기획실에서 보고 고치기</span></li>
+-  </ol>
+-</section>
++<section class="view view-home" id="view-home" data-view-panel="home"></section>
+ 
+ <!-- 출시 기획실 -->
+ <section class="view view-launch" id="view-launch" data-view-panel="launch" hidden>
+diff --git a/src/app.js b/src/app.js
+index 9f04b61..51f1534 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -1,3 +1,4 @@
++import { candidateCardsHtml } from "./candidate-cards.js";
+ import {
+   COMBO_KW, SEASON_TREND_NOTES, PRODUCT_BOX, SAMPLE, sampleType, qty, unitOf, productOptions
+ } from "./config/rules.js";
+@@ -291,14 +292,15 @@ function renderResults() {
+   RES = SHOWN[season] || [];
+   const el = document.getElementById("results");
+   if (!RES.length) { el.innerHTML = `<div class="empty">더 추천할 후보가 없어요.</div>`; return; }
+-  el.innerHTML = `<div class="top3">${RES.map(r => `
+-    <button class="card" type="button" data-k="${esc(lineKey(r.l))}">
+-      <div class="body">
+-        <div class="herb">${esc(r.l.herb)}${r.l.hanja ? `(${r.l.hanja})` : ""} · ${esc(r.l.purpose)} · ${r.l.functional ? "기능성 보고 필요" : "일반 화장품"}</div>
+-        <h3>${esc(r.l.name)}</h3>
+-        <div class="price">${r.l.lineup.map(([t, k, ml, p]) => `${esc(k)} ${qty(t, ml)} ${won(p)}`).join(" · ")}</div>
+-      </div>
+-    </button>`).join("")}</div>`;
++  el.innerHTML = `${candidateCardsHtml(RES)}`;
++  el.querySelectorAll(".candidate-card__media img").forEach(image => {
++    const showFallback = () => {
++      image.hidden = true;
++      image.nextElementSibling.hidden = true;
++    };
++    image.addEventListener("error", showFallback, { once: true });
++    if (image.complete && !image.naturalWidth) showFallback();
++  });
+   el.querySelectorAll("[data-k]").forEach(b => b.onclick = () => openDetail(RES.find(r => lineKey(r.l) === b.dataset.k)));
+ }
+ async function reroll() {
+diff --git a/src/intro/yakjang.css b/src/intro/yakjang.css
+index fa00c2f..65cbaa7 100644
+--- a/src/intro/yakjang.css
++++ b/src/intro/yakjang.css
+@@ -31,6 +31,39 @@
+   transition: opacity 0.45s ease;
+ }
+ .yj-intro * { box-sizing: border-box; }
++
++.yj-intro .cabinet-stage[hidden] { display: none; }
++
++.yj-intro .yj-opening {
++  position: absolute;
++  display: grid;
++  place-items: center;
++  inset: 0;
++  width: 100%;
++  height: 100%;
++  padding: 0;
++  border: 0;
++  background: #F3ECDF;
++  cursor: pointer;
++  z-index: 2;
++  transition: opacity 0.6s ease;
++}
++/* 영상이 끝나면 약장 화면 위로 천천히 걷혀요 */
++.yj-intro .yj-opening.is-done { opacity: 0; pointer-events: none; }
++
++/* 인트로 영상: 화면 가득 (마지막 장면이 약장 화면으로 이어지게) */
++.yj-intro .yj-opening video {
++  display: block;
++  width: 100%;
++  height: 100%;
++  object-fit: cover;
++}
++
++.yj-intro .yj-opening:focus-visible {
++  outline: 3px solid var(--brass-gold);
++  outline-offset: -5px;
++}
++
+ /* 나갈 때: 약장이 사라지고 바탕만 남았다가(템플릿과 같은 빈 화면) 오버레이가 걷혀요 */
+ .yj-intro.is-leaving .cabinet-stage { opacity: 0; transition: opacity 0.35s ease; }
+ .yj-intro.is-gone { opacity: 0; pointer-events: none; }
+@@ -63,10 +96,10 @@
+ /* 인트로가 걷힌 뒤 메인이 천천히 나타나요 (상단바 → 내용 순서) */
+ @keyframes hh-page-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+ body.page-entering .topbar { animation: hh-page-in 0.7s ease both; }
+-body.page-entering #view-home > * { animation: hh-page-in 0.9s ease both; }
+-body.page-entering #view-home > *:nth-child(2) { animation-delay: 0.15s; }
++body.page-entering #view-launch > * { animation: hh-page-in 0.9s ease both; }
++body.page-entering #view-launch > *:nth-child(2) { animation-delay: 0.15s; }
+ @media (prefers-reduced-motion: reduce) {
+-  body.page-entering .topbar, body.page-entering #view-home > * { animation: none; }
++  body.page-entering .topbar, body.page-entering #view-launch > * { animation: none; }
+   .yj-intro .drawer-box, .yj-intro .drawer-front { transition: none !important; }
+ }
+ 
+@@ -516,3 +549,24 @@ body.page-entering #view-home > *:nth-child(2) { animation-delay: 0.15s; }
+ /* 서랍 위에서는 커서를 손 모양으로: 펼친 손(잡으려는 손) → 누르는 동안 쥔 손(서랍을 꺼내는 손) */
+ .yj-intro .drawer-slot { cursor: grab; }
+ .yj-intro .drawer-slot:active { cursor: grabbing; }
++
++/* 약장 아래 안내 멘트: 은은하게 숨 쉬듯 깜빡여요. 인트로 영상이 도는 동안에는 숨겨요 */
++.yj-intro .yj-hint {
++  position: absolute;
++  left: 0; right: 0;
++  bottom: max(6vh, 28px);
++  margin: 0;
++  text-align: center;
++  font-family: 'Noto Serif KR', serif;
++  font-size: clamp(1.05rem, 1.9vw, 1.4rem);
++  font-weight: 600;
++  letter-spacing: 0.08em;
++  color: #5A3A22;
++  pointer-events: none;
++  animation: yj-hint-in 0.8s ease 0.4s both, yj-hint-breathe 2.4s ease-in-out 1.2s infinite;
++}
++.yj-intro .cabinet-stage[hidden] ~ .yj-hint { display: none; }
++.yj-intro.is-leaving .yj-hint { opacity: 0; animation: none; transition: opacity 0.3s ease; }
++@keyframes yj-hint-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
++@keyframes yj-hint-breathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
++@media (prefers-reduced-motion: reduce) { .yj-intro .yj-hint { animation: none; } }
+diff --git a/src/intro/yakjang.js b/src/intro/yakjang.js
+index 4c8b168..f8361b1 100644
+--- a/src/intro/yakjang.js
++++ b/src/intro/yakjang.js
+@@ -5,6 +5,7 @@
+    - 터치: 첫 터치는 서랍만 열고, 열린 서랍을 한 번 더 누르면 메인으로 가요.
+    - 키보드: 약장에 초점을 두고 Enter/Space. */
+ import { showView } from "../app.js";
++import openingClip from "./yakryeong-intro.mp4?url";
+ 
+ /* 상단 5행 × 6열 = 작은 서랍 30개 (앞판에는 이름을 손잡이 양쪽에: 두 글자는 1+1, 세 글자는 1+2)
+    약재 이름은 대한민국약전(KP 12)·약전외한약규격집(KHP) 이름 그대로 (한국한의학연구원 한약기원사전 확인, 2026-11-26) */
+@@ -73,6 +74,44 @@ function playWoodDrawerSound() {
+   } catch { /* 오디오 정책 제한 */ }
+ }
+ 
++
++function playOpening(root, stage) {
++  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
++
++  const skip = document.createElement("button");
++  skip.type = "button";
++  skip.className = "yj-opening";
++  skip.setAttribute("aria-label", "인트로 건너뛰기");
++
++  const video = document.createElement("video");
++  video.muted = true;
++  video.playsInline = true;
++  video.setAttribute("aria-hidden", "true");
++  skip.appendChild(video);
++  stage.hidden = true;
++  root.prepend(skip);
++
++  let done = false;
++  const finish = () => {
++    if (done || !skip.isConnected) return;
++    done = true;
++    clearTimeout(deadline);
++    const restoreFocus = document.activeElement === skip;
++    video.pause();
++    stage.hidden = false;           // 약장을 먼저 보이게 하고
++    skip.classList.add("is-done");  // 영상은 그 위에서 천천히 걷혀요
++    setTimeout(() => skip.remove(), 650);
++    if (restoreFocus) stage.focus({ preventScroll: true });
++  };
++  // 인트로 영상(약 14초: 약전골목 → 약방 문 → 약장)이 끝나면 넘어가요. 영상이 멈춰도 이 시간 뒤에는 넘어가요
++  const deadline = setTimeout(finish, 18000);
++  skip.addEventListener("click", finish, { once: true });
++  video.addEventListener("ended", finish, { once: true });
++  video.addEventListener("error", finish, { once: true });
++  video.src = openingClip;
++  video.play().catch(finish);
++}
++
+ export function initYakjang() {
+   const root = document.createElement("div");
+   root.className = "yj-intro";
+@@ -91,7 +130,8 @@ export function initYakjang() {
+         <div class="yakjang-legs" aria-hidden="true"><div class="yakjang-leg"></div><div class="yakjang-leg"></div><div class="yakjang-leg"></div><div class="yakjang-leg"></div></div>
+         <div class="yakjang-floor-shadow" aria-hidden="true"></div>
+       </div>
+-    </div>`;
++    </div>
++    <p class="yj-hint" aria-hidden="true">서랍을 열어 출시기획실로 들어가세요</p>`;
+   document.body.appendChild(root);
+   document.body.style.overflow = "hidden"; // 인트로 동안 뒤 페이지가 스크롤되지 않게
+ 
+@@ -115,7 +155,7 @@ export function initYakjang() {
+   function enter() {
+     if (leaving) return;
+     leaving = true;
+-    showView("home");
++    showView("launch");
+     root.classList.add("is-leaving");
+     setTimeout(() => {
+       document.body.style.overflow = "";
+@@ -149,4 +189,6 @@ export function initYakjang() {
+   stage.addEventListener("keydown", e => {
+     if (e.key === "Enter" || e.key === " ") { e.preventDefault(); enter(); }
+   });
++
++  playOpening(root, stage);
+ }
+diff --git a/src/main.js b/src/main.js
+index e41ed80..8837eb9 100644
+--- a/src/main.js
++++ b/src/main.js
+@@ -1,4 +1,7 @@
+ import "./styles.css";
++import "./home.css";
++import "./candidate-cards.css";
++import { initHome } from "./home.js";
+ import "./auth/auth.css";
+ import "./chat/chat.css";
+ import "./plan/plan.css";
+@@ -11,6 +14,7 @@ import { initMy } from "./plan/my.js";
+ import { initYakjang } from "./intro/yakjang.js";
+ 
+ initYakjang();
++initHome(document.getElementById("view-home"));
+ initAuth();
+ initCreate({ getCurrentLine });
+ initMy();
+diff --git a/src/styles.css b/src/styles.css
+index be35234..d184001 100644
+--- a/src/styles.css
++++ b/src/styles.css
+@@ -39,19 +39,9 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+   -webkit-mask: url(/IMAGE/LOGO/herbhub-logo.png) center / contain no-repeat; mask: url(/IMAGE/LOGO/herbhub-logo.png) center / contain no-repeat; }
+ 
+ /* 첫 진입 인트로(약장)는 src/intro/yakjang.js 가 화면 전체를 덮는 오버레이로 띄워요 */
+-.home-oval { display: grid; place-items: center; }
+ 
+ /* 메인: 로고 + 일러스트 + 소개 */
+-.home-hero { max-width: 900px; margin: 0 auto; padding: 44px 16px 24px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 18px; color: var(--accent); }
+-.home-eyebrow { font-family: var(--serif); font-size: .9rem; letter-spacing: .18em; text-transform: uppercase; }
+ /* 로고: 예전 일러스트 자리·크기(가로 최대 300px)로 */
+-.logo-hero { width: min(70vw, 300px); height: auto; margin: 36px 0 28px; }
+-.home-copy { font-family: var(--serif); color: var(--ink); font-size: 1.08rem; line-height: 1.9; }
+-.home-steps { list-style: none; max-width: 900px; margin: 10px auto 60px; padding: 0 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+-.home-steps li { border: 1px solid var(--line); border-radius: 16px; background: var(--surface); padding: 18px 20px; display: flex; flex-direction: column; gap: 2px; }
+-.home-steps b { font-family: var(--serif); color: var(--accent); font-size: 1.3rem; }
+-.home-steps strong { font-family: var(--serif); font-size: 1.1rem; }
+-.home-steps span { color: var(--muted); font-size: .88rem; }
+ 
+ /* 계절 히어로 */
+ .hero { background: linear-gradient(180deg, var(--hero1), var(--bg) 85%); border-bottom: 1px solid var(--line); transition: background .4s; }
+@@ -232,8 +222,6 @@ dl.kw dt { color: var(--muted); font-weight: 700; } dl.kw dd { margin: 0; displa
+ .pick-count { margin-right: auto; align-self: center; font-size: .82rem; color: var(--muted); }
+ .detail-actions .btn-line, .detail-actions .btn-solid { white-space: nowrap; }
+ @media (max-width: 560px) { .detail-actions { flex-wrap: wrap; } .pick-count { flex-basis: 100%; } .detail-actions .btn-solid { flex: 1; } }
+-.home-copy { word-break: keep-all; }
+-@media (max-width: 560px) { .home-copy br { display: none; } }
+ 
+ /* 출시 구성 표의 "추천" 표시: 검정 글씨 + 형광 노랑 글씨 테두리가 깜빡여요 */
+ .pick-rec { margin-left: 4px; font-size: .8rem; font-weight: 800; color: #111; letter-spacing: .02em; animation: pick-rec-blink 1s steps(1, end) infinite; }
+@@ -274,3 +262,20 @@ dl.kw dt { color: var(--muted); font-weight: 700; } dl.kw dd { margin: 0; displa
+ @media (max-width: 600px) { .trend-plan.trend-plan-out { margin-left: 38px; max-width: calc(100% - 38px); } }
+ /* 자료 상태 표시(예: 기후 자료 기반 가설)는 [근거 보기] 안에서만 */
+ .trend-details .trend-status { display: inline-block; margin: 6px 0 2px; }
++
++/* 출시기획실 계절 버튼 뒤 옅은 모델 사진 (왼쪽 샘플 병 · 오른쪽 여자) */
++#view-launch > .hero {
++  min-height: 420px; display: flex; align-items: center; justify-content: center;
++  background:
++    linear-gradient(90deg, rgba(253,248,240,.80) 0%, rgba(253,248,240,.72) 50%, rgba(253,248,240,.55) 100%),
++    url("/IMAGE/LOGO/launch-hero-bg.jpg") center 30% / cover no-repeat;
++}
++#view-launch > .hero > .in { width: 100%; }
++@media (max-width: 720px) {
++  #view-launch > .hero {
++    min-height: 260px;
++    background:
++      linear-gradient(90deg, rgba(253,248,240,.86) 0%, rgba(253,248,240,.80) 55%, rgba(253,248,240,.55) 100%),
++      url("/IMAGE/LOGO/launch-hero-bg.jpg") 100% 20% / cover no-repeat;
++  }
++}
