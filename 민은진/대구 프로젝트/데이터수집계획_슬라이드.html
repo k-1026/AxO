@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>떡볶이 발주 데이터 계획</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #ece7e2;
+    --slide: #fffaf5;
+    --ink: #2b1d17;
+    --muted: #7a655b;
+    --line: #ead8cc;
+    --red: #d8341f;
+    --red-soft: #fde3dc;
+    --orange: #f08a24;
+    --orange-soft: #fdebd6;
+    --green: #3b8a5a;
+    --green-soft: #ddefe3;
+    --blue: #2f6db3;
+    --blue-soft: #dde8f6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Noto Sans KR", "Malgun Gothic", sans-serif;
+    padding: 24px 16px 48px;
+  }
+  .deck { max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; }
+
+  /* 16:9 slide; all sizes scale with slide width (cqw) */
+  .slide {
+    container-type: inline-size;
+    aspect-ratio: 16 / 9;
+    width: 100%;
+    background: var(--slide);
+    border-radius: 10px;
+    box-shadow: 0 2px 14px rgba(60, 30, 15, .12);
+    overflow: hidden;
+    position: relative;
+  }
+  .in {
+    position: absolute; inset: 0;
+    padding: 5cqw 6cqw 4.5cqw;
+    display: flex; flex-direction: column;
+    font-size: 1.6cqw; line-height: 1.5;
+  }
+  .num {
+    position: absolute; right: 3cqw; bottom: 2.2cqw;
+    font-size: 1.1cqw; color: var(--muted);
+  }
+  .bar { position: absolute; left: 0; top: 0; bottom: 0; width: .8cqw; background: var(--red); }
+  .kicker { font-size: 1.25cqw; font-weight: 700; color: var(--red); letter-spacing: .1em; margin-bottom: .6cqw; }
+  h2 { font-size: 3.1cqw; font-weight: 900; line-height: 1.25; margin-bottom: 2.4cqw; }
+  h3 { font-size: 1.8cqw; font-weight: 700; margin-bottom: .6cqw; }
+  p.lead { font-size: 1.7cqw; color: var(--muted); }
+  .grow { flex: 1; min-height: 0; }
+
+  /* title slide */
+  .title { background: var(--red); color: #fff; }
+  .title .in { justify-content: center; }
+  .title .kicker { color: #ffd6b8; }
+  .title h1 { font-size: 5.4cqw; font-weight: 900; line-height: 1.2; margin-bottom: 2cqw; }
+  .title .sub { font-size: 2cqw; opacity: .9; }
+  .title .meta { margin-top: 4cqw; font-size: 1.3cqw; opacity: .75; }
+  .title .num { color: #ffd6b8; }
+  .blob {
+    position: absolute; right: -8cqw; top: -10cqw; width: 42cqw; height: 42cqw;
+    border-radius: 50%; background: var(--orange); opacity: .45;
+  }
+  .blob.b2 { right: 8cqw; top: auto; bottom: -18cqw; width: 30cqw; height: 30cqw; background: #8f1d10; opacity: .4; }
+
+  /* tables */
+  table { width: 100%; border-collapse: collapse; font-size: 1.35cqw; }
+  th { text-align: left; font-weight: 700; color: var(--muted); font-size: 1.15cqw; padding: .7cqw 1cqw; border-bottom: .15cqw solid var(--ink); }
+  td { padding: .85cqw 1cqw; border-bottom: 1px solid var(--line); vertical-align: top; }
+  td:first-child { font-weight: 700; white-space: nowrap; }
+  .stars { color: var(--orange); white-space: nowrap; letter-spacing: -.05em; }
+  .tag { display: inline-block; font-size: 1.05cqw; font-weight: 700; padding: .15cqw .7cqw; border-radius: 99px; background: var(--red-soft); color: var(--red); white-space: nowrap; }
+  .tag.me { background: var(--green-soft); color: var(--green); }
+
+  /* card grids */
+  .grid { display: grid; gap: 1.6cqw; }
+  .g2 { grid-template-columns: 1fr 1fr; }
+  .g3 { grid-template-columns: repeat(3, 1fr); }
+  .g4 { grid-template-columns: repeat(4, 1fr); }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: .8cqw; padding: 1.8cqw; }
+  .card .k { font-size: 1.1cqw; color: var(--muted); margin-bottom: .3cqw; }
+  .card .v { font-size: 1.9cqw; font-weight: 700; }
+  .card ul { padding-left: 1.4cqw; font-size: 1.35cqw; }
+  .card li { margin-bottom: .35cqw; }
+
+  .axis { border-top: .6cqw solid var(--c); background: #fff; border-radius: .8cqw; padding: 2cqw 1.8cqw; display: flex; flex-direction: column; }
+  .axis .letter { font-size: 4.4cqw; font-weight: 900; color: var(--c); line-height: 1; }
+  .axis .q { font-size: 1.5cqw; font-weight: 700; margin: 1cqw 0 1.2cqw; }
+  .axis ul { list-style: none; font-size: 1.3cqw; color: var(--muted); }
+  .axis li { padding: .5cqw 0; border-top: 1px solid var(--line); }
+
+  /* insight slide */
+  .flow { display: flex; align-items: stretch; gap: 1.6cqw; }
+  .flow .box { flex: 1; border-radius: .8cqw; padding: 2cqw; }
+  .flow .box h3 { font-size: 2cqw; }
+  .flow .arrow { align-self: center; font-size: 3.5cqw; color: var(--red); font-weight: 900; }
+  .callout { margin-top: auto; background: var(--red); color: #fff; border-radius: .8cqw; padding: 1.8cqw 2.2cqw; font-size: 1.8cqw; font-weight: 700; }
+
+  /* roadmap */
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.4cqw; position: relative; }
+  .step { background: #fff; border: 1px solid var(--line); border-radius: .8cqw; padding: 1.8cqw; }
+  .step .n { width: 3.6cqw; height: 3.6cqw; border-radius: 50%; background: var(--red); color: #fff; display: grid; place-items: center; font-weight: 900; font-size: 1.7cqw; margin-bottom: 1.2cqw; }
+  .step:nth-child(2) .n { background: var(--orange); }
+  .step:nth-child(3) .n { background: var(--blue); }
+  .step:nth-child(4) .n { background: var(--green); }
+  .step .when { font-size: 1.1cqw; color: var(--muted); }
+  .step ul { padding-left: 1.4cqw; font-size: 1.3cqw; margin-top: .8cqw; }
+
+  /* formula */
+  .formula { display: flex; flex-wrap: wrap; align-items: center; gap: .9cqw; font-size: 1.6cqw; font-weight: 700; margin-bottom: 2.4cqw; }
+  .formula .t { background: #fff; border: 1px solid var(--line); border-radius: .6cqw; padding: .8cqw 1.3cqw; }
+  .formula .t.base { background: var(--red); color: #fff; border-color: var(--red); }
+  .formula .op { color: var(--muted); font-size: 2cqw; }
+
+  .check { list-style: none; font-size: 1.4cqw; }
+  .check li { padding: .75cqw 0 .75cqw 2.6cqw; border-bottom: 1px solid var(--line); position: relative; }
+  .check li::before { content: ""; position: absolute; left: 0; top: 1.05cqw; width: 1.4cqw; height: 1.4cqw; border: .18cqw solid var(--red); border-radius: .3cqw; }
+  .check.q li::before { content: "?"; border: none; background: var(--orange-soft); color: var(--orange); font-weight: 900; font-size: 1.1cqw; display: grid; place-items: center; border-radius: 50%; }
+  .check b { color: var(--ink); }
+  .check span { color: var(--muted); }
+
+  .src { list-style: none; font-size: 1.3cqw; columns: 2; column-gap: 3cqw; }
+  .src li { padding: .6cqw 0; border-bottom: 1px solid var(--line); break-inside: avoid; }
+  .src a { color: var(--blue); text-decoration: none; }
+  .src .d { display: block; color: var(--muted); font-size: 1.05cqw; }
+  .note { margin-top: auto; font-size: 1.15cqw; color: var(--muted); }
+
+  @media print {
+    @page { size: 1280px 720px; margin: 0; }
+    body { background: none; padding: 0; }
+    .deck { gap: 0; max-width: none; }
+    .slide { width: 1280px; border-radius: 0; box-shadow: none; break-after: page; }
+  }
+</style>
+</head>
+<body>
+<main class="deck">
+
+  <!-- 1. 표지 -->
+  <section class="slide title">
+    <div class="blob"></div><div class="blob b2"></div>
+    <div class="in">
+      <div class="kicker">대구 프로젝트 · 데이터 수집 리서치</div>
+      <h1>떡볶이 재료 가격 예측<br>발주 제안 서비스</h1>
+      <div class="sub">어떤 데이터를, 어디서, 어떤 순서로 모을 것인가</div>
+      <div class="meta">2026.10.29 · 리서치 1차 초안</div>
+    </div>
+    <div class="num">01</div>
+  </section>
+
+  <!-- 2. 전제 -->
+  <section class="slide">
+    <div class="bar"></div>
+    <div class="in">
+      <div class="kicker">서비스 전제</div>
+      <h2>누구를 위해, 무엇을 예측하나</h2>
+      <div class="grid g3 grow" style="grid-template-rows: 1fr 1fr;">
+        <div class="card"><div class="k">사용자</div><div class="v">대구 개인 떡볶이 가게</div><p class="lead" style="font-size:1.3cqw;margin-top:.6cqw">1~2개 매장, 감이 아닌 데이터로 발주</p></div>
+        <div class="card"><div class="k">지역</div><div class="v">대구 한정</div><p class="lead" style="font-size:1.3cqw;margin-top:.6cqw">대구 시세 · 대구 상권 · 대구 날씨</p></div>
+        <div class="card"><div class="k">대상 재료</div><div class="v">핵심 원물 3종</div><p class="lead" style="font-size:1.3cqw;margin-top:.6cqw">쌀떡/밀떡 · 고춧가루 · 고추장</p></div>
+        <div class="card" style="grid-column: span 2;"><div class="k">발주 제안 근거</div><div class="v">시세 + 판매량 + 외부요인 + 매장 판매량</div><p class="lead" style="font-size:1.3cqw;margin-top:.6cqw">"언제 살까"(가격)와 "얼마나 살까"(수요)를 합쳐 제안</p></div>
+        <div class="card"><div class="k">판매 데이터 확보</div><div class="v">전부 조합</div><p class="lead" style="font-size:1.3cqw;margin-top:.6cqw">초기: 공공 + 합성 → 운영: 사장님 입력</p></div>
+      </div>
+    </div>
+    <div class="num">02</div>
+  </section>
+
+  <!-- 3. 핵심 인사이트 -->
+  <section class="slide">
+    <div class="bar"></div>
+    <div class="in">
+      <div class="kicker">핵심 인사이트</div>
+      <h2>사장님은 원물이 아니라 <span style="color:var(--red)">완제품</span>을 산다</h2>
+      <div class="flow">
+        <div class="box" style="background:var(--orange-soft)">
+          <h3>원물 시세</h3>
+          <p>쌀 · 건고추 · 국제 밀 가격</p>
+          <p class="lead" style="font-size:1.3cqw;margin-top:1cqw">KAMIS, 농업관측센터, 환율</p>
+        </div>
+        <div class="arrow">→</div>
+        <div class="box" style="background:var(--red-soft)">
+          <h3>몇 주 뒤</h3>
+          <p>완제품 가격 인상 신호</p>
+          <p class="lead" style="font-size:1.3cqw;margin-top:1cqw">선행지표로 활용</p>
+        </div>
+        <div class="arrow">→</div>
+        <div class="box" style="background:var(--green-soft)">
+          <h3>실제 매입 단가</h3>
+          <p>떡 · 고추장 · 고춧가루</p>
+          <p class="lead" style="font-size:1.3cqw;margin-top:1cqw">사장님 거래 명세서 입력</p>
+        </div>
+      </div>
+      <div class="callout">원물 시세 = "오를까?"를 알려주는 신호 &nbsp;/&nbsp; 사장님 입력 단가 = 실제 계산 기준</div>
+    </div>
+    <div class="num">03</div>
+  </section>
+
+  <!-- 4. 4개 축 -->
+  <section class="slide">
+    <div class="bar"></div>
+    <div class="in">
+      <div class="kicker">수집 데이터 개요</div>
+      <h2>4개 축으로 모은다</h2>
+      <div class="grid g4 grow">
+        <div class="axis" style="--c:var(--red)">
+          <div class="letter">A</div><div class="q">시세<br>"언제 살까"</div>
+          <ul><li>고춧가루 · 쌀 · 밀가루</li><li>고추장 가격</li><li>떡 납품 단가</li></ul>
+        </div>
+        <div class="axis" style="--c:var(--orange)">
+          <div class="letter">B</div><div class="q">선행지표<br>"앞으로 오를까"</div>
+          <ul><li>고추 작황 전망</li><li>쌀 생산량</li><li>환율 · 경락가격</li></ul>
+        </div>
+        <div class="axis" style="--c:var(--blue)">
+          <div class="letter">C</div><div class="q">수요<br>"얼마나 살까"</div>
+          <ul><li>매장 판매·재고</li><li>대구 카드매출</li><li>상권 · 검색량</li></ul>
+        </div>
+        <div class="axis" style="--c:var(--green)">
+          <div class="letter">D</div><div class="q">외부요인<br>"평소와 다를 날"</div>
+          <ul><li>날씨</li><li>공휴일 · 학사일정</li><li>행사 · 물가</li></ul>
+        </div>
+      </div>
+    </div>
+    <div class="num">04</div>
+  </section>
+
+  <!-- 5. A 시세 -->
+  <section class="slide">
+    <div class="bar"></div>
+    <div class="in">
+      <div class="kicker">A · 시세</div>
+      <h2>재료 가격 — "언제 살까"</h2>
+      <table>
+        <thead><tr><th>재료</th><th>왜 필요한가</th><th>출처</th><th>주기</th><th>우선</th></tr></thead>
+        <tbody>
+          <tr><td>고춧가루 / 건고추</td><td>원가 변동이 가장 큼 (작황 따라 큰 폭 변동)</td><td>KAMIS 오픈API — 대구 소매·도매 조사 포함</td><td>일</td><td class="stars">★★★</td></tr>
+          <tr><td>쌀</td><td>쌀떡 원가</td><td>KAMIS (쌀 20kg 소매·도매)</td><td>일</td><td class="stars">★★★</td></tr>
+          <tr><td>밀가루</td><td>밀떡 원가, 거의 전량 수입 → 국제가·환율 영향</td><td>KAMIS, 관세청 무역통계, 국제 밀 선물</td><td>일~월</td><td class="stars">★★</td></tr>
+          <tr><td>고추장</td><td>가공품 — 제조사 인상 공지 때 계단식 상승</td><td>소비자원 참가격, KOSIS 소비자물가지수</td><td>주~월</td><td class="stars">★★</td></tr>
+          <tr><td>떡 완제품</td><td>사장님이 실제로 사는 품목</td><td><span class="tag me">직접 수집</span> 거래 명세서 입력</td><td>발주 시</td><td class="stars">★★★</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="num">05</div>
+  </section>
+
+  <!-- 6. B 선행지표 -->
+  <section class="slide">
+    <div class="bar"></div>
+    <div class="in">
+      <div class="kicker">B · 선행지표</div>
+      <h2>"앞으로 오를까"를 미리 보는 데이터</h2>
+      <div class="grid g2 grow">
+        <div class="card"><h3>고추 재배면적 · 생산 전망</h3><p class="lead" style="font-size:1.35cqw">고춧가루 가격의 가장 강력한 선행지표</p><p style="margin-top:1cqw;font-size:1.3cqw"><span class="tag">출처</span> 한국농촌경제연구원 농업관측센터 관측월보</p></div>
+        <div class="card"><h3>쌀 생산량 · 정부 양곡 방출</h3><p class="lead" style="font-size:1.35cqw">쌀값 방향을 결정</p><p style="margin-top:1cqw;font-size:1.3cqw"><span class="tag">출처</span> 통계청, 농림축산식품부</p></div>
+        <div class="card"><h3>원/달러 환율</h3><p class="lead" style="font-size:1.35cqw">수입 밀 · 수입 고춧가루 가격에 반영</p><p style="margin-top:1cqw;font-size:1.3cqw"><span class="tag">출처</span> 한국은행 ECOS API</p></div>
+        <div class="card"><h3>도매시장 경락가격</h3><p class="lead" style="font-size:1.35cqw">소매가보다 먼저 움직임</p><p style="margin-top:1cqw;font-size:1.3cqw"><span class="tag">출처</span> 공공데이터포털 실시간 경락가격 API<br><span style="color:var(--muted);font-size:1.1cqw">※ 대구 북부·매천 시장 포함 여부 확인 필요</span></p></div>
+      </div>
+    </div>
+    <div class="num">06</div>
+  </section>
+
+  <!-- 7. C 수요 -->
+  <section class="slide">
+    <div class="bar"></div>
+    <div class="in">
+      <div class="kicker">C · 수요</div>
+      <h2>판매량 — "얼마나 살까"</h2>
+      <table>
+        <thead><tr><th>데이터</th><th>의미</th><th>출처</th><th>우선</th></tr></thead>
+        <tbody>
+          <tr><td>매장 일별 판매량</td><td>메뉴별 인분 — 수요 예측의 본체</td><td><span class="tag me">직접 수집</span> 사장님 입력 / POS 내보내기</td><td class="stars">★★★</td></tr>
+          <tr><td>재고 · 발주 기록</td><td>현재 재고, 리드타임, 폐기량</td><td><span class="tag me">직접 수집</span> 사장님 입력</td><td class="stars">★★★</td></tr>
+          <tr><td>대구 업종 카드매출</td><td>공개된 분식 수요 추이 (초기 대체 데이터)</td><td>공공데이터포털 카드매출 · 상권 매출현황, 대구빅데이터활용센터</td><td class="stars">★★</td></tr>
+          <tr><td>주변 상권 정보</td><td>경쟁 분식점 수, 학교 위치</td><td>소상공인시장진흥공단 상가(상권)정보</td><td class="stars">★</td></tr>
+          <tr><td>떡볶이 검색량</td><td>관심도 추이</td><td>네이버 데이터랩 API</td><td class="stars">★</td></tr>
+        </tbody>
+      </table>
+      <p class="note">※ 상권 매출현황은 개별 사업체 보호를 위해 매출액이 구간값으로 제공됨</p>
+    </div>
+    <div class="num">07</div>
+  </section>
+
+  <!-- 8. D 외부요인 -->
+  <section class="slide">
+    <div class="bar"></div>
+    <div class="in">
+      <div class="kicker">D · 외부요인</div>
+      <h2>"평소와 다를 날"을 잡아내는 데이터</h2>
+      <div class="grid g3 grow" style="grid-template-rows: 1fr 1fr;">
+        <div class="card"><h3>날씨</h3><p style="font-size:1.3cqw">기온 · 강수 · 폭염/한파<br>비 오는 날 배달↑ 방문↓</p><p class="lead" style="font-size:1.15cqw;margin-top:.8cqw">기상청 API (대구 관측소)</p></div>
+        <div class="card"><h3>공휴일 · 연휴</h3><p style="font-size:1.3cqw">학생 손님 비중이 크면 매출 급변</p><p class="lead" style="font-size:1.15cqw;margin-top:.8cqw">한국천문연구원 특일정보 API</p></div>
+        <div class="card" style="border:.2cqw solid var(--red)"><h3>학교 학사일정 <span class="tag">분식점 핵심</span></h3><p style="font-size:1.3cqw">방학 · 시험 · 개학</p><p class="lead" style="font-size:1.15cqw;margin-top:.8cqw">나이스(NEIS) 학사일정 API — 매장 근처 학교만</p></div>
+        <div class="card"><h3>대구 행사 · 축제</h3><p style="font-size:1.3cqw">일시적 수요 급증</p><p class="lead" style="font-size:1.15cqw;margin-top:.8cqw">대구시 문화행사 정보</p></div>
+        <div class="card" style="grid-column: span 2;"><h3>소비자물가 · 외식물가</h3><p style="font-size:1.3cqw">가격 인상 시 수요가 줄어드는지 확인</p><p class="lead" style="font-size:1.15cqw;margin-top:.8cqw">통계청 KOSIS</p></div>
+      </div>
+    </div>
+    <div class="num">08</div>
+  </section>
+
+  <!-- 9. 로드맵 -->
+  <section class="slide">
+    <div class="bar"></div>
+    <div class="in">
+      <div class="kicker">수집 순서</div>
+      <h2>단계별 로드맵</h2>
+      <div class="steps grow">
+        <div class="step"><div class="n">1</div><h3>MVP</h3><div class="when">1~2주</div><ul><li>KAMIS 대구 가격 (고춧가루 · 쌀 · 밀가루)</li><li>기상청 날씨</li><li>공휴일</li><li>합성 판매 데이터</li></ul></div>
+        <div class="step"><div class="n">2</div><h3>수요 보강</h3><div class="when">MVP 이후</div><ul><li>나이스 학사일정</li><li>카드매출 (분식)</li><li>네이버 데이터랩</li></ul></div>
+        <div class="step"><div class="n">3</div><h3>선행지표</h3><div class="when">예측 고도화</div><ul><li>농업관측센터</li><li>환율</li><li>도매 경락가격</li></ul></div>
+        <div class="step"><div class="n">4</div><h3>운영</h3><div class="when">실사용</div><ul><li>사장님 판매 · 재고 · 단가 입력</li><li>실제 데이터로 모델 교체</li></ul></div>
+      </div>
+    </div>
+    <div class="num">09</div>
+  </section>
+
+  <!-- 10. 합성 데이터 -->
+  <section class="slide">
+    <div class="bar"></div>
+    <div class="in">
+      <div class="kicker">초기 데이터 전략</div>
+      <h2>실제 판매 데이터가 없을 때 — 합성 데이터</h2>
+      <div class="formula">
+        <span class="t base">기본 판매량 N인분</span><span class="op">×</span>
+        <span class="t">요일</span><span class="op">×</span>
+        <span class="t">날씨</span><span class="op">×</span>
+        <span class="t">방학</span><span class="op">×</span>
+        <span class="t">공휴일</span><span class="op">+</span>
+        <span class="t">잡음</span>
+      </div>
+      <div class="grid g3 grow">
+        <div class="card"><h3>① 기본값</h3><p style="font-size:1.35cqw">하루 판매 인분을 사장님 인터뷰로 정하기</p></div>
+        <div class="card"><h3>② 보정</h3><p style="font-size:1.35cqw">효과 계수는 카드매출의 요일·월별 패턴으로 보정</p></div>
+        <div class="card"><h3>③ 재료 환산</h3><p style="font-size:1.35cqw">레시피(1인분당 떡·고추장·고춧가루 g)로 판매량 → 재료 소요량</p></div>
+      </div>
+    </div>
+    <div class="num">10</div>
+  </section>
+
+  <!-- 11. 열린 질문 -->
+  <section class="slide">
+    <div class="bar"></div>
+    <div class="in">
+      <div class="kicker">다음 단계</div>
+      <h2>정해야 할 것 · 확인해야 할 것</h2>
+      <div class="grid g2 grow" style="gap:3cqw">
+        <div>
+          <h3>열린 질문</h3>
+          <ul class="check">
+            <li><b>발주 주기</b> <span>— 재료별로 다른가? 떡은 유통기한이 짧아 가장 짧을 가능성</span></li>
+            <li><b>떡 구매 방식</b> <span>— 완제품 구매 vs 직접 뽑기</span></li>
+            <li><b>거래처 · 리드타임</b> <span>— 주문 후 도착까지 기간</span></li>
+            <li><b>매장 위치</b> <span>— 학교 근처 / 번화가</span></li>
+            <li><b>배달 비중</b> <span>— 날씨 영향 방향이 달라짐</span></li>
+            <li><b>협조 가게</b> <span>— 인터뷰 1회로 합성 데이터 품질↑</span></li>
+          </ul>
+        </div>
+        <div>
+          <h3>리서치 확인 필요</h3>
+          <ul class="check q">
+            <li><b>KAMIS</b> <span>— 대구 지역 코드 · 품목 코드 (키 발급 후)</span></li>
+            <li><b>경락가격 API</b> <span>— 대구 북부 · 매천 도매시장 포함 여부</span></li>
+            <li><b>카드매출 데이터</b> <span>— 대구 · 분식 업종 포함 여부</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="num">11</div>
+  </section>
+
+  <!-- 12. 출처 -->
+  <section class="slide">
+    <div class="bar"></div>
+    <div class="in">
+      <div class="kicker">참고</div>
+      <h2>출처</h2>
+      <ul class="src">
+        <li><a href="https://atfis.or.kr/fip/front/M000000289/stats/kamisWhole.do">KAMIS 가격 데이터</a><span class="d">aT 식품산업통계정보</span></li>
+        <li><a href="https://www.xn--vj4b13a.com/produce/chili-powder/">고춧가루 가격 조사 범위</a><span class="d">제3자 정리 사이트 — 공식 API와 대조 필요</span></li>
+        <li><a href="https://www.data.go.kr/biz/dcat/metadata/15151243.do">실시간 경락가격</a><span class="d">공공데이터포털</span></li>
+        <li><a href="https://www.data.go.kr/dcat/metadata/15151244">일별 품목 경락가격</a><span class="d">공공데이터포털</span></li>
+        <li><a href="https://www.data.go.kr/dcat/metadata/15151404">상권 매출현황</a><span class="d">공공데이터포털</span></li>
+        <li><a href="https://www.data.go.kr/dcat/metadata/15151650">행정동별 업종 카드매출</a><span class="d">공공데이터포털</span></li>
+        <li><a href="https://www.imaeil.com/page/view/2019072911070663546">대구 카드소비 분석</a><span class="d">매일신문, 2019</span></li>
+      </ul>
+    </div>
+    <div class="num">12</div>
+  </section>
+
+</main>
+</body>
+</html>

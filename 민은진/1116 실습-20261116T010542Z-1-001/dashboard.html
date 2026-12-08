@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>에이전트 대시보드</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f4f4f2;
+  --surface-1: #fcfcfb;
+  --surface-2: #f0efec;
+  --border: #dddcd7;
+  --text-primary: #0b0b0b;
+  --text-secondary: #52514e;
+  --text-muted: #7a7974;
+  --series-1: #2a78d6;
+  --series-2: #eb6834;
+  --grid: #e6e5e0;
+  --axis: #a3a29c;
+  --good: #0ca30c;
+  --warning: #fab219;
+  --critical: #d03b3b;
+  --neon: #39ff14;
+  --neon-ink: #137a00;
+  --btn-run: #0b0b0b;
+  --btn-run-ink: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #111110;
+    --surface-1: #1a1a19;
+    --surface-2: #242422;
+    --border: #383835;
+    --text-primary: #f0efec;
+    --text-secondary: #c3c2b7;
+    --text-muted: #8f8e88;
+    --series-1: #3987e5;
+    --series-2: #d95926;
+    --grid: #2c2c2a;
+    --axis: #5c5b56;
+    --neon-ink: #39ff14;
+    --btn-run: #f0efec;
+    --btn-run-ink: #0b0b0b;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #111110;
+  --surface-1: #1a1a19;
+  --surface-2: #242422;
+  --border: #383835;
+  --text-primary: #f0efec;
+  --text-secondary: #c3c2b7;
+  --text-muted: #8f8e88;
+  --series-1: #3987e5;
+  --series-2: #d95926;
+  --grid: #2c2c2a;
+  --axis: #5c5b56;
+  --neon-ink: #39ff14;
+  --btn-run: #f0efec;
+  --btn-run-ink: #0b0b0b;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--text-primary);
+  font: 14px/1.5 "Pretendard", "Malgun Gothic", system-ui, sans-serif;
+}
+header {
+  position: sticky; top: 0; z-index: 10;
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 12px 24px; background: var(--surface-1); border-bottom: 1px solid var(--border);
+}
+header h1 { font-size: 17px; margin: 0; }
+.run-meta { color: var(--text-secondary); font-size: 13px; }
+.spacer { flex: 1; }
+.controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+select, button, textarea { font: inherit; color: inherit; }
+select { padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-1); }
+button {
+  padding: 7px 16px; border-radius: 6px; border: 1px solid var(--border);
+  background: var(--surface-1); cursor: pointer; font-weight: 600;
+}
+button:disabled { opacity: .4; cursor: not-allowed; }
+#btnRun { background: var(--btn-run); color: var(--btn-run-ink); border-color: var(--btn-run); }
+#btnStop { color: var(--critical); border-color: var(--critical); }
+.link-btn { background: none; border: none; padding: 4px 6px; color: var(--text-secondary); font-weight: 500; text-decoration: underline; }
+main { padding: 20px 24px 40px; max-width: 1600px; margin: 0 auto; }
+.banner {
+  padding: 10px 14px; border-radius: 8px; margin-bottom: 16px; border: 1px solid var(--critical);
+  background: var(--surface-1); color: var(--text-primary);
+}
+.banner code { background: var(--surface-2); padding: 1px 5px; border-radius: 4px; }
+#promptBox { display: none; margin-bottom: 16px; }
+#promptBox.open { display: block; }
+#promptBox textarea {
+  width: 100%; min-height: 90px; padding: 10px; border: 1px solid var(--border);
+  border-radius: 8px; background: var(--surface-1); resize: vertical;
+}
+.hint { color: var(--text-muted); font-size: 12px; margin-top: 4px; }
+h2 { font-size: 15px; margin: 0 0 10px; }
+.section { margin-bottom: 24px; }
+
+/* 에이전트 카드 */
+.agents { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.card {
+  background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px;
+  padding: 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0;
+}
+.card-head { display: flex; align-items: flex-start; gap: 8px; }
+.card-head .name { font-weight: 700; font-size: 15px; }
+.card-head .role { color: var(--text-secondary); font-size: 12px; }
+.pill {
+  margin-left: auto; white-space: nowrap; font-size: 12px; font-weight: 600;
+  padding: 2px 9px; border-radius: 999px; border: 1px solid var(--border); color: var(--text-secondary);
+}
+.pill .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--axis); margin-right: 5px; vertical-align: 0; }
+.st-done .pill .dot { background: var(--good); }
+.st-error .pill .dot, .st-stopped .pill .dot { background: var(--critical); }
+
+/* 작업 중: 형광 깜빡임 */
+@keyframes neonBlink {
+  0%, 100% { box-shadow: 0 0 0 2px var(--neon), 0 0 18px 4px rgba(57,255,20,.75); border-color: var(--neon); }
+  50%      { box-shadow: 0 0 0 1px rgba(57,255,20,.25), 0 0 2px 0 rgba(57,255,20,.15); border-color: rgba(57,255,20,.35); }
+}
+@keyframes dotBlink { 0%, 100% { opacity: 1; } 50% { opacity: .15; } }
+.st-working { animation: neonBlink 1s ease-in-out infinite; }
+.st-working .pill { border-color: var(--neon); color: var(--neon-ink); }
+.st-working .pill .dot { background: var(--neon); box-shadow: 0 0 8px var(--neon); animation: dotBlink .6s steps(1) infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .st-working { animation: none; box-shadow: 0 0 0 2px var(--neon), 0 0 14px 3px rgba(57,255,20,.6); }
+  .st-working .pill .dot { animation: none; }
+}
+
+.sub { font-size: 12px; color: var(--text-muted); font-weight: 600; text-transform: none; margin-bottom: 4px; }
+.activity { list-style: none; margin: 0; padding: 0; font-size: 12px; color: var(--text-secondary); min-height: 20px; }
+.activity li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.activity .t { color: var(--text-muted); margin-right: 6px; font-variant-numeric: tabular-nums; }
+.logs { display: flex; flex-direction: column; gap: 6px; max-height: 300px; overflow-y: auto; }
+.empty { color: var(--text-muted); font-size: 12px; }
+details.rec { border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); }
+details.rec summary { cursor: pointer; padding: 7px 9px; list-style: none; font-size: 12px; }
+details.rec summary::-webkit-details-marker { display: none; }
+.rec-top { display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
+.rec-id { font-weight: 700; font-variant-numeric: tabular-nums; }
+.rec-req { color: var(--text-secondary); display: block; margin-top: 2px; }
+.chips { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; }
+.chip { font-size: 11px; padding: 0 6px; border-radius: 4px; border: 1px solid var(--border); background: var(--surface-1); }
+details.rec pre {
+  margin: 0; padding: 8px 9px; font-size: 11px; overflow-x: auto; border-top: 1px solid var(--border);
+  white-space: pre-wrap; word-break: break-all;
+}
+.new { animation: flashNew 1.5s ease-out; }
+@keyframes flashNew { from { background: rgba(57,255,20,.35); } to { background: var(--surface-2); } }
+
+/* 하단 패널 */
+.panels { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 14px; }
+.panels .wide { grid-column: 1 / -1; }
+@media (max-width: 900px) { .panels { grid-template-columns: minmax(0, 1fr); } }
+.panel { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 16px; min-width: 0; }
+.panel-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.panel-head h2 { margin: 0; }
+.panel-head .note { color: var(--text-muted); font-size: 12px; }
+.legend { display: flex; gap: 14px; font-size: 12px; color: var(--text-secondary); margin: 4px 0 6px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+#chart { position: relative; }
+#chart svg { width: 100%; height: auto; display: block; }
+#chart text { fill: var(--text-secondary); font-size: 12px; }
+.tooltip {
+  position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--border);
+  border-radius: 6px; padding: 6px 9px; font-size: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.15);
+  display: none; white-space: nowrap; color: var(--text-primary);
+}
+table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+th, td { padding: 5px 6px; border-bottom: 1px solid var(--border); text-align: right; }
+th:first-child, td:first-child { text-align: left; }
+th { color: var(--text-secondary); font-weight: 600; }
+.findings { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.findings li { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); }
+.sev { flex: none; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 4px; color: #fff; }
+.sev-critical { background: var(--critical); }
+.sev-warning { background: var(--warning); color: #0b0b0b; }
+.sev-good { background: var(--good); }
+.f-body { min-width: 0; }
+.f-check { font-weight: 600; }
+.f-note { color: var(--text-secondary); }
+.f-meta { color: var(--text-muted); font-size: 11px; }
+.feed { max-height: 240px; overflow-y: auto; font-size: 12px; font-family: ui-monospace, Consolas, monospace; }
+.feed div { padding: 2px 0; border-bottom: 1px dashed var(--border); overflow-wrap: anywhere; }
+.feed .who { font-weight: 700; }
+@media (max-width: 600px) {
+  header, main { padding-left: 16px; padding-right: 16px; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>에이전트 대시보드</h1>
+  <span class="run-meta" id="runMeta">대기 중</span>
+  <span class="spacer"></span>
+  <div class="controls">
+    <button class="link-btn" id="btnPrompt" type="button">실행 지시 보기</button>
+    <select id="mode" aria-label="실행 모드">
+      <option value="demo">데모 (에이전트 미실행)</option>
+      <option value="real">실제 실행 (Claude Code)</option>
+    </select>
+    <button id="btnRun" type="button">▶ 실행</button>
+    <button id="btnStop" type="button" disabled>■ 중지</button>
+  </div>
+</header>
+
+<main>
+  <div class="banner" id="offline" hidden>
+    서버에 연결되지 않았습니다. 이 폴더에서 <code>python dashboard_server.py</code>를 실행한 뒤
+    <code>http://localhost:8765</code>로 여세요. (파일을 직접 열면 실행·로그 기능이 동작하지 않습니다.)
+  </div>
+  <div class="banner" id="cliWarn" hidden></div>
+
+  <div id="promptBox">
+    <textarea id="prompt" aria-label="실행 지시"></textarea>
+    <div class="hint">실제 실행 모드에서 Claude Code에 전달되는 지시입니다. 수정해서 실행할 수 있습니다. 데모 모드에서는 사용하지 않습니다.</div>
+  </div>
+
+  <section class="section">
+    <h2>에이전트</h2>
+    <div class="agents" id="agents"></div>
+  </section>
+
+  <section class="section panels">
+    <div class="panel">
+      <div class="panel-head">
+        <h2>시나리오별 월 영업손익</h2>
+        <span class="note" id="chartNote"></span>
+      </div>
+      <div class="legend"><span><i style="background:var(--series-1)"></i>A안</span><span><i style="background:var(--series-2)"></i>B안</span></div>
+      <div id="chart"><div class="tooltip" id="tip"></div></div>
+      <button class="link-btn" id="btnTable" type="button">표로 보기</button>
+      <div id="chartTable" hidden></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head">
+        <h2>리뷰 지적사항</h2>
+        <span class="note" id="findNote"></span>
+      </div>
+      <ul class="findings" id="findings"></ul>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h2>미해결 항목</h2><span class="note">run_log의 open_issues</span></div>
+      <ul class="findings" id="issues"></ul>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h2>실시간 활동</h2><span class="note">도구 호출·메시지</span></div>
+      <div class="feed" id="feed"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+const AGENTS = [
+  { id: "main", name: "main", role: "오케스트레이터 · ① 문제 정의, ⑬ 보고서" },
+  { id: "researcher", name: "researcher", role: "시장조사 · ② 자료 수집" },
+  { id: "competitor-analyzer", name: "competitor-analyzer", role: "경쟁사 분석 · ③ 경쟁 비교, ④ 포지셔닝" },
+  { id: "model-simulater", name: "model-simulater", role: "수익모델 계산 · ⑤~⑪, ⑫ 초안" },
+  { id: "reviewer", name: "reviewer", role: "검토·심사 · 타당성 확인, ⑬ 심사" },
+];
+const STATUS = { idle: "대기", working: "작업 중", done: "완료", stopped: "중지됨", error: "오류" };
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const hhmmss = (iso) => (iso ? String(iso).slice(11, 19) : "");
+let state = null, logs = [], seenRuns = new Set(), firstLog = true;
+
+// ---------- 카드 ----------
+function buildCards() {
+  $("agents").innerHTML = AGENTS.map((a) => `
+    <article class="card st-idle" id="card-${a.id}">
+      <div class="card-head">
+        <div><div class="name">${esc(a.name)}</div><div class="role">${esc(a.role)}</div></div>
+        <span class="pill"><span class="dot"></span><span class="pill-text">대기</span></span>
+      </div>
+      <div><div class="sub">실시간 활동</div><ul class="activity"></ul></div>
+      <div><div class="sub">run_log <span class="cnt"></span></div><div class="logs"></div></div>
+    </article>`).join("");
+}
+
+function renderState() {
+  if (!state) return;
+  for (const a of AGENTS) {
+    const card = $("card-" + a.id);
+    const st = state.agents?.[a.id] || { status: "idle", activity: [] };
+    card.className = "card st-" + st.status;
+    card.querySelector(".pill-text").textContent = STATUS[st.status] || st.status;
+    const act = st.activity || [];
+    card.querySelector(".activity").innerHTML = act.length
+      ? act.slice(-4).map((e) => `<li title="${esc(e.text)}"><span class="t">${hhmmss(e.t)}</span>${esc(e.text)}</li>`).join("")
+      : `<li class="empty">활동 없음</li>`;
+  }
+  const running = state.running;
+  $("btnRun").disabled = running;
+  $("btnStop").disabled = !running;
+  $("mode").disabled = running;
+  const modeTxt = state.mode === "demo" ? "데모" : state.mode === "real" ? "실제 실행" : "";
+  $("runMeta").textContent = running
+    ? `${modeTxt} 실행 중 · ${hhmmss(state.started)} 시작${state.pid ? " · PID " + state.pid : ""}`
+    : state.exit ? `${modeTxt} ${state.exit} · ${hhmmss(state.finished)}` : "대기 중";
+  if (!$("prompt").value) $("prompt").value = state.default_prompt || "";
+  const warn = $("cliWarn");
+  if (!state.cli) {
+    warn.hidden = false;
+    warn.textContent = "Claude Code CLI를 찾지 못해 실제 실행은 할 수 없습니다. 데모 모드는 사용할 수 있습니다. (환경변수 CLAUDE_BIN에 claude 실행 파일 경로를 지정하세요.)";
+  } else warn.hidden = true;
+  $("feed").innerHTML = (state.events || []).slice().reverse()
+    .map((e) => `<div><span class="t">${hhmmss(e.t)}</span> <span class="who">${esc(e.agent)}</span> ${esc(e.text)}</div>`).join("")
+    || `<div class="empty">아직 활동이 없습니다.</div>`;
+}
+
+// ---------- run_log ----------
+function counts(rec) {
+  const c = { 통과: 0, 주의: 0, 미통과: 0 };
+  for (const v of rec.validation || []) if (v.result in c) c[v.result]++;
+  return c;
+}
+function recHtml(rec, isNew) {
+  const c = counts(rec);
+  const chips = [
+    rec.status ? `<span class="chip">${esc(rec.status)}</span>` : "",
+    c.통과 ? `<span class="chip">통과 ${c.통과}</span>` : "",
+    c.주의 ? `<span class="chip">주의 ${c.주의}</span>` : "",
+    c.미통과 ? `<span class="chip">미통과 ${c.미통과}</span>` : "",
+    (rec.open_issues || []).length ? `<span class="chip">미해결 ${rec.open_issues.length}</span>` : "",
+  ].join("");
+  return `<details class="rec${isNew ? " new" : ""}">
+    <summary>
+      <span class="rec-top"><span class="rec-id">${esc(rec.run_id)}</span><span>${esc(rec.step)}</span><span class="t">${hhmmss(rec.timestamp)}</span></span>
+      <span class="rec-req">${esc(rec.request)}</span>
+      <span class="chips">${chips}</span>
+    </summary>
+    <pre>${esc(JSON.stringify(rec, null, 2))}</pre>
+  </details>`;
+}
+function renderLogs(file) {
+  const runs = logs.filter((r) => r.record_type === "run");
+  for (const a of AGENTS) {
+    const card = $("card-" + a.id);
+    const mine = runs.filter((r) => (r.agent || "main") === a.id).reverse();
+    card.querySelector(".cnt").textContent = mine.length ? `(${mine.length}건 · ${file})` : `(${file})`;
+    const box = card.querySelector(".logs");
+    const open = new Set([...box.querySelectorAll("details[open]")].map((d) => d.dataset.id));
+    box.innerHTML = mine.length
+      ? mine.map((r) => recHtml(r, !firstLog && !seenRuns.has(r.run_id))).join("")
+      : `<div class="empty">기록 없음</div>`;
+    box.querySelectorAll("details").forEach((d, i) => { d.dataset.id = mine[i].run_id; if (open.has(mine[i].run_id)) d.open = true; });
+  }
+  runs.forEach((r) => seenRuns.add(r.run_id));
+  firstLog = false;
+  renderFindings(runs);
+}
+
+function renderFindings(runs) {
+  const rev = runs.filter((r) => r.agent === "reviewer");
+  const items = [];
+  for (const r of rev) for (const v of r.validation || []) {
+    if (v.result === "미통과" || v.result === "주의") items.push({ ...v, run_id: r.run_id, t: r.timestamp });
+  }
+  items.sort((a, b) => (a.result === "미통과" ? 0 : 1) - (b.result === "미통과" ? 0 : 1));
+  $("findNote").textContent = rev.length ? `reviewer 기록 ${rev.length}건 기준` : "";
+  $("findings").innerHTML = items.length ? items.map((v) => `
+    <li><span class="sev ${v.result === "미통과" ? "sev-critical" : "sev-warning"}">${v.result === "미통과" ? "✕ 미통과" : "! 주의"}</span>
+      <div class="f-body"><div class="f-check">${esc(v.check)}</div><div class="f-note">${esc(v.note)}</div>
+      <div class="f-meta">${esc(v.run_id)} · ${hhmmss(v.t)}</div></div></li>`).join("")
+    : `<li class="empty" style="border:none;background:none;padding:0">${rev.length ? "지적사항이 없습니다." : "아직 reviewer 기록이 없습니다."}</li>`;
+
+  const seen = new Set(), issues = [];
+  for (const r of runs) for (const s of r.open_issues || []) if (!seen.has(s)) { seen.add(s); issues.push({ s, r }); }
+  $("issues").innerHTML = issues.length ? issues.map(({ s, r }) => `
+    <li><span class="sev sev-warning">! 확인</span><div class="f-body"><div class="f-note">${esc(s)}</div>
+    <div class="f-meta">${esc(r.agent)} · ${esc(r.run_id)}</div></div></li>`).join("")
+    : `<li class="empty" style="border:none;background:none;padding:0">미해결 항목이 없습니다.</li>`;
+}
+
+// ---------- 차트 ----------
+const fmtM = (v) => (v / 1e6).toLocaleString("ko-KR", { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+function renderChart(res) {
+  const box = $("chart");
+  box.querySelectorAll("svg").forEach((s) => s.remove());
+  if (!res.ok) { $("chartNote").textContent = res.error || "결과 없음"; return; }
+  $("chartNote").textContent = `단위: 백만 원 · 엑셀 저장 ${res.updated.slice(0, 16).replace("T", " ")}`;
+  const scen = ["보수", "기준", "낙관"], opts = ["A안", "B안"];
+  const get = (o, s) => res.columns.find((c) => c.option === o && c.scenario === s);
+  const vals = res.columns.map((c) => c.profit || 0);
+  let max = Math.max(0, ...vals), min = Math.min(0, ...vals);
+  const step = niceStep((max - min) / 5);
+  max = Math.ceil(max / step) * step; min = Math.floor(min / step) * step;
+  const W = 640, H = 300, m = { l: 52, r: 12, t: 12, b: 34 };
+  const iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const y = (v) => m.t + ((max - v) / (max - min)) * ih;
+  const gw = iw / scen.length, bw = Math.min(56, gw * 0.3), gap = 2;
+  let g = "";
+  for (let v = min; v <= max + 1e-6; v += step) {
+    g += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)" stroke-width="1"/>`;
+    g += `<text x="${m.l - 8}" y="${y(v) + 4}" text-anchor="end">${fmtM(v).replace(".0", "")}</text>`;
+  }
+  scen.forEach((s, i) => {
+    const cx = m.l + gw * i + gw / 2;
+    g += `<text x="${cx}" y="${H - 10}" text-anchor="middle">${s}</text>`;
+    opts.forEach((o, j) => {
+      const c = get(o, s); if (!c) return;
+      const v = c.profit || 0, x = cx + (j === 0 ? -bw - gap / 2 : gap / 2);
+      const y0 = y(0), y1 = y(v), h = Math.abs(y1 - y0), r = Math.min(4, h);
+      const top = v >= 0;
+      const d = top
+        ? `M${x},${y0} V${y1 + r} Q${x},${y1} ${x + r},${y1} H${x + bw - r} Q${x + bw},${y1} ${x + bw},${y1 + r} V${y0} Z`
+        : `M${x},${y0} V${y1 - r} Q${x},${y1} ${x + r},${y1} H${x + bw - r} Q${x + bw},${y1} ${x + bw},${y1 - r} V${y0} Z`;
+      const be = typeof c.breakeven === "number" ? Math.round(c.breakeven).toLocaleString("ko-KR") + "건" : (c.breakeven ?? "-");
+      g += `<path d="${d}" fill="var(--series-${j + 1})" data-tip="${esc(`${o} ${s}: ${fmtM(v)}백만 원 / 손익분기 일 ${be} / ${c.cell}`)}"/>`;
+      g += `<rect x="${x - 4}" y="${Math.min(y0, y1) - 6}" width="${bw + 8}" height="${h + 12}" fill="transparent" data-tip="${esc(`${o} ${s}: ${fmtM(v)}백만 원 / 손익분기 일 ${be} / ${c.cell}`)}"/>`;
+    });
+  });
+  g += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(0)}" y2="${y(0)}" stroke="var(--axis)" stroke-width="1.5"/>`;
+  box.insertAdjacentHTML("afterbegin", `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="시나리오별 월 영업손익 막대그래프">${g}</svg>`);
+  const tip = $("tip");
+  box.querySelectorAll("[data-tip]").forEach((el) => {
+    el.addEventListener("mousemove", (e) => {
+      const r = box.getBoundingClientRect();
+      tip.textContent = el.dataset.tip; tip.style.display = "block";
+      const x = Math.min(e.clientX - r.left + 12, r.width - tip.offsetWidth - 4);
+      tip.style.left = Math.max(0, x) + "px"; tip.style.top = (e.clientY - r.top - 34) + "px";
+    });
+    el.addEventListener("mouseleave", () => (tip.style.display = "none"));
+  });
+  $("chartTable").innerHTML = `<table><thead><tr><th>대안 · 시나리오</th><th>일 주문</th><th>월 영업손익(백만 원)</th><th>손익분기 일 주문</th></tr></thead><tbody>${
+    res.columns.map((c) => `<tr><td>${esc(c.option)} ${esc(c.scenario)}</td><td>${Math.round(c.daily_orders || 0)}</td><td>${fmtM(c.profit || 0)}</td><td>${typeof c.breakeven === "number" ? Math.round(c.breakeven) : esc(c.breakeven)}</td></tr>`).join("")
+  }</tbody></table><div class="hint">출처: 엑셀 '손익' 시트 5·12·15행</div>`;
+}
+function niceStep(raw) {
+  const p = Math.pow(10, Math.floor(Math.log10(raw || 1))), n = raw / p;
+  return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * p;
+}
+
+// ---------- 통신 ----------
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  return r.json();
+}
+async function pollState() {
+  try { state = await api("/api/state"); $("offline").hidden = true; renderState(); }
+  catch { $("offline").hidden = false; }
+}
+async function pollLog() {
+  const demo = state?.running ? state.mode === "demo" : $("mode").value === "demo";
+  try { const d = await api("/api/log?demo=" + (demo ? 1 : 0)); logs = d.records || []; renderLogs(d.file); } catch {}
+}
+let resStamp = null;
+async function pollResults() {
+  try { const d = await api("/api/results"); if (d.updated !== resStamp || !d.ok) { resStamp = d.updated; renderChart(d); } } catch {}
+}
+
+$("btnRun").onclick = async () => {
+  const demo = $("mode").value === "demo";
+  if (!demo && !confirm("실제 Claude Code 에이전트를 실행합니다. 웹 검색·파일 작업이 일어나고 사용량이 발생합니다. 계속할까요?")) return;
+  seenRuns = new Set(logs.filter((r) => r.record_type === "run").map((r) => r.run_id));
+  const r = await api("/api/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ demo, prompt: $("prompt").value }) });
+  if (!r.ok) alert(r.error);
+  pollState();
+};
+$("btnStop").onclick = async () => { const r = await api("/api/stop", { method: "POST" }); if (!r.ok) alert(r.error); pollState(); };
+$("btnPrompt").onclick = () => {
+  const open = $("promptBox").classList.toggle("open");
+  $("btnPrompt").textContent = open ? "실행 지시 닫기" : "실행 지시 보기";
+};
+$("mode").onchange = () => { firstLog = true; seenRuns = new Set(); pollLog(); };
+$("btnTable").onclick = () => {
+  const t = $("chartTable"); t.hidden = !t.hidden;
+  $("btnTable").textContent = t.hidden ? "표로 보기" : "표 닫기";
+};
+
+buildCards();
+pollState(); pollLog(); pollResults();
+setInterval(pollState, 1000);
+setInterval(pollLog, 1500);
+setInterval(pollResults, 10000);
+</script>
+</body>
+</html>

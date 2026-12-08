@@ -1,0 +1,26 @@
+# 비밀 정보 (API 키, 환경변수)
+.env
+.env.*
+!.env.example
+*API 키*
+*api*key*
+settings.local.json
+
+# 하위 폴더의 예전 git 기록 백업
+.git_backup/
+
+# 가상환경 / 의존성 / 빌드 산출물
+.venv/
+venv/
+node_modules/
+__pycache__/
+*.pyc
+.next/
+dist/
+build/
+
+# 기타
+*.lnk
+*.zip
+.DS_Store
+Thumbs.db

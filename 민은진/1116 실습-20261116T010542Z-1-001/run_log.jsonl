@@ -1,0 +1,1 @@
+{"record_type": "meta", "project": "D마트 즉시배송 (예시)", "model_file": "1116 실습/market_model_case_student.xlsx", "playbook": "playbook.md", "created": "2026-11-16T00:00:00+09:00", "decision_criteria": null, "note": "판정 기준은 playbook ① 확정 시 새 기록(run)으로 남기고 run_id를 여기 대신 참조한다."}
