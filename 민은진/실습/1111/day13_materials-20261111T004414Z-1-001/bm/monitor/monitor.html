@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>레드팀 모니터</title>
+<style>
+  :root{
+    --bg:#0f1218; --panel:#171b23; --panel2:#1e2330; --line:#2a3040; --ink:#e8ecf3; --sub:#8b94a7;
+    --neon:#39ff14; --neon2:#d4ff00;
+    --ok:#4ade80; --warn:#fbbf24; --bad:#f87171; --blue:#60a5fa; --violet:#a78bfa;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:14px;line-height:1.5}
+  .wrap{max-width:1280px;margin:0 auto;padding:24px 16px 48px;display:flex;flex-direction:column;gap:18px}
+
+  header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  header h1{font-size:22px;font-weight:900}
+  header p{color:var(--sub);font-size:12.5px}
+  .run{font:inherit;font-weight:900;font-size:16px;padding:12px 28px;border-radius:10px;border:0;cursor:pointer;
+       background:var(--neon);color:#0b1a05;box-shadow:0 0 18px rgba(57,255,20,.45)}
+  .run:disabled{background:#3a4152;color:#8b94a7;box-shadow:none;cursor:not-allowed}
+  .status-line{font-size:13px;color:var(--sub);margin-top:4px}
+  .status-line b{color:var(--ink)}
+
+  .teams{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  @media (max-width:760px){.teams{grid-template-columns:1fr}}
+  .team{background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+  .team .name{font-size:16px;font-weight:900;display:flex;justify-content:space-between;align-items:center}
+  .team code{font-size:12px;color:var(--sub)}
+  .team .meta{font-size:12px;color:var(--sub)}
+  .badge{font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--panel2);color:var(--sub)}
+  .team.waiting .badge{color:var(--warn)}
+  .team.done{border-color:#2f6b45}
+  .team.done .badge{background:#163524;color:var(--ok)}
+  .team.error{border-color:#7a2f2f}
+  .team.error .badge{background:#3a1717;color:var(--bad)}
+
+  /* 실행 중: 형광색 깜빡임 */
+  .team.running{animation:blink .7s steps(1,end) infinite}
+  .team.running .badge{background:var(--neon);color:#0b1a05}
+  @keyframes blink{
+    0%{border-color:var(--neon);background:#1d3a12;box-shadow:0 0 22px var(--neon),inset 0 0 18px rgba(57,255,20,.35)}
+    50%{border-color:var(--neon2);background:var(--panel);box-shadow:0 0 4px rgba(212,255,0,.3)}
+  }
+  @media (prefers-reduced-motion:reduce){.team.running{animation-duration:2s}}
+
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .panel h2{font-size:15px;font-weight:900;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+  .panel h2 small{font-size:12px;font-weight:500;color:var(--sub)}
+
+  .log{max-height:220px;overflow:auto;font-family:Consolas,"D2Coding",monospace;font-size:12.5px;display:flex;flex-direction:column;gap:2px}
+  .log div{padding:2px 0;border-bottom:1px dashed #232836}
+  .log time{color:var(--sub);margin-right:8px}
+  .log .empty{color:var(--sub)}
+
+  .counter{font-size:13px;font-weight:700}
+  .counter.zero{color:var(--ok)}
+  .counter.left{color:var(--warn)}
+  .apply{font:inherit;font-weight:700;padding:7px 14px;border-radius:8px;border:1px solid var(--blue);background:transparent;color:var(--blue);cursor:pointer}
+  .apply:disabled{border-color:var(--line);color:var(--sub);cursor:not-allowed}
+
+  .tablewrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;min-width:900px}
+  th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--line)}
+  th{font-size:12px;color:var(--sub);font-weight:700;background:var(--panel2);position:sticky;top:0}
+  td.team-col{white-space:nowrap;font-weight:700}
+  td .src{font-size:12px;color:var(--sub)}
+  .t-investor{color:#fca5a5}.t-customer{color:#93c5fd}.t-competitor{color:#fcd34d}
+  .edited{margin-top:6px;padding:6px 8px;border-left:3px solid var(--violet);background:#221d36;font-size:13px}
+  .edited b{color:var(--violet)}
+  tr.rejected td:not(.act){opacity:.45}
+  tr.rejected .orig{text-decoration:line-through}
+
+  .act{white-space:nowrap;width:1%}
+  .btns{display:flex;gap:6px}
+  .btn{font:inherit;font-size:13px;font-weight:700;padding:5px 12px;border-radius:7px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);cursor:pointer}
+  .btn:hover{border-color:var(--sub)}
+  .btn.accept.on{background:var(--ok);border-color:var(--ok);color:#06210f}
+  .btn.edit.on{background:var(--violet);border-color:var(--violet);color:#160d33}
+  .btn.reject.on{background:var(--bad);border-color:var(--bad);color:#2a0606}
+  .result{font-size:12px;color:var(--sub);margin-top:5px}
+  .result b{color:var(--ink)}
+  textarea{width:100%;min-height:70px;margin-top:6px;font:inherit;font-size:13px;padding:7px 8px;border-radius:7px;border:1px solid var(--violet);background:#0f1218;color:var(--ink);resize:vertical}
+  .editbar{display:flex;gap:6px;margin-top:6px}
+  .none{color:var(--sub);padding:14px 4px}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#2a3040;color:var(--ink);padding:9px 16px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none}
+  .toast.show{opacity:1}
+  .offline{color:var(--bad);font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <h1>레드팀 모니터 · 야시장 오늘의 매대판</h1>
+      <p>bm/bm_canvas.md 를 redteam-investor · redteam-customer · redteam-competitor 3개가 동시에 검토합니다. 실행은 열려 있는 Claude 세션이 맡습니다.</p>
+      <div class="status-line" id="statusLine">상태 불러오는 중…</div>
+    </div>
+    <button class="run" id="runBtn">▶ 레드팀 실행</button>
+  </header>
+
+  <section class="teams" id="teams"></section>
+
+  <section class="panel">
+    <h2>실행 로그 <small>bm/monitor/run_log.md 에도 남습니다</small></h2>
+    <div class="log" id="log"></div>
+  </section>
+
+  <section class="panel">
+    <h2>
+      <span>사람 결정이 필요한 항목</span>
+      <span style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+        <span class="counter" id="counter"></span>
+        <button class="apply" id="applyBtn" disabled>캔버스에 반영 요청</button>
+      </span>
+    </h2>
+    <p style="font-size:12px;color:var(--sub);margin-bottom:8px">
+      수용 = 지적 그대로 반영 · 수정 = 고친 내용으로 반영 · 반려 = 의견 무시(캔버스 안 고침). 결과는 bm/redteam_log.md 결정 열에 반영/반박으로 기록됩니다.
+    </p>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>레드팀</th><th>대상 칸</th><th>지적 내용</th><th>근거</th><th>결정</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const TEAMS = [
+  {id:'investor', label:'투자자'},
+  {id:'customer', label:'고객'},
+  {id:'competitor', label:'경쟁사'},
+];
+const STATUS_TXT = {idle:'대기', waiting:'세션 대기', running:'실행 중', done:'검토 완료', error:'오류'};
+const OVERALL_TXT = {idle:'실행 전', requested:'실행 요청됨 · Claude 세션이 받는 중', running:'실행 중', done:'검토 완료', error:'오류'};
+const MAP = {'수용':'반영','수정':'반영','반려':'반박'};
+
+let editing = null;        // 수정 중인 항목 id
+let lastItemsKey = '';
+let lastData = null;
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function toast(msg){
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(()=>t.classList.remove('show'), 2200);
+}
+
+async function api(path, body){
+  const r = await fetch(path, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body||{})});
+  const j = await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error(j.error || ('오류 ' + r.status));
+  return j;
+}
+
+function renderTeams(st){
+  $('#teams').innerHTML = TEAMS.map(t => {
+    const s = st.teams[t.id] || {status:'idle'};
+    const cnt = (lastData?.items||[]).filter(i=>i.team===t.id).length;
+    return `<div class="team ${s.status}">
+      <div class="name">${t.label} <span class="badge">${STATUS_TXT[s.status]||s.status}</span></div>
+      <code>redteam-${t.id}</code>
+      <div class="meta">시작 ${s.started||'–'} · 완료 ${s.finished||'–'}</div>
+      <div class="meta">${s.status==='done' ? `지적 ${cnt}건` : (s.note||'')}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderLog(st){
+  const ev = st.events || [];
+  const box = $('#log');
+  box.innerHTML = ev.length
+    ? ev.slice().reverse().map(e => `<div><time>${esc(e.t)}</time>${esc(e.msg)}</div>`).join('')
+    : '<div class="empty">아직 실행 기록이 없습니다.</div>';
+}
+
+function rowHtml(it){
+  const d = it.decision;
+  const isEdit = editing === it.id;
+  const cls = d === '반려' && !isEdit ? 'rejected' : '';
+  const editedBox = d === '수정' && !isEdit ? `<div class="edited"><b>수정 내용</b> ${esc(it.edited_text)}</div>` : '';
+  const editor = isEdit ? `
+      <textarea id="ed-${esc(it.id)}">${esc(it.edited_text || it.text)}</textarea>
+      <div class="editbar">
+        <button class="btn edit on" data-save="${esc(it.id)}">저장</button>
+        <button class="btn" data-cancel="${esc(it.id)}">취소</button>
+      </div>` : '';
+  const result = d ? `<div class="result">→ <b>${MAP[d]}</b> · ${esc(it.decided_at||'')} · <a href="#" data-undo="${esc(it.id)}" style="color:var(--sub)">결정 취소</a></div>`
+                   : `<div class="result">결정 전</div>`;
+  return `<tr class="${cls}">
+    <td class="team-col t-${it.team}">${TEAMS.find(t=>t.id===it.team)?.label||it.team}<div class="src">#${esc(it.no)}</div></td>
+    <td>${esc(it.cell)}</td>
+    <td><span class="orig">${esc(it.text)}</span>${editedBox}${editor}</td>
+    <td><span class="src">${esc(it.src)}</span></td>
+    <td class="act">
+      <div class="btns">
+        <button class="btn accept ${d==='수용'?'on':''}" data-d="수용" data-id="${esc(it.id)}">수용</button>
+        <button class="btn edit ${d==='수정'||isEdit?'on':''}" data-d="수정" data-id="${esc(it.id)}">수정</button>
+        <button class="btn reject ${d==='반려'?'on':''}" data-d="반려" data-id="${esc(it.id)}">반려</button>
+      </div>
+      ${result}
+    </td>
+  </tr>`;
+}
+
+function renderItems(items, st){
+  const key = JSON.stringify(items) + '|' + editing;
+  if(key === lastItemsKey) return;
+  lastItemsKey = key;
+  $('#rows').innerHTML = items.length
+    ? items.map(rowHtml).join('')
+    : `<tr><td colspan="5" class="none">레드팀 검토가 끝나면 여기에 항목이 표시됩니다.</td></tr>`;
+  const empty = items.filter(i=>!i.decision).length;
+  const c = $('#counter');
+  c.textContent = items.length ? `결정 빈칸 ${empty}개 / 전체 ${items.length}개` : '';
+  c.className = 'counter ' + (empty ? 'left' : 'zero');
+}
+
+function render(data){
+  lastData = data;
+  const st = data.state;
+  const busy = st.status === 'requested' || st.status === 'running';
+  $('#runBtn').disabled = busy;
+  $('#runBtn').textContent = busy ? '● 실행 중…' : '▶ 레드팀 실행';
+  const ap = st.apply || {};
+  $('#statusLine').innerHTML = `상태 <b>${OVERALL_TXT[st.status]||st.status}</b>` +
+    (st.run_id ? ` · 실행 ${esc(st.run_id)}` : '') +
+    (ap.status==='requested' ? ' · 캔버스 반영 요청됨' : ap.status==='done' ? ` · 캔버스 반영 완료 ${esc(ap.finished)}` : '');
+  renderTeams(st);
+  renderLog(st);
+  renderItems(data.items, st);
+  const empty = data.items.filter(i=>!i.decision).length;
+  $('#applyBtn').disabled = !data.items.length || empty > 0 || busy || ap.status === 'requested';
+}
+
+async function refresh(){
+  try{
+    const r = await fetch('/api/state', {cache:'no-store'});
+    render(await r.json());
+  }catch(e){
+    $('#statusLine').innerHTML = '<span class="offline">서버에 연결할 수 없습니다. server.py 가 실행 중인지 확인하세요.</span>';
+  }
+}
+
+$('#runBtn').addEventListener('click', async () => {
+  try{ await api('/api/run'); toast('실행 요청을 보냈습니다.'); refresh(); }
+  catch(e){ toast(e.message); }
+});
+
+$('#applyBtn').addEventListener('click', async () => {
+  try{ await api('/api/apply'); toast('캔버스 반영 요청을 보냈습니다.'); refresh(); }
+  catch(e){ toast(e.message); }
+});
+
+$('#rows').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-d],[data-save],[data-cancel],[data-undo]');
+  if(!b) return;
+  e.preventDefault();
+  try{
+    if(b.dataset.d){
+      const id = b.dataset.id, d = b.dataset.d;
+      if(d === '수정'){ editing = id; lastItemsKey=''; render(lastData); document.getElementById('ed-'+id)?.focus(); return; }
+      await api('/api/decision', {id, decision:d});
+      if(editing === id) editing = null;
+    } else if(b.dataset.save){
+      const id = b.dataset.save;
+      const text = document.getElementById('ed-'+id).value;
+      await api('/api/decision', {id, decision:'수정', text});
+      editing = null;
+    } else if(b.dataset.cancel){
+      editing = null;
+    } else if(b.dataset.undo){
+      await api('/api/decision', {id:b.dataset.undo, decision:null});
+    }
+    lastItemsKey=''; refresh();
+  }catch(err){ toast(err.message); }
+});
+
+refresh();
+setInterval(() => { if(!editing) refresh(); else fetch('/api/state',{cache:'no-store'}).then(r=>r.json()).then(d=>{ lastData=d; renderTeams(d.state); renderLog(d.state); }).catch(()=>{}); }, 1500);
+</script>
+</body>
+</html>

@@ -1,0 +1,63 @@
+{
+  "run_id": "20261111-121224",
+  "status": "done",
+  "teams": {
+    "investor": {
+      "status": "done",
+      "started": "2026-11-11 12:12:33",
+      "finished": "2026-11-11 12:14:59",
+      "note": ""
+    },
+    "customer": {
+      "status": "done",
+      "started": "2026-11-11 12:12:33",
+      "finished": "2026-11-11 12:14:59",
+      "note": ""
+    },
+    "competitor": {
+      "status": "done",
+      "started": "2026-11-11 12:12:33",
+      "finished": "2026-11-11 12:14:16",
+      "note": ""
+    }
+  },
+  "events": [
+    {
+      "t": "2026-11-11 12:12:24",
+      "msg": "[20261111-121224] 실행 요청 · Claude 세션 대기 (run_20261111_121224.json)"
+    },
+    {
+      "t": "2026-11-11 12:12:33",
+      "msg": "redteam-investor(투자자) 실행 시작"
+    },
+    {
+      "t": "2026-11-11 12:12:33",
+      "msg": "redteam-customer(고객) 실행 시작"
+    },
+    {
+      "t": "2026-11-11 12:12:33",
+      "msg": "redteam-competitor(경쟁사) 실행 시작"
+    },
+    {
+      "t": "2026-11-11 12:14:16",
+      "msg": "redteam-competitor(경쟁사) 검토 완료"
+    },
+    {
+      "t": "2026-11-11 12:14:59",
+      "msg": "redteam-investor(투자자) 검토 완료"
+    },
+    {
+      "t": "2026-11-11 12:14:59",
+      "msg": "redteam-customer(고객) 검토 완료"
+    },
+    {
+      "t": "2026-11-11 12:14:59",
+      "msg": "[20261111-121224] 레드팀 3개 검토 완료 · 결정 필요 항목 46개 · redteam_log.md 생성"
+    }
+  ],
+  "apply": {
+    "status": "idle",
+    "requested": null,
+    "finished": null
+  }
+}
