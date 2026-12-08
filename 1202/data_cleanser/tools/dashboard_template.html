@@ -1,0 +1,585 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>클린징 결과 대시보드</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f7;
+  --surface-1: #fcfcfb;
+  --text-primary: #0b0b0b;
+  --text-secondary: #52514e;
+  --text-muted: #898781;
+  --grid: #e1e0d9;
+  --axis: #c3c2b7;
+  --border: rgba(11,11,11,0.10);
+  --series-1: #2a78d6;
+  --series-1-hover: #1c5cab;
+  --serious: #ec835a;
+  --accent-wash: rgba(42,120,214,0.10);
+  --shadow: 0 1px 2px rgba(0,0,0,0.04), 0 4px 16px rgba(0,0,0,0.04);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page: #0d0d0d;
+    --surface-1: #1a1a19;
+    --text-primary: #f0efec;
+    --text-secondary: #c3c2b7;
+    --text-muted: #898781;
+    --grid: #2c2c2a;
+    --axis: #383835;
+    --border: rgba(255,255,255,0.10);
+    --series-1: #3987e5;
+    --series-1-hover: #86b6ef;
+    --serious: #ec835a;
+    --accent-wash: rgba(57,135,229,0.16);
+    --shadow: none;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0d0d0d;
+  --surface-1: #1a1a19;
+  --text-primary: #f0efec;
+  --text-secondary: #c3c2b7;
+  --text-muted: #898781;
+  --grid: #2c2c2a;
+  --axis: #383835;
+  --border: rgba(255,255,255,0.10);
+  --series-1: #3987e5;
+  --series-1-hover: #86b6ef;
+  --serious: #ec835a;
+  --accent-wash: rgba(57,135,229,0.16);
+  --shadow: none;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--page);
+  color: var(--text-primary);
+  font: 14px/1.5 system-ui, -apple-system, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.wrap { max-width: 1240px; margin: 0 auto; padding: 28px 24px 64px; }
+header { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+h1 { font-size: 24px; margin: 0 0 4px; letter-spacing: -0.01em; }
+.sub { color: var(--text-secondary); font-size: 13px; }
+.badge { display: inline-block; font-size: 11px; padding: 1px 8px; border-radius: 99px; border: 1px solid var(--border); color: var(--text-secondary); margin-left: 6px; vertical-align: 2px; }
+
+.controls {
+  position: sticky; top: 0; z-index: 5;
+  background: color-mix(in srgb, var(--page) 88%, transparent);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border);
+  margin: 0 -24px 20px; padding: 12px 24px;
+  display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center;
+}
+.toggle { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; font-size: 13px; }
+.toggle input { position: absolute; opacity: 0; pointer-events: none; }
+.switch { width: 34px; height: 20px; border-radius: 99px; background: var(--axis); position: relative; transition: background .15s; flex: none; }
+.switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s; box-shadow: 0 1px 2px rgba(0,0,0,.25); }
+.toggle input:checked + .switch { background: var(--series-1); }
+.toggle input:checked + .switch::after { transform: translateX(14px); }
+.toggle input:focus-visible + .switch { outline: 2px solid var(--series-1); outline-offset: 2px; }
+.slider { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; }
+.slider input { width: 130px; accent-color: var(--series-1); }
+.slider output { font-variant-numeric: tabular-nums; min-width: 34px; font-weight: 600; }
+.sep { width: 1px; height: 22px; background: var(--border); }
+button.reset {
+  margin-left: auto; font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); cursor: pointer;
+}
+button.reset:hover { background: var(--accent-wash); }
+
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 14px; }
+.tile, .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow); }
+.tile { padding: 16px 18px; }
+.tile .k { color: var(--text-secondary); font-size: 13px; }
+.tile .v { font-size: 30px; font-weight: 650; letter-spacing: -0.02em; margin-top: 2px; }
+.tile .d { font-size: 12px; color: var(--text-muted); margin-top: 2px; min-height: 18px; }
+.tile .d b { color: var(--text-secondary); font-weight: 600; }
+
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.card { padding: 16px 18px 14px; min-width: 0; }
+.card.full { grid-column: 1 / -1; }
+.card h2 { font-size: 15px; margin: 0; }
+.card .desc { color: var(--text-secondary); font-size: 12.5px; margin: 2px 0 10px; }
+.card .head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
+.card select { font: inherit; font-size: 13px; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); max-width: 100%; }
+.chart { width: 100%; position: relative; }
+.chart svg { display: block; overflow: visible; }
+.legend { display: flex; gap: 14px; font-size: 12px; color: var(--text-secondary); margin-top: 6px; flex-wrap: wrap; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+.empty { color: var(--text-muted); font-size: 13px; padding: 24px 0; text-align: center; }
+
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--grid); }
+th { color: var(--text-secondary); font-weight: 600; font-size: 12px; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+.tablebox { max-height: 330px; overflow: auto; }
+.pill { display: inline-block; padding: 0 7px; border-radius: 6px; background: var(--accent-wash); }
+
+#tip {
+  position: fixed; pointer-events: none; z-index: 20; opacity: 0; transition: opacity .08s;
+  background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--border);
+  border-radius: 8px; padding: 7px 10px; font-size: 12.5px; box-shadow: 0 4px 18px rgba(0,0,0,.14); max-width: 320px;
+}
+#tip .t { color: var(--text-secondary); font-size: 12px; }
+#tip .v { font-weight: 650; font-variant-numeric: tabular-nums; }
+.note { color: var(--text-muted); font-size: 12px; margin-top: 18px; }
+
+@media (max-width: 900px) {
+  .tiles { grid-template-columns: repeat(2, 1fr); }
+  .grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .wrap { padding: 18px 16px 48px; }
+  .controls { margin: 0 -16px 16px; padding: 10px 16px; }
+  .sep { display: none; }
+  button.reset { margin-left: 0; }
+  .tile .v { font-size: 24px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>클린징 결과 대시보드</h1>
+      <div class="sub" id="meta"></div>
+    </div>
+  </header>
+
+  <div class="controls" role="group" aria-label="클린징 설정">
+    <label class="toggle"><input type="checkbox" id="opt-d"><span class="switch"></span>같은 ID 중복 정리</label>
+    <label class="toggle"><input type="checkbox" id="opt-m"><span class="switch"></span>개인정보 마스킹</label>
+    <label class="toggle"><input type="checkbox" id="opt-k"><span class="switch"></span>시간대 → KST</label>
+    <span class="sep"></span>
+    <label class="slider" title="조회수·좋아요 등 횟수 컬럼: Q3 + k × IQR 를 넘으면 이상치">횟수 컬럼 이상치 k
+      <input type="range" id="opt-kc" min="1.5" max="20" step="0.5"><output id="out-kc"></output></label>
+    <label class="slider" id="wrap-ko" title="그 밖의 숫자 컬럼 이상치 기준">기타 숫자 k
+      <input type="range" id="opt-ko" min="1" max="10" step="0.5"><output id="out-ko"></output></label>
+    <label class="slider" title="자모 단위 유사도가 이 값 이상이면 오타 의심">오타 유사도
+      <input type="range" id="opt-sim" min="0.6" max="0.98" step="0.01"><output id="out-sim"></output></label>
+    <button class="reset" id="reset" type="button">기본값으로</button>
+  </div>
+
+  <section class="tiles" aria-label="핵심 지표">
+    <div class="tile"><div class="k">정제 후 행 수</div><div class="v" id="t-rows"></div><div class="d" id="t-rows-d"></div></div>
+    <div class="tile"><div class="k">자동 수정</div><div class="v" id="t-chg"></div><div class="d" id="t-chg-d"></div></div>
+    <div class="tile"><div class="k">검토 필요</div><div class="v" id="t-iss"></div><div class="d" id="t-iss-d"></div></div>
+    <div class="tile"><div class="k">제거된 행</div><div class="v" id="t-rem"></div><div class="d" id="t-rem-d"></div></div>
+  </section>
+
+  <section class="grid">
+    <div class="card">
+      <h2>자동 수정 - 규칙별 건수</h2>
+      <div class="desc">값을 직접 고친 건수 (_변경로그 시트)</div>
+      <div class="chart" id="c-changes"></div>
+    </div>
+    <div class="card">
+      <h2>검토 필요 - 유형별 건수</h2>
+      <div class="desc">자동으로 고치지 않고 표시만 한 항목. <span class="pill">조정</span> 표시는 위 슬라이더로 바뀝니다.</div>
+      <div class="chart" id="c-issues"></div>
+    </div>
+
+    <div class="card">
+      <div class="head">
+        <div><h2>숫자 분포와 이상치 기준</h2><div class="desc" id="hist-desc"></div></div>
+        <select id="num-col" aria-label="숫자 컬럼 선택"></select>
+      </div>
+      <div class="chart" id="c-hist"></div>
+      <div class="legend"><span><i style="background:var(--series-1)"></i>정상 범위</span><span><i style="background:var(--serious)"></i>이상치 의심 구간</span></div>
+    </div>
+    <div class="card">
+      <h2>이상치 기준(k)에 따른 의심 건수</h2>
+      <div class="desc" id="ksens-desc"></div>
+      <div class="chart" id="c-ksens"></div>
+    </div>
+
+    <div class="card">
+      <h2>오타·유사 표기 의심 목록</h2>
+      <div class="desc" id="typo-desc"></div>
+      <div class="tablebox" id="typo-table"></div>
+    </div>
+    <div class="card">
+      <h2>유사도 기준에 따른 오타 의심 행 수</h2>
+      <div class="desc">기준을 낮출수록 더 많은 표기를 오타로 의심합니다</div>
+      <div class="chart" id="c-ssens"></div>
+    </div>
+
+    <div class="card">
+      <h2>월별 게시 건수</h2>
+      <div class="desc" id="month-desc"></div>
+      <div class="chart" id="c-month"></div>
+    </div>
+    <div class="card">
+      <h2>제거된 행 - 사유별</h2>
+      <div class="desc">지운 행 전체는 _제거된행 시트에 남아 있어 복구할 수 있습니다</div>
+      <div class="chart" id="c-removed"></div>
+    </div>
+
+    <div class="card full">
+      <h2>컬럼별 결측률</h2>
+      <div class="desc">정제 후 빈값 비율. 유형은 엔진이 컬럼 이름과 값의 모양으로 추정했습니다</div>
+      <div class="chart" id="c-missing"></div>
+    </div>
+  </section>
+  <div class="note" id="note"></div>
+</div>
+<div id="tip" role="tooltip"></div>
+
+<script>
+const DATA = /*__DATA__*/null;
+
+const $ = (id) => document.getElementById(id);
+const fmt = (n) => (n == null ? "-" : Number(n).toLocaleString("ko-KR", { maximumFractionDigits: 2 }));
+const pct = (r) => (r * 100).toLocaleString("ko-KR", { maximumFractionDigits: 1 }) + "%";
+const sum = (o) => Object.values(o || {}).reduce((a, b) => a + b, 0);
+const NS = "http://www.w3.org/2000/svg";
+const PARAM_KINDS = ["이상치 의심", "오타·유사 표기 의심"];
+
+function el(tag, attrs = {}, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function textW(s, px = 12) {
+  let w = 0;
+  for (const ch of s) w += ch.charCodeAt(0) > 0x2e80 ? px : px * 0.58;
+  return w;
+}
+function clip(s, maxW, px = 12) {
+  if (textW(s, px) <= maxW) return s;
+  let out = "";
+  for (const ch of s) { if (textW(out + ch + "…", px) > maxW) break; out += ch; }
+  return out + "…";
+}
+function niceTicks(max, n = 4) {
+  if (max <= 0) return [0, 1];
+  const raw = max / n, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= raw);
+  const ticks = [];
+  for (let v = 0; v <= max + step * 0.001; v += step) ticks.push(+v.toFixed(10));
+  if (ticks[ticks.length - 1] < max) ticks.push(+(ticks[ticks.length - 1] + step).toFixed(10));
+  return ticks;
+}
+function compact(n) {
+  const a = Math.abs(n);
+  if (a >= 1e8) return +(n / 1e8).toFixed(1) + "억";
+  if (a >= 1e4) return +(n / 1e4).toFixed(1) + "만";
+  return fmt(n);
+}
+
+// ---------------- tooltip ----------------
+const tip = $("tip");
+function showTip(evt, title, value, extra) {
+  tip.innerHTML = `<div class="t"></div><div class="v"></div>${extra ? '<div class="t x"></div>' : ""}`;
+  tip.querySelector(".t").textContent = title;
+  tip.querySelector(".v").textContent = value;
+  if (extra) tip.querySelector(".x").textContent = extra;
+  tip.style.opacity = 1;
+  const r = tip.getBoundingClientRect();
+  let x = evt.clientX + 14, y = evt.clientY + 14;
+  if (x + r.width > innerWidth - 8) x = evt.clientX - r.width - 14;
+  if (y + r.height > innerHeight - 8) y = evt.clientY - r.height - 14;
+  tip.style.left = x + "px"; tip.style.top = y + "px";
+}
+function hideTip() { tip.style.opacity = 0; }
+
+// ---------------- charts ----------------
+function barPathH(x, y, w, h, r) {           // 오른쪽 끝만 둥근 가로 막대
+  r = Math.min(r, w, h / 2);
+  if (w <= 0) return "";
+  return `M${x},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h - r}Q${x + w},${y + h} ${x + w - r},${y + h}H${x}Z`;
+}
+function barPathV(x, y, w, h, r) {           // 위쪽 끝만 둥근 세로 막대
+  r = Math.min(r, h, w / 2);
+  if (h <= 0) return "";
+  return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`;
+}
+
+function hbar(box, items, opts = {}) {
+  box.innerHTML = "";
+  if (!items.length) { box.innerHTML = `<div class="empty">${opts.empty || "해당 없음"}</div>`; return; }
+  const W = box.clientWidth, rowH = 26, gap = 6;
+  const labelW = Math.min(240, Math.max(110, W * 0.42));
+  const valueW = 64, plotW = Math.max(40, W - labelW - valueW - 8);
+  const H = items.length * (rowH + gap);
+  const svg = el("svg", { width: W, height: H, role: "img", "aria-label": opts.label || "" }, box);
+  const max = opts.max || Math.max(...items.map((d) => d.value), 1);
+  items.forEach((d, i) => {
+    const y = i * (rowH + gap), bh = 14, by = y + (rowH - bh) / 2;
+    const g = el("g", { class: "row" }, svg);
+    const lbl = d.tag ? d.label + "  " : d.label;
+    const t = el("text", { x: 0, y: y + rowH / 2 + 4, "font-size": 12, fill: "var(--text-secondary)" }, g);
+    t.textContent = clip(d.label, labelW - (d.tag ? 44 : 10));
+    if (d.tag) {
+      const tw = textW(t.textContent) + 6;
+      el("rect", { x: tw, y: y + rowH / 2 - 8, width: 30, height: 16, rx: 5, fill: "var(--accent-wash)" }, g);
+      const tt = el("text", { x: tw + 15, y: y + rowH / 2 + 4, "font-size": 10.5, "text-anchor": "middle", fill: "var(--text-secondary)" }, g);
+      tt.textContent = "조정";
+    }
+    const w = (d.value / max) * plotW;
+    el("rect", { x: labelW, y: by, width: plotW, height: bh, fill: "transparent" }, g);
+    const bar = el("path", { d: barPathH(labelW, by, Math.max(w, d.value > 0 ? 2 : 0), bh, 4), fill: "var(--series-1)" }, g);
+    const v = el("text", { x: labelW + w + 6, y: y + rowH / 2 + 4, "font-size": 12, fill: "var(--text-primary)", "font-variant-numeric": "tabular-nums" }, g);
+    v.textContent = opts.valueFmt ? opts.valueFmt(d.value, d) : fmt(d.value);
+    el("rect", { x: 0, y, width: W, height: rowH + gap, fill: "transparent" }, g);
+    g.addEventListener("mousemove", (e) => { bar.setAttribute("fill", "var(--series-1-hover)"); showTip(e, d.label, v.textContent, d.extra); });
+    g.addEventListener("mouseleave", () => { bar.setAttribute("fill", "var(--series-1)"); hideTip(); });
+  });
+}
+
+function columns(box, items, opts = {}) {
+  box.innerHTML = "";
+  if (!items.length) { box.innerHTML = `<div class="empty">${opts.empty || "해당 없음"}</div>`; return; }
+  const W = box.clientWidth, H = opts.height || 220, ml = 44, mr = 8, mt = 10, mb = 28;
+  const pw = W - ml - mr, ph = H - mt - mb;
+  const ticks = niceTicks(Math.max(...items.map((d) => d.value), 1));
+  const ymax = ticks[ticks.length - 1];
+  const svg = el("svg", { width: W, height: H, role: "img", "aria-label": opts.label || "" }, box);
+  ticks.forEach((t) => {
+    const y = mt + ph - (t / ymax) * ph;
+    el("line", { x1: ml, x2: W - mr, y1: y, y2: y, stroke: t === 0 ? "var(--axis)" : "var(--grid)", "stroke-width": 1 }, svg);
+    const tx = el("text", { x: ml - 6, y: y + 4, "font-size": 11, "text-anchor": "end", fill: "var(--text-muted)" }, svg);
+    tx.textContent = compact(t);
+  });
+  const slot = pw / items.length, bw = Math.max(2, Math.min(36, slot - 2));
+  const every = Math.ceil(items.length / Math.max(1, Math.floor(pw / 44)));
+  items.forEach((d, i) => {
+    const x = ml + i * slot + (slot - bw) / 2, h = (d.value / ymax) * ph;
+    const g = el("g", {}, svg);
+    el("rect", { x: ml + i * slot, y: mt, width: slot, height: ph, fill: "transparent" }, g);
+    const bar = el("path", { d: barPathV(x, mt + ph - h, bw, h, 4), fill: d.color || "var(--series-1)" }, g);
+    if (i % every === 0) {
+      const tx = el("text", { x: ml + i * slot + slot / 2, y: H - 8, "font-size": 11, "text-anchor": "middle", fill: "var(--text-muted)" }, svg);
+      tx.textContent = d.short || d.label;
+    }
+    g.addEventListener("mousemove", (e) => { bar.setAttribute("opacity", 0.75); showTip(e, d.label, fmt(d.value) + (opts.unit || ""), d.extra); });
+    g.addEventListener("mouseleave", () => { bar.setAttribute("opacity", 1); hideTip(); });
+  });
+  if (opts.markers) opts.markers(svg, { ml, mt, pw, ph, W, H });
+}
+
+function line(box, pts, opts) {
+  box.innerHTML = "";
+  const W = box.clientWidth, H = 220, ml = 44, mr = 14, mt = 14, mb = 30;
+  const pw = W - ml - mr, ph = H - mt - mb;
+  const xs = pts.map((p) => p.x), x0 = Math.min(...xs), x1 = Math.max(...xs);
+  const ticks = niceTicks(Math.max(...pts.map((p) => p.y), 1));
+  const ymax = ticks[ticks.length - 1];
+  const X = (x) => ml + ((x - x0) / (x1 - x0 || 1)) * pw, Y = (y) => mt + ph - (y / ymax) * ph;
+  const svg = el("svg", { width: W, height: H, role: "img", "aria-label": opts.label }, box);
+  ticks.forEach((t) => {
+    el("line", { x1: ml, x2: W - mr, y1: Y(t), y2: Y(t), stroke: t === 0 ? "var(--axis)" : "var(--grid)" }, svg);
+    const tx = el("text", { x: ml - 6, y: Y(t) + 4, "font-size": 11, "text-anchor": "end", fill: "var(--text-muted)" }, svg);
+    tx.textContent = compact(t);
+  });
+  opts.xticks.forEach((t, i) => {
+    const last = i === opts.xticks.length - 1;
+    const tx = el("text", { x: X(t), y: H - 8, "font-size": 11, "text-anchor": last ? "end" : i === 0 ? "start" : "middle", fill: "var(--text-muted)" }, svg);
+    tx.textContent = (i === 0 ? opts.xlabel + " " : "") + opts.xfmt(t);
+  });
+  el("path", { d: pts.map((p, i) => (i ? "L" : "M") + X(p.x) + "," + Y(p.y)).join(""), fill: "none", stroke: "var(--series-1)", "stroke-width": 2, "stroke-linejoin": "round" }, svg);
+  // 현재 값 표시
+  const cur = pts.reduce((a, p) => (Math.abs(p.x - opts.current) < Math.abs(a.x - opts.current) ? p : a), pts[0]);
+  el("line", { x1: X(cur.x), x2: X(cur.x), y1: mt, y2: mt + ph, stroke: "var(--axis)", "stroke-dasharray": "3 3" }, svg);
+  el("circle", { cx: X(cur.x), cy: Y(cur.y), r: 5, fill: "var(--series-1)", stroke: "var(--surface-1)", "stroke-width": 2 }, svg);
+  const cl = el("text", { x: Math.min(X(cur.x) + 8, W - mr - 70), y: Math.max(Y(cur.y) - 10, mt + 10), "font-size": 12, fill: "var(--text-primary)", "font-weight": 600 }, svg);
+  cl.textContent = `현재 ${fmt(cur.y)}건`;
+  // 크로스헤어
+  const hl = el("line", { y1: mt, y2: mt + ph, stroke: "var(--text-muted)", opacity: 0 }, svg);
+  const hd = el("circle", { r: 4, fill: "var(--series-1)", stroke: "var(--surface-1)", "stroke-width": 2, opacity: 0 }, svg);
+  const hit = el("rect", { x: ml, y: mt, width: pw, height: ph, fill: "transparent" }, svg);
+  hit.addEventListener("mousemove", (e) => {
+    const bx = svg.getBoundingClientRect().left, xv = x0 + ((e.clientX - bx - ml) / pw) * (x1 - x0);
+    const p = pts.reduce((a, q) => (Math.abs(q.x - xv) < Math.abs(a.x - xv) ? q : a), pts[0]);
+    hl.setAttribute("x1", X(p.x)); hl.setAttribute("x2", X(p.x)); hl.setAttribute("opacity", 0.6);
+    hd.setAttribute("cx", X(p.x)); hd.setAttribute("cy", Y(p.y)); hd.setAttribute("opacity", 1);
+    showTip(e, `${opts.xlabel} ${opts.xfmt(p.x)}`, `${fmt(p.y)}건`, opts.hint);
+  });
+  hit.addEventListener("mouseleave", () => { hl.setAttribute("opacity", 0); hd.setAttribute("opacity", 0); hideTip(); });
+}
+
+// ---------------- 계산 ----------------
+const sortedCache = new Map();
+function sorted(col) {
+  const key = state.d + "|" + col.col;
+  if (!sortedCache.has(key)) sortedCache.set(key, [...col.values].sort((a, b) => a - b));
+  return sortedCache.get(key);
+}
+function bounds(col, k) {
+  const s = sorted(col);
+  if (s.length < 10) return null;
+  const q1 = s[Math.floor(s.length / 4)], q3 = s[Math.floor((3 * s.length) / 4)], iqr = q3 - q1;
+  if (iqr <= 0) return null;
+  return [q1 - k * iqr, q3 + k * iqr];
+}
+function outlierCount(col, k) {
+  const b = bounds(col, k);
+  if (!b) return 0;
+  const s = sorted(col);
+  let n = 0;
+  for (const v of s) if (v < b[0] || v > b[1]) n++;
+  return n;
+}
+const kOf = (col) => (col.is_count ? state.kc : state.ko);
+const typoPairs = (det, th) => det.pairs.filter((p) => p.ratio >= th - 1e-9);
+const typoRows = (det, th) => typoPairs(det, th).reduce((a, p) => a + p.rare_n, 0);
+
+function compute(s) {
+  const run = DATA.runs[`d${s.d}m${s.m}k${s.k}`], det = DATA.detail["d" + s.d];
+  const outliers = det.numeric.reduce((a, c) => a + outlierCount(c, c.is_count ? s.kc : s.ko), 0);
+  const typos = typoRows(det, s.sim);
+  const issues = { ...run.issues };
+  if (outliers) issues["이상치 의심"] = outliers;
+  if (typos) issues["오타·유사 표기 의심"] = typos;
+  return { run, det, issues, outliers, typos };
+}
+
+// ---------------- 상태 ----------------
+const D = DATA.defaults;
+const DEFAULT = { d: 1, m: 0, k: 1, kc: D.k_count, ko: D.k, sim: D.sim, col: 0 };
+let state = { ...DEFAULT };
+
+function syncControls() {
+  $("opt-d").checked = !!state.d; $("opt-m").checked = !!state.m; $("opt-k").checked = !!state.k;
+  $("opt-kc").value = state.kc; $("out-kc").textContent = (+state.kc).toFixed(1);
+  $("opt-ko").value = state.ko; $("out-ko").textContent = (+state.ko).toFixed(1);
+  $("opt-sim").value = state.sim; $("out-sim").textContent = (+state.sim).toFixed(2);
+  $("num-col").value = state.col;
+}
+
+function deltaText(cur, base) {
+  const d = cur - base;
+  if (!d) return "기본 설정과 같음";
+  return `기본 설정 대비 <b>${d > 0 ? "+" : "−"}${fmt(Math.abs(d))}</b>`;
+}
+
+function render() {
+  const c = compute(state), b = compute({ ...DEFAULT, col: state.col });
+  const { run, det } = c;
+
+  // 타일
+  $("t-rows").textContent = fmt(run.rows_after);
+  $("t-rows-d").innerHTML = `원본 ${fmt(run.rows_before)}행 · ` + deltaText(run.rows_after, b.run.rows_after);
+  $("t-chg").textContent = fmt(sum(run.changes));
+  $("t-chg-d").innerHTML = deltaText(sum(run.changes), sum(b.run.changes));
+  $("t-iss").textContent = fmt(sum(c.issues));
+  $("t-iss-d").innerHTML = deltaText(sum(c.issues), sum(b.issues));
+  $("t-rem").textContent = fmt(sum(run.removed));
+  $("t-rem-d").innerHTML = deltaText(sum(run.removed), sum(b.run.removed));
+
+  hbar($("c-changes"), Object.entries(run.changes).map(([k, v]) => ({ label: k, value: v })).sort((a, b) => b.value - a.value),
+    { label: "자동 수정 규칙별 건수" });
+  const issueItems = Object.entries(c.issues).map(([k, v]) => ({ label: k, value: v, tag: PARAM_KINDS.includes(k) }));
+  for (const k of PARAM_KINDS) if (!(k in c.issues)) issueItems.push({ label: k, value: 0, tag: true });
+  hbar($("c-issues"), issueItems.sort((a, b) => b.value - a.value), { label: "검토 필요 유형별 건수" });
+  hbar($("c-removed"), Object.entries(run.removed).map(([k, v]) => ({ label: k, value: v })).sort((a, b) => b.value - a.value),
+    { label: "제거 사유별 행 수", empty: "제거된 행이 없습니다" });
+
+  renderHist(det);
+  renderTypos(det);
+  renderMonth(det);
+  hbar($("c-missing"), det.profile.filter((p) => p.missing > 0).sort((a, b) => b.rate - a.rate)
+      .map((p) => ({ label: `${p.col} (${p.type})`, value: p.rate, extra: `빈값 ${fmt(p.missing)}행 · 고유값 ${fmt(p.unique)}개` })),
+    { max: 1, valueFmt: (v) => pct(v), label: "컬럼별 결측률", empty: "빈값이 있는 컬럼이 없습니다" });
+}
+
+function renderHist(det) {
+  const box = $("c-hist"), cols = det.numeric;
+  if (!cols.length) { box.innerHTML = '<div class="empty">숫자 컬럼이 없습니다</div>'; $("c-ksens").innerHTML = ""; return; }
+  const col = cols[Math.min(state.col, cols.length - 1)], k = kOf(col), s = sorted(col), bd = bounds(col, k);
+  const med = Math.abs(s[Math.floor(s.length / 2)] || 0);
+  const span = Math.max(Math.abs(s[0] ?? 0), Math.abs(s[s.length - 1] ?? 0));
+  const useLog = span > 50 * Math.max(med, 1);   // 꼬리가 긴 분포는 부호 유지 로그 눈금
+  const tf = useLog ? (v) => Math.sign(v) * Math.log10(1 + Math.abs(v)) : (v) => v;
+  const inv = useLog ? (t) => Math.sign(t) * (Math.pow(10, Math.abs(t)) - 1) : (t) => t;
+  const lo = tf(s[0] ?? 0), hi = tf(s[s.length - 1] ?? 1), nb = 28, w = (hi - lo) / nb || 1;
+  const bins = Array.from({ length: nb }, (_, i) => ({ a: inv(lo + i * w), b: inv(lo + (i + 1) * w), n: 0 }));
+  for (const v of s) bins[Math.min(nb - 1, Math.floor((tf(v) - lo) / w))].n++;
+  const out = bd ? s.filter((v) => v < bd[0] || v > bd[1]).length : 0;
+  $("hist-desc").textContent = bd
+    ? `${col.col} · 정상 범위 ${compact(Math.round(bd[0]))} ~ ${compact(Math.round(bd[1]))} (k=${(+k).toFixed(1)}) · 이상치 ${fmt(out)}건${useLog ? " · 가로축 로그 눈금" : ""}`
+    : `${col.col} · 값이 적거나 퍼짐이 없어 이상치를 계산하지 않습니다`;
+  columns(box, bins.map((bn) => {
+    const bad = bd && (bn.a > bd[1] || bn.b < bd[0]);
+    return { label: `${compact(Math.round(bn.a))} ~ ${compact(Math.round(bn.b))}`, short: compact(Math.round(bn.a)), value: bn.n,
+             color: bad ? "var(--serious)" : "var(--series-1)", extra: bad ? "이상치 의심 구간" : "" };
+  }), {
+    unit: "건", label: "숫자 분포 히스토그램", height: 230,
+    markers: (svg, g) => {
+      if (!bd || tf(bd[1]) > hi) return;
+      const x = g.ml + ((tf(bd[1]) - lo) / (hi - lo || 1)) * g.pw;
+      el("line", { x1: x, x2: x, y1: g.mt, y2: g.mt + g.ph, stroke: "var(--text-secondary)", "stroke-dasharray": "4 3" }, svg);
+      const t = el("text", { x: Math.min(x + 5, g.W - 80), y: g.mt + 12, "font-size": 11.5, fill: "var(--text-secondary)" }, svg);
+      t.textContent = `기준 ${compact(Math.round(bd[1]))}`;
+    },
+  });
+  // 민감도
+  const ks = [], kmin = col.is_count ? 1.5 : 1, kmax = col.is_count ? 20 : 10;
+  for (let x = kmin; x <= kmax + 1e-9; x += 0.5) ks.push({ x, y: outlierCount(col, x) });
+  $("ksens-desc").textContent = `${col.col} · ${col.is_count ? "횟수 컬럼 이상치 k" : "기타 숫자 k"} 슬라이더와 연동`;
+  line($("c-ksens"), ks, { current: k, xlabel: "k", xfmt: (v) => (+v).toFixed(v % 1 ? 1 : 0), label: "이상치 기준 민감도",
+    xticks: col.is_count ? [2, 5, 10, 15, 20] : [1, 3, 5, 7, 10], hint: "Q3 + k × IQR 를 넘으면 이상치" });
+}
+
+function renderTypos(det) {
+  const list = typoPairs(det, state.sim).sort((a, b) => b.ratio - a.ratio || b.rare_n - a.rare_n);
+  const rows = list.reduce((a, p) => a + p.rare_n, 0);
+  $("typo-desc").textContent = `유사도 ${(+state.sim).toFixed(2)} 이상 · 표기 ${fmt(list.length)}개 · ${fmt(rows)}행`;
+  const box = $("typo-table");
+  if (!list.length) { box.innerHTML = '<div class="empty">이 기준에서는 오타 의심 표기가 없습니다</div>'; }
+  else {
+    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    box.innerHTML = `<table><thead><tr><th>컬럼</th><th>의심 표기</th><th>비슷한 주 표기</th><th class="n">건수</th><th class="n">유사도</th></tr></thead><tbody>` +
+      list.map((p) => `<tr><td>${esc(p.col)}</td><td><b>${esc(p.rare)}</b></td><td>${esc(p.common)} <span style="color:var(--text-muted)">(${fmt(p.common_n)})</span></td><td class="n">${fmt(p.rare_n)}</td><td class="n">${p.ratio.toFixed(2)}</td></tr>`).join("") +
+      `</tbody></table>`;
+  }
+  const pts = [];
+  for (let x = 0.6; x <= 0.98 + 1e-9; x += 0.01) pts.push({ x: +x.toFixed(2), y: typoRows(det, x) });
+  line($("c-ssens"), pts, { current: state.sim, xlabel: "유사도", xfmt: (v) => (+v).toFixed(2), label: "유사도 기준 민감도",
+    xticks: [0.6, 0.7, 0.8, 0.9, 0.98], hint: "자모 단위 유사도" });
+}
+
+function renderMonth(det) {
+  const m = det.monthly;
+  if (!m || !m.counts) { $("c-month").innerHTML = '<div class="empty">날짜 컬럼이 없습니다</div>'; $("month-desc").textContent = ""; return; }
+  const items = Object.entries(m.counts).map(([k, v]) => ({ label: k, short: k.slice(2).replace("-", "."), value: v }));
+  $("month-desc").textContent = `'${m.col}' 기준 · 날짜로 바뀐 ${fmt(sum(m.counts))}행` +
+    (m.future ? ` · 미래 날짜 ${fmt(m.future)}행 제외` : "");
+  columns($("c-month"), items, { unit: "건", label: "월별 게시 건수" });
+}
+
+// ---------------- 초기화 ----------------
+function init() {
+  if (!DATA) { document.body.innerHTML = "<p style='padding:24px'>데이터가 없습니다. tools/make_dashboard.py 로 생성하세요.</p>"; return; }
+  $("meta").innerHTML = "";
+  $("meta").append(`원본 파일 ${DATA.file} · 생성 ${DATA.generated}`);
+  if (/sample/i.test(DATA.file)) { const b = document.createElement("span"); b.className = "badge"; b.textContent = "합성 샘플 데이터"; $("meta").append(b); }
+  const det = DATA.detail.d1;
+  const sel = $("num-col");
+  det.numeric.forEach((c, i) => { const o = document.createElement("option"); o.value = i; o.textContent = c.col; sel.appendChild(o); });
+  if (!det.numeric.length) sel.style.display = "none";
+  if (!det.numeric.some((c) => !c.is_count)) $("wrap-ko").style.display = "none";
+  $("note").textContent = "토글 3개는 엔진을 실제로 다시 실행한 결과 8가지 중 하나를 보여 주고, 슬라이더 2개는 브라우저에서 바로 다시 계산합니다. 앱의 기본값은 ID 중복 정리 켬, 마스킹 끔, KST 켬, 횟수 k=" + D.k_count + ", 기타 k=" + D.k + ", 유사도 " + D.sim + "입니다.";
+
+  const bind = (id, key, num) => $(id).addEventListener("input", (e) => {
+    state[key] = num ? +e.target.value : (e.target.checked ? 1 : 0); syncControls(); render();
+  });
+  bind("opt-d", "d"); bind("opt-m", "m"); bind("opt-k", "k");
+  bind("opt-kc", "kc", true); bind("opt-ko", "ko", true); bind("opt-sim", "sim", true);
+  sel.addEventListener("change", (e) => { state.col = +e.target.value; render(); });
+  $("reset").addEventListener("click", () => { state = { ...DEFAULT, col: state.col }; syncControls(); render(); });
+  let t; addEventListener("resize", () => { clearTimeout(t); t = setTimeout(render, 120); });
+  syncControls(); render();
+}
+init();
+</script>
+</body>
+</html>
