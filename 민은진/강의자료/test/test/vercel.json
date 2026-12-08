@@ -1,0 +1,8 @@
+{
+  "framework": null,
+  "buildCommand": "",
+  "installCommand": "",
+  "rewrites": [
+    { "source": "/", "destination": "/product-admin/index.html" }
+  ]
+}
