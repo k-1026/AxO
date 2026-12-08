@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VOC 분류 관제</title>
+<style>
+  :root {
+    --bg: #0b0f14; --panel: #121923; --line: #223041; --text: #e6edf3; --muted: #8b9bb0;
+    --neon: #39ff14; --done: #1f9d55; --fail: #ff4d4f; --warn: #ffb020; --off: #2a3544;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, "Malgun Gothic", sans-serif; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 16px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+  h1 { font-size: 20px; margin: 0; }
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 99px; font-size: 13px; border: 1px solid var(--line); color: var(--muted); margin-left: 8px; }
+  .badge.running { color: var(--neon); border-color: var(--neon); }
+  .badge.done { color: var(--done); border-color: var(--done); }
+  .badge.error, .badge.stopped { color: var(--fail); border-color: var(--fail); }
+  .actions { display: flex; gap: 8px; }
+  button { font: inherit; font-weight: 600; padding: 8px 20px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--text); cursor: pointer; }
+  button:disabled { opacity: .4; cursor: not-allowed; }
+  #run { background: var(--neon); color: #04140a; border-color: var(--neon); }
+  #stop { background: var(--fail); color: #fff; border-color: var(--fail); }
+  .banner { padding: 10px 14px; border-radius: 8px; margin-bottom: 12px; background: #2b2410; border: 1px solid var(--warn); color: var(--warn); display: none; }
+  .msg { padding: 10px 14px; border-radius: 8px; background: var(--panel); border: 1px solid var(--line); margin-bottom: 14px; }
+  .pipeline { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 14px; }
+  .stage { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 10px; text-align: center; }
+  .stage .no { color: var(--muted); font-size: 12px; }
+  .stage .name { font-weight: 600; margin-top: 2px; }
+  .stage .sub { color: var(--muted); font-size: 12px; min-height: 18px; }
+  .lamp { width: 28px; height: 28px; border-radius: 50%; margin: 0 auto 8px; background: var(--off); border: 2px solid #3a4a5f; }
+  .stage.done .lamp { background: var(--done); border-color: var(--done); }
+  .stage.fail .lamp { background: var(--fail); border-color: var(--fail); }
+  .stage.skip .lamp { background: transparent; border-style: dashed; }
+  .stage.active { border-color: var(--neon); }
+  .stage.active .lamp { background: var(--neon); border-color: var(--neon); animation: blink 0.9s ease-in-out infinite; }
+  @keyframes blink {
+    0%, 100% { box-shadow: 0 0 4px 1px var(--neon), 0 0 14px 4px rgba(57,255,20,.55); opacity: 1; }
+    50% { box-shadow: none; opacity: .25; }
+  }
+  @media (prefers-reduced-motion: reduce) { .stage.active .lamp { animation: none; box-shadow: 0 0 14px 4px rgba(57,255,20,.55); } }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+  .card h2 { font-size: 15px; margin: 0 0 10px; color: var(--muted); font-weight: 600; }
+  .bar { height: 10px; border-radius: 6px; background: var(--off); overflow: hidden; }
+  .bar > i { display: block; height: 100%; background: var(--neon); width: 0; transition: width .4s; }
+  .row { display: flex; justify-content: space-between; margin: 10px 0 4px; font-size: 14px; }
+  .big { font-size: 34px; font-weight: 700; line-height: 1.1; }
+  .small { color: var(--muted); font-size: 13px; }
+  .over { color: var(--fail); }
+  .gauge { margin-bottom: 12px; }
+  .gauge .bar { position: relative; }
+  .gauge .bar::after { content: ""; position: absolute; left: 80%; top: -2px; bottom: -2px; width: 2px; background: var(--warn); }
+  .gauge .bar > i.pass { background: var(--done); }
+  .gauge .bar > i.low { background: var(--fail); }
+  .pf { font-weight: 700; }
+  .pf.ok { color: var(--done); } .pf.no { color: var(--fail); }
+  ul { list-style: none; margin: 0; padding: 0; font-size: 13px; color: var(--muted); }
+  li { padding: 3px 0; border-bottom: 1px solid var(--line); }
+  .full { grid-column: 1 / -1; }
+  @media (max-width: 760px) { .pipeline { grid-template-columns: 1fr 1fr; } .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>VOC 분류 관제 <span id="badge" class="badge">대기</span></h1>
+    <div class="actions">
+      <button id="run">실행</button>
+      <button id="stop" disabled>중지</button>
+    </div>
+  </header>
+
+  <div id="demoBanner" class="banner">시뮬레이션 모드입니다. 에이전트는 실행되지 않고, 아래 수치는 모두 가짜 데이터입니다.</div>
+  <div id="msg" class="msg">연결 중…</div>
+
+  <section class="pipeline" id="pipeline"></section>
+
+  <section class="grid">
+    <div class="card">
+      <h2>분류 진행 (묶음별 100건)</h2>
+      <div id="parts"></div>
+    </div>
+    <div class="card">
+      <h2>검토 태그</h2>
+      <div class="big" id="reviewCount">0</div>
+      <div class="small" id="reviewRatio">전체 0건 중 0% (기준: 5% 이하)</div>
+      <div class="bar" style="margin-top:10px"><i id="reviewBar"></i></div>
+    </div>
+    <div class="card">
+      <h2>채점 패널 (각 묶음 80점 이상 합격)</h2>
+      <div id="scores"></div>
+      <div class="small" id="reworkInfo"></div>
+    </div>
+    <div class="card">
+      <h2>최근 훅 이벤트</h2>
+      <ul id="events"><li>아직 이벤트가 없습니다.</li></ul>
+    </div>
+  </section>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const BADGE = { idle: "대기", running: "실행 중", stopped: "중지됨", done: "자동 단계 완료", error: "오류" };
+const STAGE_SUB = { active: "진행 중", done: "완료", fail: "실패", skip: "건너뜀", idle: "" };
+let busy = false;
+
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+
+function renderPipeline(s) {
+  const root = $("pipeline"); root.replaceChildren();
+  s.stage_names.forEach((name, i) => {
+    const st = s.stages[i];
+    const card = el("div", "stage " + st);
+    card.append(el("div", "lamp"), el("div", "no", "단계 " + (i + 1)), el("div", "name", name));
+    let sub = STAGE_SUB[st] || "";
+    if (i === 3 && s.rework_round) sub = (sub ? sub + " · " : "") + s.rework_round + "회차";
+    if (i === 4 && st === "active") sub = "사용자 차례";
+    card.append(el("div", "sub", sub));
+    root.append(card);
+  });
+}
+
+function renderParts(s) {
+  const root = $("parts"); root.replaceChildren();
+  Object.keys(s.parts).forEach(k => {
+    const p = s.parts[k], pct = Math.min(100, Math.round(p.rows / p.target * 100));
+    const row = el("div", "row"); row.append(el("span", "", "part_" + k), el("span", "small", p.rows + " / " + p.target));
+    const bar = el("div", "bar"), fill = el("i"); fill.style.width = pct + "%"; bar.append(fill);
+    root.append(row, bar);
+  });
+}
+
+function renderReview(s) {
+  const r = s.review;
+  $("reviewCount").textContent = r.count + "건";
+  const over = r.ratio > r.limit;
+  $("reviewCount").className = "big" + (over ? " over" : "");
+  $("reviewRatio").textContent = "전체 " + r.total + "건 중 " + r.ratio + "% (기준: " + r.limit + "% 이하)" + (over ? " — 기준 초과" : "");
+  const w = Math.min(100, r.ratio / (r.limit * 2) * 100);
+  const bar = $("reviewBar"); bar.style.width = w + "%"; bar.style.background = over ? "var(--fail)" : "var(--neon)";
+}
+
+function renderScores(s) {
+  const root = $("scores"); root.replaceChildren();
+  ["범위", "근거", "형식"].forEach(k => {
+    const v = s.scores ? s.scores[k] : null;
+    const g = el("div", "gauge");
+    const row = el("div", "row");
+    row.append(el("span", "", k + " 점수"));
+    const right = el("span", "");
+    if (v === null) right.append(el("span", "small", "채점 전"));
+    else {
+      const ok = v >= s.pass_score;
+      right.append(el("span", "", v + "점 "), el("span", "pf " + (ok ? "ok" : "no"), ok ? "합격" : "불합격"));
+    }
+    row.append(right);
+    const bar = el("div", "bar"), fill = el("i", v === null ? "" : (v >= s.pass_score ? "pass" : "low"));
+    fill.style.width = (v || 0) + "%"; bar.append(fill);
+    g.append(row, bar); root.append(g);
+  });
+  $("reworkInfo").textContent = s.rework_round ? "재작업 " + s.rework_round + "회차 진행" : "";
+}
+
+function renderEvents(s) {
+  const ul = $("events"); ul.replaceChildren();
+  if (!s.events.length) { ul.append(el("li", "", "아직 이벤트가 없습니다. (훅이 등록되면 표시됩니다)")); return; }
+  s.events.slice().reverse().forEach(e => {
+    const t = e.ts ? new Date(e.ts * 1000).toLocaleTimeString("ko-KR") : "";
+    ul.append(el("li", "", t + "  " + e.event + (e.tool ? " · " + e.tool : "")));
+  });
+}
+
+function render(s) {
+  const b = $("badge"); b.textContent = BADGE[s.status] || s.status; b.className = "badge " + s.status;
+  $("demoBanner").style.display = s.mode === "demo" ? "block" : "none";
+  $("msg").textContent = s.message;
+  const running = s.status === "running";
+  $("run").disabled = running || busy; $("stop").disabled = !running || busy;
+  renderPipeline(s); renderParts(s); renderReview(s); renderScores(s); renderEvents(s);
+}
+
+async function poll() {
+  try {
+    const r = await fetch("/api/state", { cache: "no-store" });
+    render(await r.json());
+  } catch (e) { $("msg").textContent = "서버에 연결할 수 없습니다. monitor.py가 실행 중인지 확인하세요."; }
+}
+
+async function post(path) {
+  busy = true; $("run").disabled = true; $("stop").disabled = true;
+  try {
+    const r = await fetch(path, { method: "POST" });
+    const j = await r.json();
+    if (!j.ok) $("msg").textContent = j.message;
+  } catch (e) { $("msg").textContent = "요청에 실패했습니다."; }
+  busy = false; poll();
+}
+
+$("run").addEventListener("click", () => post("/api/run"));
+$("stop").addEventListener("click", () => post("/api/stop"));
+poll(); setInterval(poll, 1000);
+</script>
+</body>
+</html>

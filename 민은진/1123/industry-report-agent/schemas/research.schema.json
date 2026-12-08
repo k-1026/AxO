@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Research",
+  "description": "리서치 최종 결과 (02_research.json). 모든 fact는 1개 이상의 출처를 가진다.",
+  "type": "object",
+  "properties": {
+    "facts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "pattern": "^F[0-9]+$" },
+          "statement": { "type": "string" },
+          "value": { "type": "number" },
+          "unit": { "type": "string" },
+          "year": { "type": "integer" },
+          "query": { "type": "string" },
+          "source_ids": {
+            "type": "array",
+            "items": { "type": "string", "pattern": "^S[0-9]+$" },
+            "minItems": 1
+          }
+        },
+        "required": ["id", "statement", "query", "source_ids"]
+      }
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "pattern": "^S[0-9]+$" },
+          "title": { "type": "string" },
+          "url": { "type": "string" },
+          "publisher": { "type": "string" },
+          "accessed_at": { "type": "string" }
+        },
+        "required": ["id", "title", "url", "publisher", "accessed_at"]
+      }
+    },
+    "queries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "query": { "type": "string" },
+          "status": { "enum": ["done", "no_sources", "failed"] },
+          "fact_ids": { "type": "array", "items": { "type": "string" } },
+          "error": { "type": "string" }
+        },
+        "required": ["query", "status", "fact_ids"]
+      }
+    },
+    "data_gaps": { "type": "array", "items": { "type": "string" } },
+    "dropped_facts": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "출처가 없거나 잘못되어 버린 fact 수"
+    }
+  },
+  "required": ["facts", "sources", "queries", "data_gaps", "dropped_facts"]
+}

@@ -15,6 +15,8 @@
  */
 const fs = require("fs");
 const path = require("path");
+const { recoverSources } = require("./source_recovery");
+const { saveSnapshot } = require("./append_snapshot");
 
 const DIR = __dirname;
 const SOURCES = JSON.parse(fs.readFileSync(path.join(DIR, "sources.json"), "utf8"));
@@ -61,8 +63,9 @@ async function main() {
   const data = fs.existsSync(DATA_PATH) ? JSON.parse(fs.readFileSync(DATA_PATH, "utf8")) : { version: 1, items: [], insights: {} };
   const others = (data.sourceChecks || []).filter(c => !results.some(r => r.source === c.source || r.url === c.url));
   data.sourceChecks = [...results, ...others];
+  data.sourceRecovery = await recoverSources({ sources: SOURCES.sources, checks: data.sourceChecks });
   data.updatedAt = new Date().toISOString().replace(/\.\d+Z$/, "Z");
-  fs.writeFileSync(OUT, JSON.stringify(data, null, 2) + "\n");
+  saveSnapshot(OUT, data);
   console.log(`저장: ${path.relative(process.cwd(), OUT)} (출처 ${results.length}곳 · 열림 ${results.filter(r => r.status === "checked").length}곳)`);
 }
 main().catch(e => { console.error(e.message); process.exit(1); });

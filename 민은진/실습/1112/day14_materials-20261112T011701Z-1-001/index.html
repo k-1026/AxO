@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFF7F2">
+<title>오늘의 매대판</title>
+<style>
+  /* spec/spec.md 11장 디자인 시스템 토큰 */
+  :root {
+    --bg-base: #FFF7F2;
+    --surface: #FFFFFF;
+    --surface-tint: #FFEFF3;
+    --line: #F1DDE6;
+    --text-main: #3D2C4A;
+    --text-sub: #6F5F7E;
+    --accent: #FF8FA8;
+    --focus: #6A4FD6;
+    --on-bg: #D8F4E6;   --on-fg: #1C6B4A;
+    --off-bg: #EFEAF4;  --off-fg: #5E5270;
+    --soldout-bg: #FFF0B8; --soldout-fg: #7A5A00;
+    --pay-bg: #E9E1FF;  --pay-fg: #4B3A8C;
+    --none-line: #CDBBD9;
+    --error: #8A2C47;
+    --shadow: 0 4px 16px rgba(255, 143, 168, .18);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg-base);
+    color: var(--text-main);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+    padding-bottom: 32px;
+  }
+  button, select, input, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; min-height: 44px; }
+  button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, label.filebtn:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .wrap { max-width: 520px; margin: 0 auto; padding: 0 16px; }
+
+  header { background: var(--surface-tint); margin: 0 -16px; padding: 24px 16px 16px; border-radius: 0 0 20px 20px; }
+  .eyebrow { font-size: 13px; color: var(--text-sub); }
+  h1 { font-size: 22px; margin: 2px 0 0; font-weight: 600; }
+  .date { color: var(--text-sub); font-size: 13px; margin-top: 4px; }
+  .seg { display: flex; gap: 8px; margin-top: 14px; }
+  .seg button { flex: 1; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); font-weight: 600; }
+  .seg button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); }
+  .demo { margin: 16px 0 0; font-size: 13px; color: var(--text-sub); }
+
+  .chip { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; line-height: 1.4; white-space: nowrap; }
+  .chip.on   { background: var(--on-bg);      color: var(--on-fg); }
+  .chip.off  { background: var(--off-bg);     color: var(--off-fg); }
+  .chip.sold { background: var(--soldout-bg); color: var(--soldout-fg); }
+  .chip.pay  { background: var(--pay-bg);     color: var(--pay-fg); }
+  .chip.none { background: transparent; border: 1px dashed var(--none-line); color: var(--text-sub); font-weight: 400; }
+
+  .list { display: grid; gap: 16px; margin-top: 16px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 16px; box-shadow: var(--shadow); }
+  .card.closed { opacity: .78; }
+  .card .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .card .head b { font-size: 17px; font-weight: 600; }
+  .card .row { display: flex; gap: 12px; align-items: flex-start; margin-top: 12px; }
+  .card .lbl { flex: none; width: 64px; font-size: 13px; color: var(--text-sub); padding-top: 4px; }
+  .card .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .card .src { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 13px; color: var(--text-sub); }
+  .tagline { font-size: 13px; color: var(--text-sub); margin: 0 0 8px; font-weight: 600; }
+
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 16px; box-shadow: var(--shadow); margin-top: 16px; }
+  .panel h2 { font-size: 17px; margin: 0 0 4px; font-weight: 600; }
+  .panel .hint { font-size: 13px; color: var(--text-sub); margin: 0 0 10px; }
+  .field { width: 100%; min-height: 44px; padding: 8px 14px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); }
+  textarea.field { min-height: 96px; resize: vertical; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 20px; border-radius: 16px; border: 1px solid var(--accent); background: var(--accent); font-weight: 600; }
+  .btn.ghost { background: var(--surface); border-color: var(--line); }
+  .btn[disabled] { opacity: .5; cursor: not-allowed; }
+  .btnrow { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .btnrow .btn { flex: 1; }
+  label.filebtn { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 20px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); font-weight: 600; cursor: pointer; }
+  label.filebtn input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .thumb { display: block; max-width: 100%; max-height: 160px; border-radius: 16px; margin-top: 10px; border: 1px solid var(--line); }
+  .err { color: var(--error); font-size: 13px; margin: 8px 0 0; min-height: 1em; }
+  .ok { background: var(--on-bg); color: var(--on-fg); border-radius: 16px; padding: 10px 14px; margin-top: 12px; font-weight: 600; }
+  .check { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; font-size: 14px; }
+  .check input { width: 22px; height: 22px; margin-top: 2px; accent-color: #6A4FD6; }
+  .reset { margin-top: 24px; text-align: center; }
+  .reset button { border: 0; background: none; color: var(--text-sub); text-decoration: underline; min-height: 44px; font-size: 13px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">야시장</div>
+    <h1>오늘의 매대판</h1>
+    <div class="date" id="date"></div>
+    <div class="seg" role="group" aria-label="보는 사람 선택">
+      <button id="tabV" aria-pressed="true">방문객</button>
+      <button id="tabM" aria-pressed="false">상인</button>
+    </div>
+  </header>
+  <p class="demo">시연용 화면이에요. 매대와 시각은 가상 데이터이고, 방문객·상인 전환 버튼은 시연을 위한 것이에요.</p>
+
+  <!-- 방문객 -->
+  <section id="viewV" aria-label="방문객 화면">
+    <div class="list" id="list"></div>
+  </section>
+
+  <!-- 상인 -->
+  <section id="viewM" aria-label="상인 화면" hidden>
+    <div class="panel">
+      <h2>오늘 장사 준비</h2>
+      <p class="hint">장사 시작 전에 사진과 한마디를 올려 주세요.</p>
+      <label for="stallSel" class="tagline">매대 번호</label>
+      <select id="stallSel" class="field"></select>
+
+      <p class="tagline" style="margin-top:16px">사진 1장</p>
+      <label class="filebtn">사진 올리기<input type="file" id="photo" accept="image/*"></label>
+      <img id="thumb" class="thumb" alt="올린 사진 미리보기" hidden>
+      <p class="hint" style="margin-top:8px">시연에서는 사진을 읽지 않아요. 실제 서비스에서는 AI가 사진을 정리하고 얼굴·계좌번호를 가려요.</p>
+
+      <label for="say" class="tagline" style="margin-top:16px;display:block">한마디 (글 또는 음성)</label>
+      <textarea id="say" class="field" placeholder="예: 오늘 영업해요. 현금이랑 이체 돼요. 카드는 안 돼요. 튀김은 품절이에요."></textarea>
+      <div class="btnrow">
+        <button class="btn ghost" id="mic" type="button">음성으로 말하기</button>
+      </div>
+      <p class="err" id="micMsg" role="status"></p>
+      <p class="hint">시연에서는 AI 대신 간단한 키워드 규칙으로 정리해요. 말하지 않은 항목은 '정보 없음'으로 남아요.</p>
+      <div class="btnrow"><button class="btn" id="make" type="button">카드 만들기</button></div>
+      <p class="err" id="makeErr" role="alert"></p>
+    </div>
+
+    <div class="panel" id="previewPanel" hidden>
+      <h2>미리보기</h2>
+      <p class="hint">정리된 내용이 맞는지 확인하고 '맞아요'를 눌러야 게시돼요.</p>
+      <div id="preview"></div>
+      <label class="check" id="maskRow" hidden><input type="checkbox" id="mask"><span>사진 속 손님 얼굴과 계좌번호가 가려진 것을 확인했어요</span></label>
+      <p class="err" id="okErr" role="alert"></p>
+      <div class="btnrow">
+        <button class="btn" id="confirm" type="button">맞아요</button>
+        <button class="btn ghost" id="redo" type="button">다시 쓸래요</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>품절이에요</h2>
+      <p class="hint">누르면 바로 방문객 화면에 반영돼요.</p>
+      <label for="soldName" class="tagline">품절된 메뉴 이름</label>
+      <input id="soldName" class="field" type="text" placeholder="예: 튀김" autocomplete="off">
+      <div class="btnrow"><button class="btn" id="soldBtn" type="button">품절</button></div>
+      <p class="err" id="soldErr" role="alert"></p>
+    </div>
+
+    <div class="ok" id="done" role="status" hidden></div>
+  </section>
+
+  <div class="reset"><button id="reset" type="button">시연 데이터 처음으로 되돌리기</button></div>
+</div>
+
+<script>
+const IDS = [1, 2, 3, 4, 5, 6];
+const PAYS = ["현금", "카드", "이체", "페이"];
+const KEY = "maedaepan.spec.v1";
+/* 시연용 가상 데이터. open: true/false/null(정보 없음), pay/sold: 배열 또는 null(정보 없음), sold [] = 품절 없음 */
+const SEED = {
+  1: { open: true,  pay: ["현금", "카드"], sold: [],        time: "17:40" },
+  2: { open: true,  pay: ["이체", "페이"], sold: ["튀김"],  time: "17:52" },
+  3: { open: false, pay: null,             sold: null,      time: "17:35" },
+  5: { open: true,  pay: ["현금"],         sold: null,      time: "17:58" },
+  6: { open: true,  pay: null,             sold: ["순대"],  time: "18:03" }
+};
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const pad = n => String(n).padStart(2, "0");
+const hhmm = () => { const d = new Date(); return pad(d.getHours()) + ":" + pad(d.getMinutes()); };
+
+let mem = null;
+function load() {
+  if (mem) return mem;
+  try { const v = JSON.parse(localStorage.getItem(KEY)); if (v) return (mem = v); } catch {}
+  return (mem = JSON.parse(JSON.stringify(SEED)));
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch {} }
+
+const chips = (arr, cls) => arr.map(x => `<span class="chip ${cls}">${cls === "sold" ? "품절 · " : ""}${esc(x)}</span>`).join("");
+const none = (t = "정보 없음") => `<span class="chip none">${t}</span>`;
+
+/* 매대 카드: 영업 여부 → 결제 수단 → 품절 → 출처 시각 (spec 4.1, D-01, D-02) */
+function cardHTML(id, d, preview) {
+  const closed = d && d.open === false;
+  const state = !d || d.open === null ? none("영업 정보 없음")
+    : d.open ? `<span class="chip on">영업 중</span>` : `<span class="chip off">오늘 쉬어요</span>`;
+  let rows = "";
+  if (!closed) {
+    const pay = d && d.pay && d.pay.length ? chips(d.pay, "pay") : none();
+    rows += `<div class="row"><span class="lbl">결제 수단</span><div class="chips">${pay}</div></div>`;
+    if (!d || d.sold === null) rows += `<div class="row"><span class="lbl">품절 메뉴</span><div class="chips">${none()}</div></div>`;
+    else if (d.sold.length) rows += `<div class="row"><span class="lbl">품절 메뉴</span><div class="chips">${chips(d.sold, "sold")}</div></div>`;
+  }
+  const src = d ? `AI 정리 · 상인 입력 ${esc(d.time)} 기준` : "오늘 상인 입력이 아직 없어요";
+  return `<article class="card ${closed ? "closed" : ""}">
+    <div class="head"><b>매대 ${id}번</b>${state}</div>${rows}
+    <div class="src">${src}</div></article>`;
+}
+
+function renderList() {
+  const data = load();
+  $("#list").innerHTML = IDS.map(id => cardHTML(id, data[id] || null)).join("");
+}
+
+/* 시연용 정리 규칙: 한마디에 적힌 것만 뽑고, 없는 항목은 채우지 않음 */
+function parse(text) {
+  const t = text.trim();
+  const defs = { "현금": /현금/g, "카드": /카드/g, "이체": /이체|계좌/g, "페이": /페이/g };
+  const found = new Set(), denied = new Set();
+  for (const [k, re] of Object.entries(defs)) {
+    for (const m of t.matchAll(re)) {
+      const tail = t.slice(m.index + m[0].length, m.index + m[0].length + 12);
+      (/^[^.!?\n]{0,6}?(안\s*[돼되됩]|불가|못|없)/.test(tail) ? denied : found).add(k);
+    }
+  }
+  const pay = PAYS.filter(k => found.has(k) && !denied.has(k));
+  let open = null;
+  if (/(쉬어요|쉽니다|쉬는|쉴게|휴무|휴업|문\s*닫|안\s*열|영업\s*안|장사\s*안)/.test(t)) open = false;
+  else if (/(영업|열어요|열었|오픈|장사\s*(해|합|중))/.test(t)) open = true;
+  const sold = [];
+  for (const m of t.matchAll(/([가-힣A-Za-z0-9]{1,12}?)(?:은|는|이|가)?\s*(?:품절|다\s*팔렸|떨어졌|떨어져|매진)/g)) {
+    if (!/^(오늘|지금|다|모두|전부)$/.test(m[1])) sold.push(m[1]);
+  }
+  let soldOut = null;
+  if (sold.length) soldOut = [...new Set(sold)];
+  else if (/품절\s*(없|아니)|다\s*있/.test(t)) soldOut = [];
+  return { open, pay: pay.length ? pay : null, sold: soldOut };
+}
+
+/* 화면 전환 */
+function show(v) {
+  $("#viewV").hidden = v !== "V"; $("#viewM").hidden = v !== "M";
+  $("#tabV").setAttribute("aria-pressed", v === "V"); $("#tabM").setAttribute("aria-pressed", v === "M");
+  if (v === "V") renderList();
+  try { history.replaceState(null, "", v === "M" ? "#merchant" : "#"); } catch {}
+}
+$("#tabV").onclick = () => show("V");
+$("#tabM").onclick = () => show("M");
+
+/* 상인: 입력 → 미리보기 → 맞아요 (게시) */
+let draft = null, hasPhoto = false;
+$("#stallSel").innerHTML = IDS.map(i => `<option value="${i}">매대 ${i}번</option>`).join("");
+$("#photo").onchange = e => {
+  const f = e.target.files[0]; const img = $("#thumb");
+  hasPhoto = !!f;
+  if (f) { img.src = URL.createObjectURL(f); img.hidden = false; } else img.hidden = true;
+};
+function clearDraft() { draft = null; $("#previewPanel").hidden = true; $("#mask").checked = false; $("#okErr").textContent = ""; }
+
+$("#make").onclick = () => {
+  const text = $("#say").value;
+  $("#done").hidden = true;
+  if (!text.trim()) { $("#makeErr").textContent = "한마디를 먼저 남겨 주세요."; return; }
+  $("#makeErr").textContent = "";
+  const id = +$("#stallSel").value;
+  draft = { id, ...parse(text), time: hhmm() };
+  $("#preview").innerHTML = cardHTML(id, draft, true);
+  $("#maskRow").hidden = !hasPhoto;
+  $("#mask").checked = false; $("#okErr").textContent = "";
+  $("#previewPanel").hidden = false;
+  $("#previewPanel").scrollIntoView({ behavior: "smooth", block: "start" });
+};
+$("#redo").onclick = () => { clearDraft(); $("#say").focus(); };
+$("#confirm").onclick = () => {
+  if (!draft) return;
+  if (hasPhoto && !$("#mask").checked) { $("#okErr").textContent = "가림 처리를 확인해 주세요."; return; }
+  const { id, open, pay, sold } = draft;
+  load()[id] = { open, pay, sold, time: hhmm() }; save();
+  clearDraft();
+  const d = $("#done"); d.textContent = `매대 ${id}번 카드를 게시했어요. 방문객 화면에 반영됐어요.`; d.hidden = false;
+};
+
+/* 품절 버튼: 미리보기 없이 바로 반영 (D-05) */
+$("#soldBtn").onclick = () => {
+  const name = $("#soldName").value.trim();
+  if (!name) { $("#soldErr").textContent = "품절된 메뉴 이름을 적어 주세요."; return; }
+  $("#soldErr").textContent = "";
+  const id = +$("#stallSel").value, data = load();
+  const cur = data[id] || { open: null, pay: null, sold: null };
+  const sold = [...new Set([...(cur.sold || []), name])];
+  data[id] = { ...cur, sold, time: hhmm() }; save();
+  $("#soldName").value = "";
+  const d = $("#done"); d.textContent = `매대 ${id}번 '${name}' 품절을 바로 반영했어요.`; d.hidden = false;
+};
+
+/* 음성 입력 (지원하는 기기에서만) */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (!SR) { $("#mic").disabled = true; $("#micMsg").textContent = "이 기기에서는 음성 입력을 쓸 수 없어요. 글로 남겨 주세요."; }
+else $("#mic").onclick = () => {
+  const r = new SR(); r.lang = "ko-KR"; r.interimResults = false;
+  $("#micMsg").textContent = "듣고 있어요…";
+  r.onresult = e => { const t = e.results[0][0].transcript; $("#say").value = ($("#say").value + " " + t).trim(); $("#micMsg").textContent = ""; };
+  r.onerror = () => { $("#micMsg").textContent = "음성을 알아듣지 못했어요. 글로 남겨 주세요."; };
+  r.onend = () => { if ($("#micMsg").textContent === "듣고 있어요…") $("#micMsg").textContent = ""; };
+  try { r.start(); } catch { $("#micMsg").textContent = "음성 입력을 시작하지 못했어요."; }
+};
+
+$("#reset").onclick = () => { mem = JSON.parse(JSON.stringify(SEED)); save(); clearDraft(); $("#done").hidden = true; renderList(); };
+
+$("#date").textContent = new Date().toLocaleDateString("ko-KR", { month: "long", day: "numeric", weekday: "long" });
+renderList();
+if (location.hash === "#merchant") show("M");
+</script>
+</body>
+</html>

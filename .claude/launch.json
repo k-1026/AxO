@@ -12,6 +12,12 @@
       "port": 8765
     },
     {
+      "name": "axo-site",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["beautyagent/site/server.js"],
+      "port": 8790
+    },
+    {
       "name": "axo-dashboard",
       "runtimeExecutable": "node",
       "runtimeArgs": [

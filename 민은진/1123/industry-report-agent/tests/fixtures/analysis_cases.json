@@ -1,0 +1,59 @@
+{
+  "research": {
+    "facts": [
+      { "id": "F1", "statement": "2021년 화장품 생산실적 10조 원", "value": 10, "unit": "조 원", "year": 2021, "query": "q", "source_ids": ["S1"] },
+      { "id": "F2", "statement": "2024년 화장품 생산실적 17조 원", "value": 17, "unit": "조 원", "year": 2024, "query": "q", "source_ids": ["S1"] },
+      { "id": "F3", "statement": "2025년 화장품 수출 100억 달러", "value": 100, "unit": "억 달러", "year": 2025, "query": "q", "source_ids": ["S2"] },
+      { "id": "F4", "statement": "A사 점유율 30%", "value": 30, "unit": "%", "year": 2024, "query": "q", "source_ids": ["S2"] },
+      { "id": "F5", "statement": "B사 점유율 80%", "value": 80, "unit": "%", "year": 2024, "query": "q", "source_ids": ["S2"] },
+      { "id": "F6", "statement": "온라인 채널 비중 확대", "query": "q", "source_ids": ["S1"] }
+    ],
+    "sources": [],
+    "queries": [],
+    "data_gaps": [],
+    "dropped_facts": 0
+  },
+  "llm": {
+    "시장을 분석하는": {
+      "summary": "시장은 성장 중이다.",
+      "size_series": [
+        { "name": "생산실적", "fact_ids": ["F2", "F1", "F3", "F99"] }
+      ],
+      "segments": [
+        { "name": "온라인", "description": "확대 중", "fact_ids": ["F6"] },
+        { "name": "근거 없는 세그먼트", "description": "추측", "fact_ids": ["F99"] }
+      ],
+      "value_chain": [
+        { "stage": "제조", "description": "ODM 중심", "key_players": ["C사"], "fact_ids": [] }
+      ],
+      "data_gaps": []
+    },
+    "외부 환경을": {
+      "summary": "규제 강화.",
+      "pest": {
+        "political": [{ "factor": "규제", "description": "강화", "impact": "negative", "magnitude": 3, "fact_ids": ["F6"] }],
+        "economic": [],
+        "social": [],
+        "technological": []
+      },
+      "regulations": [],
+      "data_gaps": ["규제 자료 부족"]
+    },
+    "경쟁 구조를": {
+      "summary": "과점 구조.",
+      "five_forces": {
+        "rivalry": { "intensity": 4, "rationale": "상위 2사 집중", "fact_ids": ["F4", "F5"] },
+        "threat_of_new_entrants": { "intensity": 3, "rationale": "-", "fact_ids": [] },
+        "threat_of_substitutes": { "intensity": 2, "rationale": "-", "fact_ids": [] },
+        "buyer_power": { "intensity": 3, "rationale": "-", "fact_ids": [] },
+        "supplier_power": { "intensity": 2, "rationale": "-", "fact_ids": [] }
+      },
+      "players": [
+        { "name": "A사", "share_fact_id": "F4", "positioning": "프리미엄", "strengths": [], "weaknesses": [], "fact_ids": ["F4"] },
+        { "name": "B사", "share_fact_id": "F5", "positioning": "대중", "strengths": [], "weaknesses": [], "fact_ids": ["F5"] },
+        { "name": "C사", "share_fact_id": "F1", "positioning": "ODM", "strengths": [], "weaknesses": [], "fact_ids": ["F1"] }
+      ],
+      "data_gaps": []
+    }
+  }
+}

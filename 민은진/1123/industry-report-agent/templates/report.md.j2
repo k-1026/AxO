@@ -1,0 +1,90 @@
+{%- set impact_label = {"positive": "긍정", "negative": "부정", "mixed": "복합"} -%}
+{%- set pest_label = [("political", "정치(P)"), ("economic", "경제(E)"), ("social", "사회(S)"), ("technological", "기술(T)")] -%}
+{%- set force_label = [("rivalry", "기존 경쟁"), ("threat_of_new_entrants", "신규 진입 위협"), ("threat_of_substitutes", "대체재 위협"), ("buyer_power", "구매자 교섭력"), ("supplier_power", "공급자 교섭력")] -%}
+{%- macro blocks(items) -%}
+{% for b in items %}
+{% if b.heading %}### {{ b.heading }}
+{% endif %}
+> **{{ b.side_note }}**
+
+{{ b.text }}
+{% endfor %}
+{%- endmacro -%}
+# {{ synthesis.headline or (scope.industry_definition.name ~ " 산업 전망") }}
+
+{{ t.brand.publisher }} · {{ created_at }} · {{ scope.region }} · 분석 기간 {{ scope.period }}
+
+**키워드**: {{ synthesis.cover_keywords | join(" / ") }}
+
+{{ synthesis.cover_summary }}
+
+## 요약
+{{ blocks(synthesis.summary_blocks) }}
+
+### 핵심 질문과 답
+
+| 질문 | 답 |
+|---|---|
+{% for qa in synthesis.key_question_answers -%}
+| {{ qa.question }} | {{ qa.answer }} |
+{% endfor %}
+
+### 시나리오 요약
+
+| 시나리오 | 전제 | 전망 | 체크포인트 |
+|---|---|---|---|
+{% for s in synthesis.scenarios -%}
+| {{ s.name }} | {{ s.assumptions }} | {{ s.outlook }} | {{ s.checkpoint }} |
+{% endfor %}
+
+## 1. 시장 현황
+{{ blocks(synthesis.sections.market) }}
+{% for ch in charts %}
+**{{ ch.title }}** (단위: {{ ch.unit }})
+
+| 연도 | 값 |
+|---|---|
+{% for b in ch.bars -%}
+| {{ b.label }} | {{ b.value }} |
+{% endfor %}
+{% endfor %}
+
+## 2. 외부 환경 (PEST)
+{{ blocks(synthesis.sections.environment) }}
+
+| 구분 | 요인 | 내용 | 영향 | 크기 |
+|---|---|---|---|---|
+{% for key, label in pest_label %}{% for f in (environment.pest[key] if environment.pest else []) -%}
+| {{ label }} | {{ f.factor }} | {{ f.description }} {{ cite(f.fact_ids) }} | {{ impact_label.get(f.impact, "-") }} | {{ f.magnitude }} |
+{% endfor %}{% endfor %}
+
+## 3. 경쟁 구조 (5 Forces)
+{{ blocks(synthesis.sections.competition) }}
+
+| 요인 | 강도 | 근거 |
+|---|---|---|
+{% for key, label in force_label %}{% set f = competition.five_forces[key] if competition.five_forces and key in competition.five_forces else {} -%}
+| {{ label }} | {{ f.intensity | default("-") }} | {{ f.rationale | default("-") }} {{ cite(f.fact_ids | default([])) }} |
+{% endfor %}
+
+## 4. SWOT
+{% for key, label in [("strengths", "강점"), ("weaknesses", "약점"), ("opportunities", "기회"), ("threats", "위협")] %}
+**{{ label }}**
+{% for pt in synthesis.swot[key] %}- {{ pt.text }} {{ cite(pt.fact_ids) }}
+{% endfor %}{% endfor %}
+
+## 5. 전망과 시사점
+{{ blocks(synthesis.implications) }}
+{% if data_gaps %}
+## 자료 한계
+{% for g in data_gaps %}- {{ g }}
+{% endfor %}{% endif %}
+{% if generation_issues %}
+## 생성 과정 문제
+{% for i in generation_issues %}- {{ i }}
+{% endfor %}{% endif %}
+
+## 참고문헌
+{% for s in cited_sources() -%}
+- [{{ s.id }}] {{ s.publisher }}, "{{ s.title }}" — [링크]({{ s.url }}) (접속일 {{ s.accessed_at[:10] }})
+{% endfor %}

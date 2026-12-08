@@ -1,0 +1,94 @@
+/* 기획안 만들기 대기 화면 */
+.plan-wait { border: 0; border-radius: 18px; padding: 0; width: min(92vw, 380px); box-shadow: 0 20px 60px rgba(34,44,58,.25); }
+.plan-wait::backdrop { background: rgba(34,44,58,.45); }
+.pw-box { padding: 32px 24px; text-align: center; }
+.pw-box h2 { font-size: 1.15rem; margin: 18px 0 8px; }
+.pw-box p { margin: 0 0 6px; color: var(--muted); font-size: .92rem; line-height: 1.6; word-break: keep-all; }
+.pw-sub { color: var(--accent); font-weight: 700; }
+/* 로딩 캐릭터: 두 장면을 겹쳐 두고 위 장면을 천천히 나타났다 사라지게 해서 번갈아 보여요 */
+.loading-char { position: relative; width: min(100%, 260px); aspect-ratio: 3 / 2; margin: 0 auto; border-radius: 14px; overflow: hidden; background: #FBF5EC; }
+.loading-char img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.loading-char img + img { animation: loading-swap 3s linear infinite; }
+/* 장면마다 약 1.5초 머물고, 바뀔 때만 0.15초 동안 짧게 넘어가요 (두 사람이 겹쳐 보이는 시간을 줄여요) */
+@keyframes loading-swap { 0%, 45% { opacity: 0; } 50%, 95% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .loading-char img + img { animation-duration: 8s; } }
+.my-msg .loading-char { margin-bottom: 14px; }
+.pw-spin { width: 42px; height: 42px; margin: 0 auto; border-radius: 50%; border: 4px solid var(--line); border-top-color: var(--accent); animation: pw-rot 1s linear infinite; }
+@keyframes pw-rot { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .pw-spin { animation-duration: 3s; } }
+#d-create:disabled { opacity: .5; cursor: not-allowed; }
+
+/* 마이 기획실 */
+.my-layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 24px; align-items: start; }
+.my-side { position: sticky; top: 84px; }
+.my-side-note { border: 1px dashed var(--line); border-radius: 16px; padding: 20px; text-align: center; color: var(--muted); }
+.my-side-note p { margin: 0 0 10px; }
+@media (max-width: 960px) {
+  .my-layout { grid-template-columns: minmax(0, 1fr); }
+  .my-side { position: static; }
+  .my-side .edit-chat { height: 520px; }
+}
+.my-msg { padding: 48px 0; text-align: center; color: var(--muted); line-height: 1.7; word-break: keep-all; }
+.my-sub, .my-meta, .my-none { color: var(--muted); font-size: .88rem; }
+.my-h { margin: 0 0 16px; }
+.my-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.my-card { width: 100%; text-align: left; font: inherit; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; cursor: pointer; display: flex; flex-direction: column; gap: 4px; color: var(--ink); }
+.my-card:hover { border-color: var(--accent); }
+.my-card small { color: var(--muted); }
+.my-back { margin-bottom: 14px; }
+.my-notice { background: var(--accent-soft); border: 1px solid var(--accent); border-radius: 12px; padding: 10px 14px; margin-bottom: 14px; }
+.my-notice p { margin: 2px 0; font-size: .9rem; }
+.my-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+.my-head h2 { margin: 4px 0 0; }
+.my-ver select { font: inherit; margin-left: 6px; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--line); }
+.my-old { background: #FFF8E1; border-radius: 10px; padding: 8px 12px; font-size: .88rem; }
+/* 기획안 글이 글자 중간에서 끊기지 않게 (단어 단위로 줄바꿈, 너무 긴 낱말만 쪼개요) */
+.my-main { min-width: 0; word-break: keep-all; overflow-wrap: anywhere; }
+.my-sec { margin-top: 22px; }
+.my-sec h3 { font-size: 1rem; margin: 0 0 6px; }
+.my-sec p, .my-sec li { line-height: 1.65; word-break: keep-all; }
+.my-table { overflow-x: auto; }
+.my-table table { border-collapse: collapse; width: 100%; font-size: .88rem; }
+.my-table th, .my-table td { border-bottom: 1px solid var(--line); padding: 8px 6px; text-align: left; vertical-align: top; line-height: 1.5; }
+.my-table th, .my-table td:nth-child(-n+4), .my-table td:last-child { white-space: nowrap; }
+.my-cautions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px; }
+.my-caution { border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; background: var(--surface); }
+.my-caution h4 { margin: 0 0 4px; font-size: .92rem; }
+.my-caution ul { margin: 0; padding-left: 18px; }
+.my-ban-h { margin: 10px 0 6px; font-size: .8rem; color: var(--muted); }
+.my-bans { display: flex; flex-wrap: wrap; gap: 6px; }
+.my-bans span { font-size: .78rem; padding: 2px 9px; border-radius: 999px; background: #FDECEA; color: #A23B2A; }
+.my-scns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px; }
+.my-scn { border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--surface); }
+.my-img { position: relative; aspect-ratio: 1 / 1; background: var(--accent-soft); display: flex; align-items: center; justify-content: center; }
+.my-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.my-empty { text-align: center; padding: 12px; color: var(--muted); font-size: .9rem; }
+.my-regen { position: absolute; right: 8px; bottom: 8px; font: inherit; font-size: .78rem; background: rgba(255,255,255,.92); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; cursor: pointer; }
+.my-scn-body { padding: 12px 14px 16px; }
+.my-scn-body h4 { margin: 0 0 4px; }
+.my-scn-body p { margin: 4px 0; }
+.my-cuts { padding-left: 18px; margin: 8px 0 0; }
+.my-cuts li { margin-bottom: 6px; line-height: 1.55; }
+.my-cuts span { display: block; color: var(--muted); font-size: .85rem; }
+.my-cuts q { quotes: none; font-weight: 700; }
+
+/* 마이 기획실 · 제품 이미지 (용기 샘플). 후보 카드에서 옮겨 왔어요. */
+.my-product { max-width: 560px; border-radius: 12px; overflow: hidden; border: 0; }
+/* 예전 형식: 광고 시나리오 1개 + 이미지 3장 */
+.my-scn-one { max-width: 760px; }
+.my-shots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.my-shot { margin: 0; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--surface); }
+.my-shot figcaption { padding: 8px 12px; font-size: .88rem; font-weight: 700; color: var(--muted); }
+/* 제품 패키징 · 오프라인 팝업 디자인: 이미지 1장 + 간단한 설명 */
+.my-design { margin: 0; display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 16px; align-items: start; }
+.my-design .my-img { border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+.my-design figcaption b { display: block; margin-bottom: 4px; }
+.my-design figcaption p { margin: 0; line-height: 1.65; }
+.my-spin { display: inline-block; width: 26px; height: 26px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--accent); animation: pw-rot 1s linear infinite; }
+@media (max-width: 640px) {
+  .my-shots { grid-template-columns: minmax(0, 1fr); }
+  .my-design { grid-template-columns: minmax(0, 1fr); }
+  /* 휴대폰에서도 제품 표가 옆으로 넘치지 않게 */
+  .my-table table { font-size: .78rem; }
+  .my-table th, .my-table td { padding: 7px 4px; }
+}

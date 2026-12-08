@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Synthesis",
+  "description": "종합 분석과 리포트 본문 (6~8단계). 본문에는 근거 fact를 [F1] 형식으로 표기한다.",
+  "$defs": {
+    "block": {
+      "type": "object",
+      "description": "2단 문단: 왼쪽 사이드 노트 + 오른쪽 본문",
+      "properties": {
+        "heading": { "type": "string", "description": "절 제목 (없으면 빈 문자열)" },
+        "side_note": { "type": "string" },
+        "text": { "type": "string" }
+      },
+      "required": ["heading", "side_note", "text"]
+    },
+    "point": {
+      "type": "object",
+      "properties": {
+        "text": { "type": "string" },
+        "fact_ids": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["text", "fact_ids"]
+    }
+  },
+  "type": "object",
+  "properties": {
+    "headline": { "type": "string", "description": "리포트 제목 한 줄" },
+    "cover_keywords": { "type": "array", "items": { "type": "string" }, "minItems": 3, "maxItems": 3 },
+    "cover_summary": { "type": "string" },
+    "summary_blocks": { "type": "array", "items": { "$ref": "#/$defs/block" } },
+    "sections": {
+      "type": "object",
+      "properties": {
+        "market": { "type": "array", "items": { "$ref": "#/$defs/block" } },
+        "environment": { "type": "array", "items": { "$ref": "#/$defs/block" } },
+        "competition": { "type": "array", "items": { "$ref": "#/$defs/block" } }
+      },
+      "required": ["market", "environment", "competition"]
+    },
+    "swot": {
+      "type": "object",
+      "properties": {
+        "strengths": { "type": "array", "items": { "$ref": "#/$defs/point" } },
+        "weaknesses": { "type": "array", "items": { "$ref": "#/$defs/point" } },
+        "opportunities": { "type": "array", "items": { "$ref": "#/$defs/point" } },
+        "threats": { "type": "array", "items": { "$ref": "#/$defs/point" } }
+      },
+      "required": ["strengths", "weaknesses", "opportunities", "threats"]
+    },
+    "drivers": { "type": "array", "items": { "$ref": "#/$defs/point" } },
+    "risks": { "type": "array", "items": { "$ref": "#/$defs/point" } },
+    "scenarios": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string", "enum": ["낙관", "기본", "비관"] },
+          "assumptions": { "type": "string" },
+          "outlook": { "type": "string" },
+          "checkpoint": { "type": "string", "description": "이 시나리오를 판별할 체크포인트" }
+        },
+        "required": ["name", "assumptions", "outlook", "checkpoint"]
+      }
+    },
+    "key_question_answers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "question": { "type": "string" },
+          "answer": { "type": "string" }
+        },
+        "required": ["question", "answer"]
+      }
+    },
+    "implications": { "type": "array", "items": { "$ref": "#/$defs/block" } }
+  },
+  "required": ["headline", "cover_keywords", "cover_summary", "summary_blocks", "sections", "swot",
+               "drivers", "risks", "scenarios", "key_question_answers", "implications"]
+}

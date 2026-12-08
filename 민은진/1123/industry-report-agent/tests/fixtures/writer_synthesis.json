@@ -1,0 +1,28 @@
+{
+  "headline": "2027년 화장품 전망: 수출 주도 성장 지속",
+  "cover_keywords": ["수출 성장", "온라인 채널", "과점 구조"],
+  "cover_summary": "키워드는 ①수출 성장, ②온라인 채널, ③과점 구조이다. 생산실적은 17조 원이다 [F2].",
+  "summary_blocks": [
+    { "heading": "(1) 핵심 요약", "side_note": "4년 연평균 +19%", "text": "국내 생산실적은 2021~2024년 연평균 19% 성장했다 [F1][F2]. 근거 없는 주장 [F99]." }
+  ],
+  "sections": {
+    "market": [{ "heading": "(1) 시장 규모", "side_note": "17조 원", "text": "시장은 성장 중이다 [F2]." }],
+    "environment": [{ "heading": "(1) 규제", "side_note": "규제 강화", "text": "규제가 강화된다." }],
+    "competition": [{ "heading": "(1) 과점", "side_note": "상위 2사", "text": "상위 2사 과점이다 [F4] [F5]." }]
+  },
+  "swot": {
+    "strengths": [{ "text": "높은 성장률", "fact_ids": ["F2"] }],
+    "weaknesses": [{ "text": "<script>alert(1)</script>", "fact_ids": [] }],
+    "opportunities": [{ "text": "온라인 확대", "fact_ids": ["F6"] }],
+    "threats": [{ "text": "경쟁 심화", "fact_ids": ["F4"] }]
+  },
+  "drivers": [{ "text": "수출 증가", "fact_ids": ["F3"] }],
+  "risks": [{ "text": "규제", "fact_ids": [] }],
+  "scenarios": [
+    { "name": "낙관", "assumptions": "수출 지속", "outlook": "고성장", "checkpoint": "수출 +30%" },
+    { "name": "기본", "assumptions": "현 추세", "outlook": "중성장", "checkpoint": "수출 +20%" },
+    { "name": "비관", "assumptions": "경기 둔화", "outlook": "저성장", "checkpoint": "수출 +10% 미만" }
+  ],
+  "key_question_answers": [{ "question": "시장 규모는?", "answer": "17조 원이다 [F2]." }],
+  "implications": [{ "heading": "(1) 진입 전략", "side_note": "온라인 우선", "text": "온라인 중심으로 진입한다 [F6]." }]
+}

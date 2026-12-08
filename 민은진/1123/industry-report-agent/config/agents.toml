@@ -1,0 +1,60 @@
+# 에이전트별 설정. 실행 순서와 결과 파일명도 여기서 정한다.
+# output: data/runs/{run_id}/ 아래에 저장될 결과 파일명
+
+[orchestrator]
+prompt = "orchestrator.md"
+schema = "scope.schema.json"
+output = "01_scope.json"
+temperature = 0.3
+tools = []
+
+[research]
+# 질의마다 2단계로 호출한다: ① 검색(search_prompt) → ② 사실 추출(prompt, schema)
+search_prompt = "research_search.md"
+prompt = "research_extract.md"
+schema = "research_extract.schema.json"   # ② 추출 단계 LLM 출력 형식
+final_schema = "research.schema.json"     # 최종 저장 파일 형식 (코드가 조립 후 검증)
+output = "02_research.json"
+raw_output = "02_research_raw.json"       # 질의별 검색 원문(출처 표기 포함)
+temperature = 0.2
+tools = ["google_search"]
+
+[market]
+prompt = "market.md"
+schema = "market.schema.json"
+output = "03_market.json"
+temperature = 0.3
+tools = []
+
+[environment]
+prompt = "environment.md"
+schema = "environment.schema.json"
+output = "04_environment.json"
+temperature = 0.3
+tools = []
+
+[competition]
+prompt = "competition.md"
+schema = "competition.schema.json"
+output = "05_competition.json"
+temperature = 0.3
+tools = []
+
+[writer]
+prompt = "writer.md"
+schema = "synthesis.schema.json"
+output = "06_synthesis.json"
+report_template = "report.md.j2"       # templates/ 안의 리포트 Markdown 템플릿
+html_template = "report.html.j2"       # templates/ 안의 HTML 껍데기
+report_output = "report.md"
+html_output = "report.html"
+pdf_output = "report.pdf"
+temperature = 0.5
+tools = []
+
+[reviewer]
+prompt = "reviewer.md"
+schema = "review.schema.json"
+output = "07_review_{round}.json"
+temperature = 0.1
+tools = []

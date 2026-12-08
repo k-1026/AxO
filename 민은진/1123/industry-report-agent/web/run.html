@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>리포트 진행 상황</title>
+<link rel="stylesheet" href="/design.css">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="topbar"><div class="inner"><a href="/index.html">산업분석 리포트</a><span id="subtitle"></span></div></header>
+<main>
+  <div class="band"><span class="label">PROGRESS</span><span class="line"></span></div>
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+      <div><b id="title">불러오는 중…</b> <span class="badge" id="status"></span></div>
+      <div class="actions" style="margin:0">
+        <a class="btn secondary" id="btn-html" target="_blank" hidden>새 창에서 보기</a>
+        <a class="btn" id="btn-pdf" hidden>PDF 다운로드</a>
+        <a class="btn secondary" id="btn-md" hidden>Markdown</a>
+        <button class="btn secondary" id="btn-resume" hidden>이어서 실행</button>
+      </div>
+    </div>
+    <ul class="steps" id="steps" style="margin-top:16px"></ul>
+    <div class="issues" id="issues" hidden></div>
+  </div>
+
+  <div id="report-wrap" hidden>
+    <div class="band"><span class="label">REPORT</span><span class="line"></span></div>
+    <iframe class="viewer" id="viewer" title="리포트"></iframe>
+  </div>
+</main>
+<script src="/app.js"></script>
+<script>initRun();</script>
+</body>
+</html>

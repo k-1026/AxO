@@ -1,0 +1,38 @@
+[pipeline]
+require_scope_approval = true   # 1단계 후 사용자 승인 대기
+max_review_rounds = 2           # 검토 → 재작업 최대 반복
+parallel_analysis = true        # 분석 에이전트 3개 병렬 실행
+analysis_agents = ["market", "environment", "competition"]  # 3~5단계 분석 에이전트
+share_unit = "%"                # 점유율로 인정할 fact 단위
+share_total_tolerance = 0.5     # 점유율 합계가 100 + 이 값을 넘으면 경고
+max_research_queries = 10       # 리서치 검색 질의 상한 (검색 비용 제한)
+research_mode = "single"        # single: 모든 질의를 묶어 검색 1회 + 추출 1회 / per_query: 질의마다 따로
+research_concurrency = 3        # per_query 모드에서 동시에 실행할 검색 질의 수
+continue_on_error = true        # 단계가 실패하거나 결과가 부족해도 빈 값으로 채우고 끝까지 진행
+# 범위 정의가 실패했을 때 쓰는 검색 질의 ({industry}, {region} 치환)
+fallback_research_queries = [
+  "{region} {industry} 시장 규모 성장률",
+  "{region} {industry} 주요 기업 점유율",
+  "{region} {industry} 규제 정책 동향",
+  "{industry} 산업 전망 기술 트렌드",
+]
+
+[llm]
+max_retries = 3
+retry_backoff_sec = 2.0
+timeout_sec = 120
+
+[report]
+language = "ko"
+default_horizon_years = 5       # 전망 기간 기본값
+design_system = "디자인시스템.md"  # 프로젝트 루트 기준 경로. 리포트 디자인과 작성 규칙
+
+[pdf]
+enabled = true
+# 앞에서부터 처음 발견되는 브라우저로 PDF를 만든다 (headless 인쇄)
+browser_candidates = [
+  "C:/Program Files/Google/Chrome/Application/chrome.exe",
+  "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+  "C:/Program Files/Microsoft/Edge/Application/msedge.exe",
+]
+timeout_sec = 90

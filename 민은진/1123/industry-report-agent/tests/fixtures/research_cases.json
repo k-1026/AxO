@@ -1,0 +1,43 @@
+{
+  "scope_queries": ["시장 규모", "수출 동향", "규제 변화"],
+  "search": {
+    "시장 규모": {
+      "text": "2024년 국내 화장품 생산실적은 17조 원이다. 기초 화장품 비중이 가장 크다.",
+      "cited_text": "2024년 국내 화장품 생산실적은 17조 원이다.[1] 기초 화장품 비중이 가장 크다.[2]",
+      "sources": [
+        { "title": "mfds.go.kr", "url": "https://example.org/mfds" },
+        { "title": "kcii.re.kr", "url": "https://example.org/kcii" }
+      ]
+    },
+    "수출 동향": {
+      "text": "2025년 화장품 수출은 100억 달러를 넘었다.",
+      "cited_text": "2025년 화장품 수출은 100억 달러를 넘었다.[2]",
+      "sources": [
+        { "title": "kcii.re.kr", "url": "https://example.org/kcii" },
+        { "title": "kita.net", "url": "https://example.org/kita" }
+      ]
+    },
+    "규제 변화": {
+      "text": "관련 자료를 찾지 못했다.",
+      "cited_text": "",
+      "sources": []
+    }
+  },
+  "extract": {
+    "시장 규모": {
+      "facts": [
+        { "statement": "2024년 국내 화장품 생산실적은 17조 원", "value": 17, "unit": "조 원", "year": 2024, "source_refs": [1] },
+        { "statement": "기초 화장품 비중이 가장 큼", "source_refs": [2] },
+        { "statement": "출처 번호가 잘못된 사실", "source_refs": [9] }
+      ],
+      "publishers": [{ "source_ref": 1, "publisher": "식품의약품안전처" }],
+      "data_gaps": ["세그먼트별 정확한 비중 수치 없음"]
+    },
+    "수출 동향": {
+      "facts": [
+        { "statement": "2025년 화장품 수출 100억 달러 돌파", "value": 100, "unit": "억 달러", "year": 2025, "source_refs": [2] }
+      ],
+      "data_gaps": []
+    }
+  }
+}

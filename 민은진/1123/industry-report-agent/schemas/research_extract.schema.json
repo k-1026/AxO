@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ResearchExtract",
+  "description": "검색 결과 1건에서 추출한 사실 목록 (리서치 ② 단계 LLM 출력)",
+  "type": "object",
+  "properties": {
+    "facts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "statement": { "type": "string", "description": "사실 한 문장" },
+          "value": { "type": "number", "description": "수치 (숫자만)" },
+          "unit": { "type": "string", "description": "단위 (예: 조 원, %, 억 달러)" },
+          "year": { "type": "integer", "description": "기준 연도" },
+          "source_refs": {
+            "type": "array",
+            "items": { "type": "integer", "minimum": 1 },
+            "description": "출처 목록의 번호"
+          }
+        },
+        "required": ["statement", "source_refs"]
+      }
+    },
+    "publishers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "source_ref": { "type": "integer", "minimum": 1 },
+          "publisher": { "type": "string" }
+        },
+        "required": ["source_ref", "publisher"]
+      }
+    },
+    "data_gaps": { "type": "array", "items": { "type": "string" } }
+  },
+  "required": ["facts", "data_gaps"]
+}

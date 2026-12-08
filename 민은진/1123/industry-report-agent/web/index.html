@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>산업분석 리포트</title>
+<link rel="stylesheet" href="/design.css">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="topbar"><div class="inner"><a href="/index.html">산업분석 리포트</a><span>AI 에이전트 7개가 협업해 리포트를 작성합니다</span></div></header>
+<main>
+  <div class="band"><span class="label">NEW REPORT</span><span class="line"></span></div>
+  <form class="card" id="run-form">
+    <div class="grid">
+      <div>
+        <label for="industry">산업명 <span class="req">*</span></label>
+        <input id="industry" name="industry" required maxlength="100" placeholder="예: 화장품">
+      </div>
+      <div>
+        <label for="region">지역</label>
+        <input id="region" name="region" maxlength="100" placeholder="예: 대한민국">
+      </div>
+      <div class="full">
+        <label for="purpose">분석 목적 <span class="req">*</span></label>
+        <textarea id="purpose" name="purpose" required maxlength="500" placeholder="예: 국내 화장품 시장의 성장성과 경쟁 구도를 파악해 신규 브랜드 진입 여부를 판단"></textarea>
+      </div>
+      <div>
+        <label for="period">분석 기간</label>
+        <input id="period" name="period" maxlength="50" placeholder="예: 2021~2025">
+        <div class="hint">비워 두면 최근 5개년</div>
+      </div>
+      <div>
+        <label for="target_reader">대상 독자</label>
+        <input id="target_reader" name="target_reader" maxlength="100" placeholder="예: 브랜드 전략팀">
+      </div>
+    </div>
+    <div class="actions"><button class="btn" type="submit" id="submit">리포트 생성</button></div>
+    <div class="error" id="form-error" hidden></div>
+  </form>
+
+  <div class="band"><span class="label">REPORTS</span><span class="line"></span></div>
+  <div class="card">
+    <table>
+      <thead><tr><th>산업</th><th class="hide-sm">목적</th><th>생성일</th><th>상태</th></tr></thead>
+      <tbody id="runs"><tr><td colspan="4" class="empty">불러오는 중…</td></tr></tbody>
+    </table>
+  </div>
+</main>
+<script src="/app.js"></script>
+<script>initIndex();</script>
+</body>
+</html>

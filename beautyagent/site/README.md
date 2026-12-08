@@ -31,8 +31,20 @@ node beautyagent/site/server.js
 | `idea/trend/live/news.jsonl` | 처음 본 기사를 한 줄씩 쌓아요 (지우지 않음) |
 | `idea/trend/live/fetch_log.jsonl` | 요청마다 성공·실패를 쌓아요 |
 | `idea/trend/live/state.json` | 지금 집계예요 (약재별 언급, 피부 고민 낱말, 최신 기사) |
-| `idea/trend/trend.json` | 데이터랩 판정이에요 (키가 있을 때) |
-| `idea/trend/트렌드스냅샷_YYYY-MM-DD.md` | 하루에 1개 만들고, 10분마다 다시 써요 |
+| `idea/trend/trend.json` | 데이터랩 판정의 최신 조회본 (키가 있을 때) |
+| `idea/trend/history/trend.jsonl` | 데이터랩 수집본을 매번 추가. 서버를 켜지 않은 독립 실행도 보존 |
+| `idea/trend/history/beauty_trends.jsonl` | 출처 확인·해석 수집본 전체의 누적 이력 |
+| `idea/trend/history/source_recovery.jsonl` | 차단 출처 대체 수집본 전체의 누적 이력 |
+| `idea/trend/트렌드스냅샷_YYYY-MM-DD.md` | 같은 날짜의 보고서에도 수집 기록을 덧붙임 |
+
+## 차단 출처의 자동 대체 조사
+
+- `node idea/trend/source_recovery.js`로 마지막 확인에서 `unavailable`인 등록 출처 전체를 처리해요. 개인 Google 계정이나 API 키는 필요 없어요.
+- 차단된 원문은 재요청하지 않고 Google 뉴스 공개 RSS에서 관련 자료를 찾아요. 첫 검색이 비면 검색 범위를 한 번 넓혀요.
+- 사이트 서버도 시작 시와 매시간 이 경로를 실행해 새 기사 제목을 기존 수집 흐름에 추가해요. `/api/source-recovery`에서 상태를 확인할 수 있어요.
+- RSS 제목·출처·게시일은 조사 단서예요. 원문 요약·검증된 수치가 아니며 데이터랩 검색지수나 판매순위를 대신 채우지 않아요. 배경 자료와 최근 신호를 구분해요.
+- 최신 JSON을 갱신하기 **전에** `history/*.jsonl`에 전체 수집본을 먼저 기록해요. 첫 저장 시 기존 최신본도 이력에 보존해요. 화면용 `state.json`은 DB·기사 이력에서 만드는 최신 집계라 계속 갱신해요.
+- 회귀 검증: 저장소 루트에서 `node --test`.
 
 ## 화면에서 바뀐 것
 

@@ -21,6 +21,7 @@
  */
 const fs = require("fs");
 const path = require("path");
+const { saveSnapshot } = require("./append_snapshot");
 
 const DIR = __dirname;
 const CONFIG = JSON.parse(fs.readFileSync(path.join(DIR, "keywords.json"), "utf8"));
@@ -74,7 +75,7 @@ function writeOutputs(rows, dates) {
     rule: `최근 ${CONFIG.recentWeeks}주 평균 ÷ 그 전 ${CONFIG.lookbackWeeks - CONFIG.recentWeeks}주 평균 · ${UP} 이상 상승(5점) · ${DOWN} 이하 하락(1점) · 그 사이 보통(3점)`,
     herbs: Object.fromEntries(rows.map(r => [r.herb, { signal: r.signal, change: r.change, score: r.score, keywords: r.keywords }]))
   };
-  fs.writeFileSync(path.join(DIR, "trend.json"), JSON.stringify(json, null, 2) + "\n");
+  saveSnapshot(path.join(DIR, "trend.json"), json);
 
   const md = `---
 담당: MEJ (트렌드 수집 에이전트 자동 생성)
@@ -104,7 +105,8 @@ ${rows.map(r => `| ${r.herb} | ${r.keywords.join(", ")} | ${r.change ?? "–"} |
 |---|---|---|---|---|
 | 1 | 네이버 데이터랩 검색어 트렌드 API, ${dates.startDate}~${dates.endDate}, 주간 | 🟢 | ${today} | 응답 원본은 trend.json |
 `;
-  fs.writeFileSync(path.join(DIR, `트렌드스냅샷_${today}.md`), md);
+  const snapshotPath = path.join(DIR, `트렌드스냅샷_${today}.md`);
+  fs.appendFileSync(snapshotPath, (fs.existsSync(snapshotPath) ? `\n\n---\n\n## 추가 수집 ${new Date().toISOString()}\n\n` : "") + md);
   console.log(`저장: trend.json, 트렌드스냅샷_${today}.md`);
 }
 

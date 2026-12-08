@@ -805,8 +805,12 @@ function renderTrendComment() {
   const checksNow = (BEAUTY_TRENDS && BEAUTY_TRENDS.sourceChecks) || [];
   const srcItem = s => {
     const c = checksNow.find(x => x.id === s.id || x.url === s.url);
+    const recovery = LIVE && LIVE.sourceRecovery;
+    const recovered = recovery && recovery.sources.find(x => x.id === s.id);
+    const alternate = recovery && recovery.items.find(x => x.replacementFor === s.id);
     const st = !c ? ["wait", "확인 전"] : c.status === "checked" ? ["ok", "확인됨"] : ["no", c.http === 403 || c.http === 429 ? "자동 접근 차단 · 직접 확인" : "확인 못 함"];
-    return `<li><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.name)} ↗</a><span class="src-type">${esc(s.type)}</span><span class="src-st ${st[0]}">${st[1]}</span></li>`;
+    if (recovered) st.splice(0, 2, "wait", recovered.status === "context_available" ? `원문 미확인 · 대체 기사 ${recovered.count}건 (원 지표 미확인)` : "원문·대체 자료 미확인");
+    return `<li><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.name)} ↗</a><span class="src-type">${esc(s.type)}</span><span class="src-st ${st[0]}">${st[1]}</span>${alternate ? `<a href="${esc(alternate.url)}" target="_blank" rel="noopener noreferrer">대체 기사 · 제목 확인 ↗</a>` : ""}</li>`;
   };
   const tierHtml = Object.keys(TREND_TIERS).map(k => {
     const t = TREND_TIERS[k], rows = TREND_SOURCES.filter(s => s.tier === k);

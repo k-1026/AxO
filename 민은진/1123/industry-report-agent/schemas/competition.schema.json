@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CompetitionAnalysis",
+  "description": "경쟁 구조 분석 (5단계): 5 Forces와 주요 기업",
+  "$defs": {
+    "force": {
+      "type": "object",
+      "properties": {
+        "intensity": { "type": "integer", "minimum": 1, "maximum": 5, "description": "강도 1(약함)~5(강함)" },
+        "rationale": { "type": "string" },
+        "fact_ids": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["intensity", "rationale", "fact_ids"]
+    }
+  },
+  "type": "object",
+  "properties": {
+    "summary": { "type": "string" },
+    "five_forces": {
+      "type": "object",
+      "properties": {
+        "rivalry": { "$ref": "#/$defs/force" },
+        "threat_of_new_entrants": { "$ref": "#/$defs/force" },
+        "threat_of_substitutes": { "$ref": "#/$defs/force" },
+        "buyer_power": { "$ref": "#/$defs/force" },
+        "supplier_power": { "$ref": "#/$defs/force" }
+      },
+      "required": ["rivalry", "threat_of_new_entrants", "threat_of_substitutes", "buyer_power", "supplier_power"]
+    },
+    "players": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "share_fact_id": { "type": "string", "description": "점유율(%) 수치가 담긴 fact id. 없으면 생략" },
+          "positioning": { "type": "string" },
+          "strengths": { "type": "array", "items": { "type": "string" } },
+          "weaknesses": { "type": "array", "items": { "type": "string" } },
+          "fact_ids": { "type": "array", "items": { "type": "string" } }
+        },
+        "required": ["name", "positioning", "strengths", "weaknesses", "fact_ids"]
+      }
+    },
+    "data_gaps": { "type": "array", "items": { "type": "string" } }
+  },
+  "required": ["summary", "five_forces", "players", "data_gaps"]
+}

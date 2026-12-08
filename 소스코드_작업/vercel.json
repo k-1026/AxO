@@ -1,0 +1,33 @@
+{
+  "cleanUrls": true,
+  "functions": {
+    "api/plan.js": {
+      "maxDuration": 300
+    },
+    "api/plan-get.js": {
+      "maxDuration": 60
+    },
+    "api/plan-visual.js": {
+      "maxDuration": 300
+    },
+    "api/plan-edit/*.js": {
+      "maxDuration": 300
+    },
+    "api/trend-collect.js": {
+      "maxDuration": 300
+    },
+    "api/image-queue.js": {
+      "maxDuration": 300
+    }
+  },
+  "crons": [
+    {
+      "path": "/api/trend-collect",
+      "schedule": "0 0 * * *"
+    },
+    {
+      "path": "/api/image-queue",
+      "schedule": "10 0 * * *"
+    }
+  ]
+}

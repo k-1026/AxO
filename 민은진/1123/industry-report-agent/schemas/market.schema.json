@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MarketAnalysis",
+  "description": "시장 현황 분석 (3단계). 수치는 fact_ids로만 지정하고, 시계열과 CAGR은 코드가 계산한다.",
+  "type": "object",
+  "properties": {
+    "summary": { "type": "string", "description": "시장 현황 요약 (3~5문장)" },
+    "size_series": {
+      "type": "array",
+      "description": "시장규모 시계열. 한 시리즈에는 같은 기준(예: 생산실적)의 연도별 fact만 넣는다.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string", "description": "시리즈 이름 (예: 국내 화장품 생산실적)" },
+          "fact_ids": { "type": "array", "items": { "type": "string" } }
+        },
+        "required": ["name", "fact_ids"]
+      }
+    },
+    "segments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "description": { "type": "string" },
+          "fact_ids": { "type": "array", "items": { "type": "string" } }
+        },
+        "required": ["name", "description", "fact_ids"]
+      }
+    },
+    "value_chain": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "stage": { "type": "string", "description": "밸류체인 단계 (예: 원료, 제조, 유통)" },
+          "description": { "type": "string" },
+          "key_players": { "type": "array", "items": { "type": "string" } },
+          "fact_ids": { "type": "array", "items": { "type": "string" } }
+        },
+        "required": ["stage", "description", "key_players", "fact_ids"]
+      }
+    },
+    "data_gaps": { "type": "array", "items": { "type": "string" } }
+  },
+  "required": ["summary", "size_series", "segments", "value_chain", "data_gaps"]
+}

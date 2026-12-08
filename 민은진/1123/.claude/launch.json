@@ -1,0 +1,12 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "report-web",
+      "runtimeExecutable": "C:/Users/Green/Desktop/1123/industry-report-agent/.venv/Scripts/python.exe",
+      "runtimeArgs": ["-m", "app.main"],
+      "cwd": "C:/Users/Green/Desktop/1123/industry-report-agent",
+      "port": 8000
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "redteam-monitor",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["bm/monitor/server.py"],
+      "port": 8765
+    }
+  ]
+}

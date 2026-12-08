@@ -71,6 +71,10 @@ const NEWS_FILE = path.join(LIVE_DIR, "news.jsonl");
 const FETCH_LOG = path.join(LIVE_DIR, "fetch_log.jsonl");
 const STATE_FILE = path.join(LIVE_DIR, "state.json");
 const TREND_JSON = path.join(TREND_DIR, "trend.json");
+const RECOVERY_JSON = path.join(LIVE_DIR, "source_recovery.json");
+const { recoverSources } = require(path.join(TREND_DIR, "source_recovery"));
+const { saveSnapshot } = require(path.join(TREND_DIR, "append_snapshot"));
+let sourceRecovery = fs.existsSync(RECOVERY_JSON) ? safeJson(fs.readFileSync(RECOVERY_JSON, "utf8")) : null;
 const items = new Map(); // key → item (최근 35일 캐시, 원본은 DB)
 const keyOf = t => t.replace(/\s+/g, "").replace(/[^\p{L}\p{N}]/gu, "").slice(0, 60);
 /* 제목에 약재 이름이 있고 화장품 낱말도 있을 때만 그 약재로 묶어요 ('쑥쑥', '약방의 감초' 같은 말 거르기) */
@@ -162,6 +166,25 @@ async function tickNaverNews() {
     changed(added);
   } catch (e) { s.fail++; s.lastErr = e.message; append(FETCH_LOG, { at: s.lastAt, src: "naver-news", q: q.q, ok: false, err: e.message }); changed([]); }
 }
+/* 차단 출처는 재접속하지 않고 공개 대체 기사를 찾는다. 검색지수·랭킹은 채우지 않는다. */
+async function tickSourceRecovery() {
+  try {
+    const snapshot = safeJson(fs.readFileSync(path.join(TREND_DIR, "beauty_trends.json"), "utf8"));
+    const registry = safeJson(fs.readFileSync(path.join(TREND_DIR, "sources.json"), "utf8"));
+    sourceRecovery = await recoverSources({ sources: registry.sources, checks: snapshot.sourceChecks || [], maxAgeDays: 30 });
+    saveSnapshot(RECOVERY_JSON, sourceRecovery);
+    const added = [];
+    for (const item of sourceRecovery.items) {
+      const row = sourceRecovery.sources.find(s => s.id === item.replacementFor);
+      const it = addItem(item, item.via, { q: row.query, herb: null });
+      if (it) added.push(it);
+    }
+    append(FETCH_LOG, { at: sourceRecovery.collectedAt, src: "public-news-fallback", ok: sourceRecovery.items.length > 0 || !sourceRecovery.sources.length, added: added.length });
+    changed(added);
+  } catch (e) {
+    append(FETCH_LOG, { at: new Date().toISOString(), src: "public-news-fallback", ok: false, err: e.name });
+  }
+}
 /* 데이터랩 판정 규칙은 idea/trend/datalab_collect.js 와 같아요 (최근 4주 ÷ 그 전 12주, 1.2 이상 상승 · 0.8 이하 하락) */
 const LOOK = KW.lookbackWeeks || 16, RECENT = KW.recentWeeks || 4, UP = 1.2, DOWN = 0.8;
 function judge(data) {
@@ -189,7 +212,7 @@ async function tickDatalab() {
     }
     datalab = { collectedAt: s.lastAt, source: "네이버 데이터랩 검색어 트렌드 (주간, 상대 지수)", grade: "🟢", period,
       rule: `최근 ${RECENT}주 평균 ÷ 그 전 ${LOOK - RECENT}주 평균 · ${UP} 이상 상승(5점) · ${DOWN} 이하 하락(1점) · 그 사이 보통(3점)`, herbs };
-    fs.writeFileSync(TREND_JSON, JSON.stringify(datalab, null, 2) + "\n"); // 화면용 최신본 (지난 결과는 DB datalab_runs 에 쌓임)
+    saveSnapshot(TREND_JSON, datalab); // 이력 선저장 후 화면용 최신본 갱신
     DB.addDatalab(s.lastAt, herbs, period);
     s.ok++; s.lastOkAt = s.lastAt; s.lastErr = null;
     append(FETCH_LOG, { at: s.lastAt, src: "datalab", ok: true });
@@ -226,7 +249,7 @@ function summarize() {
   return { startedAt, now: new Date(now).toISOString(), hasNaverKey: HAS_NAVER, db: DB.counts(), cycleSec: QUERIES.length * NEWS_EVERY_SEC,
     totals: { items: all.length, collected24h: all.filter(it => now - Date.parse(it.collectedAt) < 864e5).length, stored: items.size },
     rule: { news: `약재 기사 언급: 최근 7일 ÷ 그 전 21일의 주 평균 · ${NEWS_RULE.cuts.map(([c, v]) => `${c}배↑ ${v}점`).join(" · ")} · 그 아래 ${NEWS_RULE.floorScore}점 · 합계 ${NEWS_RULE.minTotal}건 미만 ${NEWS_RULE.lowScore}점 (점수 구간은 가정)`, datalab: datalab && datalab.rule },
-    sources: src, herbs, purposes, newest, datalab };
+    sources: src, herbs, purposes, newest, datalab, sourceRecovery };
 }
 const slim = it => ({ id: it.id, title: it.title, source: it.source, url: it.url, publishedAt: it.publishedAt, collectedAt: it.collectedAt, via: it.via, herbs: [...it.herbs] });
 
@@ -300,6 +323,7 @@ function sendFile(res, f) {
 http.createServer((req, res) => {
   const u = new URL(req.url, "http://x"); const p = decodeURIComponent(u.pathname);
   if (p === "/api/trend") { res.writeHead(200, { "Content-Type": TYPES[".json"], "Cache-Control": "no-store" }); return res.end(JSON.stringify(lastSummary)); }
+  if (p === "/api/source-recovery") return json(res, sourceRecovery || { sources: [], items: [], status: "pending" });
   if (p === "/api/trend/stream") {
     res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-store", Connection: "keep-alive" });
     res.write(`event: state\ndata: ${JSON.stringify(lastSummary)}\n\n`); clients.add(res); req.on("close", () => clients.delete(res)); return;
@@ -345,5 +369,6 @@ http.createServer((req, res) => {
 /* ── 시작 ── */
 const loop = (fn, ms) => { let busy = false; const run = async () => { if (busy) return; busy = true; try { await fn(); } finally { busy = false; } }; run(); setInterval(run, ms); };
 loop(tickGoogle, NEWS_EVERY_SEC * 1000);
+loop(tickSourceRecovery, 60 * 60000);
 if (HAS_NAVER) { loop(tickNaverNews, NAVER_NEWS_EVERY_SEC * 1000); loop(tickDatalab, DATALAB_EVERY_MIN * 60000); }
 setTimeout(() => { DB.addStats(new Date().toISOString(), lastSummary.herbs, lastSummary.purposes); writeSnapshot(lastSummary); }, 60000);

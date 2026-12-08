@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "EnvironmentAnalysis",
+  "description": "외부 환경 분석 (4단계): PEST와 규제·정책",
+  "$defs": {
+    "factor": {
+      "type": "object",
+      "properties": {
+        "factor": { "type": "string", "description": "요인 이름" },
+        "description": { "type": "string" },
+        "impact": { "type": "string", "enum": ["positive", "negative", "mixed"] },
+        "magnitude": { "type": "integer", "minimum": 1, "maximum": 5, "description": "영향 크기 1(작음)~5(큼)" },
+        "fact_ids": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["factor", "description", "impact", "magnitude", "fact_ids"]
+    }
+  },
+  "type": "object",
+  "properties": {
+    "summary": { "type": "string" },
+    "pest": {
+      "type": "object",
+      "properties": {
+        "political": { "type": "array", "items": { "$ref": "#/$defs/factor" } },
+        "economic": { "type": "array", "items": { "$ref": "#/$defs/factor" } },
+        "social": { "type": "array", "items": { "$ref": "#/$defs/factor" } },
+        "technological": { "type": "array", "items": { "$ref": "#/$defs/factor" } }
+      },
+      "required": ["political", "economic", "social", "technological"]
+    },
+    "regulations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "description": { "type": "string" },
+          "status": { "type": "string", "description": "시행 중 / 예정 / 논의 중 등" },
+          "impact": { "type": "string", "enum": ["positive", "negative", "mixed"] },
+          "fact_ids": { "type": "array", "items": { "type": "string" } }
+        },
+        "required": ["name", "description", "status", "impact", "fact_ids"]
+      }
+    },
+    "data_gaps": { "type": "array", "items": { "type": "string" } }
+  },
+  "required": ["summary", "pest", "regulations", "data_gaps"]
+}
